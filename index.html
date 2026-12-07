@@ -139,6 +139,9 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
 }
 
 </style>
+<!-- Firebase SDK Compat -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 </head>
 <body>
 <header>
@@ -248,6 +251,19 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
 
   
 <script>
+/* Inisialisasi Firebase */
+const firebaseConfig = {
+  apiKey: "AIzaSyBRmXyhhXOcTfHcnstFDFvISsYLS6R__nY",
+  authDomain: "frelance-47962.firebaseapp.com",
+  projectId: "frelance-47962",
+  storageBucket: "frelance-47962.firebasestorage.app",
+  messagingSenderId: "662060652447",
+  appId: "1:662060652447:web:a40973f073ab79fcf7cfaa",
+  measurementId: "G-VPH685B6S1"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
 /* storage.js — data & logika bisnis, dipakai oleh semua halaman */
 const KUNCI = { produk: 'app_produk', keranjang: 'app_keranjang', pesanan: 'app_pesanan', toko: 'app_toko' };
 const STATUS = ['Baru', 'Diproses', 'Selesai'];
@@ -553,8 +569,6 @@ function aturHalamanCetak(elStruk) {
   }
   s.textContent = `@page { ${aturan} }`;
 }
-
-
 
 let segarkanKatalog, segarkanAdmin, bukaNotaAdmin;
 let perbaruiJudul;
