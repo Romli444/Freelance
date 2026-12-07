@@ -1,0 +1,74 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, sans-serif; background: #f4f5f7; color: #1f2933; }
+header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+  padding: 12px 24px; background: #1f3a5f; color: #fff; }
+header h1 { font-size: 1.25rem; margin: 0; }
+nav a { color: #fff; text-decoration: none; margin-left: 8px; padding: 6px 12px; border-radius: 6px; }
+nav a.aktif { background: rgba(255,255,255,.2); }
+main { max-width: 1150px; margin: 0 auto; padding: 16px; }
+h2 { font-size: 1.1rem; margin-top: 0; }
+.tata-letak { display: grid; grid-template-columns: minmax(0,1fr) 340px; gap: 16px; align-items: start; }
+.grid { align-items: start; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; margin-bottom: 16px; }
+.kartu { background: #fff; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.1); overflow: hidden; margin-bottom: 0; }
+main > section.kartu { margin-bottom: 16px; }
+.isi { padding: 16px; }
+.produk img { width: 100%; aspect-ratio: 4/3; object-fit: cover; display: block; }
+label { display: block; font-size: .9rem; margin: 8px 0; }
+input, select, textarea { display: block; width: 100%; margin-top: 4px; padding: 8px; font: inherit;
+  border: 1px solid #c8ced6; border-radius: 6px; background: #fff; }
+.produk h3 { margin: 0 0 4px; font-size: 1.05rem; }
+[hidden] { display: none !important; }
+.tombol-catatan { margin-bottom: 8px; }
+input.catatan-item { margin: 0 0 8px; }
+button:disabled { opacity: .55; cursor: not-allowed; }
+.harga { color: #1f6f43; font-weight: 700; }
+.habis { color: #b42318; font-weight: 600; }
+button, .tombol { display: inline-block; font: inherit; padding: 9px 14px; border: 1px solid #c8ced6;
+  border-radius: 6px; background: #fff; color: #1f2933; cursor: pointer; text-decoration: none; }
+.utama { background: #1f3a5f; border-color: #1f3a5f; color: #fff; }
+.bahaya { color: #b42318; border-color: #f0b4ae; }
+.kecil { padding: 4px 9px; font-size: .85rem; margin: 2px 0; }
+.lebar { width: 100%; }
+.daftar { list-style: none; padding: 0; margin: 0; }
+.daftar li { display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  padding: 8px 0; border-bottom: 1px solid #eee; }
+.total { text-align: right; font-weight: 700; font-size: 1.1rem; }
+.redup { color: #697586; }
+.pesan { margin-top: 12px; padding: 10px; border-radius: 6px; }
+.sukses { background: #e3f5e9; }
+.gagal { background: #fdecea; color: #912018; }
+.gulir { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e5e8ec; vertical-align: top; }
+.mini { width: 64px; height: 48px; object-fit: cover; border-radius: 4px; }
+.saring { max-width: 220px; }
+.s-Baru { background: #e7f0ff; }
+.s-Diproses { background: #fff4d6; }
+.s-Selesai { background: #e3f5e9; }
+.pesanan { border: 1px solid #e5e8ec; border-radius: 8px; padding: 12px; margin-top: 12px; }
+.kepala { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.lencana { padding: 4px 10px; border-radius: 999px; font-size: .85rem; font-weight: 600; }
+.filter-rekap { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.filter-rekap label { margin: 0; flex: 1 1 160px; max-width: 220px; }
+.tabel-rekap { max-width: 640px; }
+.tabel-rekap thead th { background: #eef1f5; }
+.tabel-rekap tbody tr:nth-child(even) { background: #f9fafb; }
+.tabel-rekap tfoot th { border-top: 2px solid #1f3a5f; }
+.angka { text-align: right; white-space: nowrap; }
+.nota-wadah { max-width: 640px; }
+.nota { overflow-x: auto; }
+.aksi { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+@media (max-width: 800px) { .tata-letak { grid-template-columns: 1fr; } }
+dialog { width: min(640px, calc(100% - 24px)); border: 0; border-radius: 10px; padding: 16px;
+  box-shadow: 0 10px 40px rgba(0,0,0,.3); }
+dialog::backdrop { background: rgba(0,0,0,.45); }
+#isiNota { overflow-x: auto; }
+#areaCetak { display: none; }
+@media print {
+  body.cetak-nota > * { display: none !important; }
+  body.cetak-nota > #areaCetak { display: block !important; }
+  body { background: #fff; }
+  .tanpa-cetak { display: none; }
+  .kartu { box-shadow: none; }
+  th, td { padding: 4px; }
+}

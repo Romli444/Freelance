@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Katalog Pemesanan</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Katalog Produk</h1>
+    <nav>
+      <a href="index.html" class="aktif">Katalog</a>
+      <a href="admin.html">Pesanan</a>
+      <a href="produk.html">Produk</a>
+    </nav>
+  </header>
+
+  <main class="tata-letak">
+    <section>
+      <div id="katalog" class="grid"></div>
+    </section>
+
+    <aside class="kartu isi">
+      <h2>Keranjang Pesanan</h2>
+      <div id="keranjang"></div>
+      <form id="formPesanan" novalidate>
+        <label>Nama pelanggan *<input name="namaPelanggan" required></label>
+        <label>Nomor telepon (opsional)<input name="telepon" type="tel"></label>
+        <label>Catatan (opsional)<textarea name="catatan" rows="2"></textarea></label>
+        <button class="utama lebar">Simpan Pesanan</button>
+      </form>
+      <div id="pesan" role="status"></div>
+    </aside>
+  </main>
+
+  <script src="storage.js"></script>
+  <script src="struk.js"></script>
+  <script src="katalog.js"></script>
+</body>
+</html>

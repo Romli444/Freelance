@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin - Manajemen Pesanan</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Halaman Admin</h1>
+    <nav><a href="index.html">Katalog</a><a href="admin.html" class="aktif">Admin</a></nav>
+  </header>
+
+  <main style="padding: 20px; max-width: 1000px; margin: auto;">
+    
+    <!-- BAGIAN 1: DAFTAR PESANAN -->
+    <section style="margin-bottom: 40px;">
+      <h2>Daftar Pesanan Masuk</h2>
+      <div id="daftarPesanan" style="display: flex; flex-direction: column; gap: 15px;"></div>
+    </section>
+
+    <!-- BAGIAN 2: REKAP PRODUKSI -->
+    <section style="background: #f4f4f4; padding: 20px; border-radius: 8px;">
+      <h2>Rekap Produksi (Total Barang Disiapkan)</h2>
+      <div style="margin-bottom: 15px; display: flex; gap: 10px; align-items: center;">
+        <label>Dari: <input type="date" id="tglMulai"></label>
+        <label>Sampai: <input type="date" id="tglAkhir"></label>
+        <button onclick="tampilkanRekap()" style="padding: 5px 15px; cursor: pointer;">Tampilkan Rekap</button>
+      </div>
+      <table border="1" cellpadding="10" cellspacing="0" style="width: 100%; border-collapse: collapse; background: white;">
+        <thead style="background: #1e3a8a; color: white;">
+          <tr>
+            <th>Nama Produk</th>
+            <th>Warna</th>
+            <th>Total Fisik (Pcs)</th>
+          </tr>
+        </thead>
+        <tbody id="tabelRekap">
+          <tr><td colspan="3" style="text-align: center;">Belum ada data rekap.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+  </main>
+
+  <script src="storage.js"></script>
+  <script src="struk.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>
