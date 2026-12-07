@@ -14,8 +14,8 @@ nav a { color: #fff; text-decoration: none; margin-left: 8px; padding: 6px 12px;
 nav a.aktif { background: rgba(255,255,255,.2); }
 main { max-width: 1150px; margin: 0 auto; padding: 16px; }
 h2 { font-size: 1.1rem; margin-top: 0; }
-.tata-letak { display: grid; grid-template-columns: minmax(0,1fr) 340px; gap: 16px; align-items: start; }
-.grid { align-items: start; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; margin-bottom: 16px; }
+/* Katalog full width di HP karena keranjang dipindah ke float */
+.grid { align-items: start; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; margin-bottom: 80px; }
 .kartu { background: #fff; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.1); overflow: hidden; margin-bottom: 0; }
 main > section.kartu { margin-bottom: 16px; }
 .isi { padding: 16px; }
@@ -129,7 +129,6 @@ header h1 { display: flex; align-items: center; }
 .nota-wadah { max-width: 640px; }
 .nota { overflow-x: auto; }
 .aksi { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
-@media (max-width: 800px) { .tata-letak { grid-template-columns: 1fr; } }
 dialog { width: min(640px, calc(100% - 24px)); border: 0; border-radius: 10px; padding: 16px;
   box-shadow: 0 10px 40px rgba(0,0,0,.3); }
 dialog::backdrop { background: rgba(0,0,0,.45); }
@@ -144,6 +143,28 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
   th, td { padding: 4px; }
 }
 
+/* --- CSS TAMBAHAN UNTUK FLOATING CART --- */
+#tombolKeranjangFloat {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  background: #1f3a5f;
+  color: #fff;
+  border: none;
+  border-radius: 50px;
+  padding: 16px 24px;
+  font-size: 1rem;
+  font-weight: bold;
+  box-shadow: 0 4px 12px rgba(0,0,0,.3);
+  cursor: pointer;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: transform 0.2s;
+}
+#tombolKeranjangFloat:active { transform: scale(0.95); }
+#dialogKeranjang { width: min(500px, calc(100% - 32px)); max-height: 90vh; overflow-y: auto; }
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -155,25 +176,32 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
   <h1 id="judul"><img id="logoHeader" alt="" hidden><span id="namaToko"></span></h1>
   <nav><a id="navKatalog" href="#katalog">Katalog</a><a id="navAdmin" href="#admin">Admin</a></nav>
 </header>
-<main id="viewKatalog" class="tata-letak">
-    <section>
-      <div id="katalog" class="grid"></div>
-    </section>
 
-    <aside class="kartu isi">
-      <h2>Keranjang Pesanan</h2>
-      <div id="keranjang"></div>
-      <form id="formPesanan" novalidate>
-        <label>Nama pelanggan *<input name="namaPelanggan" required></label>
-        <label>Nomor telepon (opsional)<input name="telepon" type="tel"></label>
-        <label>Catatan (opsional)<textarea name="catatan" rows="2"></textarea></label>
-        <button class="utama lebar">Simpan Pesanan</button>
-      </form>
-      <div id="pesan" role="status"></div>
-    </aside>
-  </main>
+<!-- TAMPILAN KATALOG (Full Width) -->
+<main id="viewKatalog">
+    <div id="katalog" class="grid"></div>
+</main>
+
+<!-- TOMBOL KERANJANG MELAYANG -->
+<button id="tombolKeranjangFloat" hidden>🛒 Keranjang (<span id="angkaKeranjang">0</span>)</button>
+
+<!-- DIALOG KERANJANG (POP-UP) -->
+<dialog id="dialogKeranjang">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+    <h2 style="margin: 0;">Keranjang Pesanan</h2>
+    <button type="button" class="kecil" onclick="document.getElementById('dialogKeranjang').close()">Tutup ✕</button>
+  </div>
+  <div id="keranjang" style="margin-bottom: 16px;"></div>
+  <form id="formPesanan" novalidate>
+    <label>Nama pelanggan *<input name="namaPelanggan" required></label>
+    <label>Nomor telepon (opsional)<input name="telepon" type="tel"></label>
+    <label>Catatan (opsional)<textarea name="catatan" rows="2"></textarea></label>
+    <button class="utama lebar" style="margin-top: 12px;">Simpan Pesanan</button>
+  </form>
+  <div id="pesan" role="status"></div>
+</dialog>
+
 <main id="viewAdmin" hidden>
-    
     <!-- PENGATURAN TOKO -->
     <details class="kartu isi" id="detailToko">
       <summary><strong>Pengaturan Toko</strong> <small class="redup">(nama, alamat, telepon, teks nota)</small></summary>
@@ -704,6 +732,9 @@ const elKatalog = document.getElementById('katalog');
 const elKeranjang = document.getElementById('keranjang');
 const elPesan = document.getElementById('pesan');
 const form = document.getElementById('formPesanan');
+const dialogKeranjang = document.getElementById('dialogKeranjang');
+const btnFloat = document.getElementById('tombolKeranjangFloat');
+const angkaFloat = document.getElementById('angkaKeranjang');
 
 function tampilPesan(html, jenis) {
   elPesan.className = 'pesan ' + jenis;
@@ -811,6 +842,12 @@ elKatalog.addEventListener('change', e => {
 
 function tampilKeranjang() {
   const items = detailKeranjang();
+  
+  // Update tombol float
+  const totalQty = items.reduce((t, i) => t + i.qty, 0);
+  btnFloat.hidden = totalQty === 0;
+  angkaFloat.textContent = totalQty;
+
   if (!items.length) { elKeranjang.innerHTML = '<p class="redup">Keranjang masih kosong.</p>'; return; }
   elKeranjang.innerHTML = `
     <ul class="daftar">${items.map((i, n) => `
@@ -891,22 +928,25 @@ form.addEventListener('submit', async e => {
     return;
   }
   tombol.disabled = true;
-  tampilPesan('Menyimpan pesanan ke server…', 'sukses');
+  tampilPesan('Menyimpan pesanan…', 'sukses');
   let hasil = 'ok';
   try { if (awan) hasil = await awan.tunggu(); }
   catch (err) {
     simpanKeranjang(keranjangLama);
     tampilKeranjang();
-    tampilPesan(`Pesanan gagal disimpan ke server dan dibatalkan. Keranjang dikembalikan. (${aman(err.code || err.message)})`, 'gagal');
+    tampilPesan(`Pesanan gagal disimpan ke server. (${aman(err.code || err.message)})`, 'gagal');
     tombol.disabled = false;
     return;
   }
   tombol.disabled = false;
   form.reset();
   tampilKeranjang();
-  tampilPesan(`Pesanan <strong>${p.nomor}</strong> tersimpan (status: Baru).
-    <button type="button" class="kecil" data-lihat="${aman(p.id)}">Lihat nota</button>${hasil === 'tertunda'
-      ? '<br><small>Koneksi lambat: pesanan akan terkirim saat online. Jangan tutup halaman ini.</small>' : ''}`, 'sukses');
+  tampilPesan(`Pesanan <strong>${p.nomor}</strong> tersimpan. <button type="button" class="kecil" data-lihat="${aman(p.id)}">Lihat nota</button>`, 'sukses');
+});
+
+// Event buka dialog keranjang
+btnFloat.addEventListener('click', () => {
+  dialogKeranjang.showModal();
 });
 
 window.addEventListener('storage', () => { tampilKatalog(); tampilKeranjang(); });
@@ -1593,4 +1633,3 @@ mulaiAplikasi();
 </script>
 </body>
 </html>
-```
