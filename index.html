@@ -215,6 +215,14 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
 
     <section class="kartu isi">
       <h2>Produk &amp; Stok</h2>
+      <!-- FITUR BARU: IMPORT CSV -->
+      <div style="margin-bottom: 16px; padding: 12px; background: #f9fafb; border-radius: 8px; border: 1px solid #e5e8ec;">
+        <label style="margin: 0;">Import Produk dari Excel (CSV)
+          <input type="file" id="fileImportCsv" accept=".csv">
+        </label>
+        <small class="redup" style="display: block; margin-top: 4px;">Format kolom baris pertama: <b>nama, harga, modal, satuan, warna</b> (pisahkan warna dengan titik koma ';')</small>
+      </div>
+      <!-- AKHIR FITUR BARU -->
       <div class="gulir" id="produk"></div>
     </section>
 
@@ -579,14 +587,7 @@ function aturHalamanCetak(elStruk) {
   s.textContent = `@page { ${aturan} }`;
 }
 
-
-/* awan.js — penyimpanan online (Firebase Firestore) untuk produk, pesanan, dan pengaturan toko.
-   Keranjang tetap di browser masing-masing.
-   Struktur data:
-   - koleksi "produk"  : satu dokumen per produk   (batas Firestore: 1 MB per dokumen, termasuk foto)
-   - koleksi "pesanan" : satu dokumen per pesanan
-   - toko/pengaturan   : pengaturan toko (sama seperti versi sebelumnya)
-   - toko/produk dan toko/pesanan (versi lama, satu dokumen berisi array) dipindahkan otomatis sekali. */
+/* awan.js — penyimpanan online (Firebase Firestore) */
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyBRmXyhhXOcTfHcnstFDFvISsYLS6R__nY",
   authDomain: "frelance-47962.firebaseapp.com",
@@ -597,16 +598,13 @@ const FIREBASE_CONFIG = {
   measurementId: "G-VPH685B6S1"
 };
 
-/* Struktur sama persis dengan versi Firebase Anda sebelumnya:
-   toko/pengaturan = pengaturan toko, toko/produk = {items:[…]}, toko/pesanan = {items:[…]}
-   Batas Firestore: 1 MB per dokumen (semua produk + foto berbagi satu dokumen). */
 const awanData = { produk: [], pesanan: [], toko: {} };
 const NAMA_AWAN = { [KUNCI.produk]: 'produk', [KUNCI.pesanan]: 'pesanan', [KUNCI.toko]: 'toko' };
 const DOK_AWAN = { produk: 'produk', pesanan: 'pesanan', toko: 'pengaturan' };
-const BATAS_DOKUMEN = 950000; // karakter; batas Firestore 1 MiB per dokumen
+const BATAS_DOKUMEN = 950000; 
 let dbAwan = null;
 let awanSiapPakai = false;
-let awanUbah = () => {}; // diisi aplikasi: dipanggil saat data berubah dari perangkat lain
+let awanUbah = () => {}; 
 const tertunda = new Set();
 const antrean = { ops: null, pulih: null };
 
@@ -623,7 +621,6 @@ function laporGagal(err) {
   setTimeout(() => { el.hidden = true; }, 9000);
 }
 
-// Kirim perubahan (satu batch atomik); jika gagal, data lokal dikembalikan
 function kirim(ops, pulih) {
   if (antrean.ops) { antrean.ops.push(...ops); antrean.pulih.push(pulih); return; }
   const b = dbAwan.batch();
@@ -636,7 +633,6 @@ function kirim(ops, pulih) {
 
 awan = {
   ambil(kunci) { return klon(awanData[NAMA_AWAN[kunci]]); },
-
   simpan(kunci, nilai) {
     const nama = NAMA_AWAN[kunci];
     if (!awanSiapPakai) throw new Error('Data online belum siap. Tunggu sebentar lalu coba lagi.');
@@ -647,8 +643,6 @@ awan = {
     awanData[nama] = baru;
     kirim([{ id: DOK_AWAN[nama], data }], () => { awanData[nama] = lama; awanUbah(nama); });
   },
-
-  // Beberapa penyimpanan sekaligus: berhasil semua atau gagal semua
   atomik(fn) {
     antrean.ops = []; antrean.pulih = [];
     let hasil;
@@ -656,12 +650,10 @@ awan = {
     catch (err) { const p = antrean.pulih; antrean.ops = antrean.pulih = null; p.reverse().forEach(f => f()); throw err; }
     const { ops, pulih } = antrean;
     antrean.ops = antrean.pulih = null;
-    // satu dokumen yang diubah dua kali: ambil yang terakhir
     const akhir = new Map(ops.map(o => [o.id, o]));
     if (ops.length) kirim([...akhir.values()], () => pulih.slice().reverse().forEach(f => f()));
     return hasil;
   },
-
   async tunggu(ms = 10000) {
     const selesai = Promise.all([...tertunda]).then(() => 'ok');
     const batas = new Promise(r => setTimeout(() => r('tertunda'), ms));
@@ -683,11 +675,10 @@ function muatAwan() {
     }, err => { if (awal) { awal = false; tak(err); } else laporGagal(err); });
   });
 
-  const habisWaktu = new Promise((_, tak) => setTimeout(() => tak(new Error('Server tidak menjawab (waktu habis). Periksa koneksi internet dan aturan keamanan Firestore.')), 15000));
+  const habisWaktu = new Promise((_, tak) => setTimeout(() => tak(new Error('Server tidak menjawab. Periksa koneksi internet dan aturan keamanan Firestore.')), 15000));
   return Promise.race([Promise.all([dokumen('produk'), dokumen('pesanan'), dokumen('toko')]), habisWaktu])
     .then(async ([adaProduk]) => {
       awanSiapPakai = true;
-      // Produk contoh hanya jika dokumen produk benar-benar belum pernah dibuat
       if (!adaProduk) { awan.simpan(KUNCI.produk, klon(PRODUK_AWAL)); await awan.tunggu(15000); }
     });
 }
@@ -709,7 +700,6 @@ function tampilPesan(html, jenis) {
   elPesan.innerHTML = html;
 }
 
-// Dropdown berisi nilai unik; tidak ditampilkan jika produk tidak punya pilihan tersebut
 function pilihan(label, kelas, nilai) {
   const unik = [...new Set(nilai.filter(Boolean))];
   return unik.length ? `<label>${label}<select class="${kelas}">${unik.map(v =>
@@ -745,8 +735,6 @@ function tampilKatalog() {
   elKatalog.querySelectorAll('form[data-id]').forEach(k => segarkanHarga(k));
 }
 
-/* Harga jual yang bisa diubah langsung di kartu (hanya untuk pesanan ini).
-   Batas bawah = modal + 2%; di bawah itu muncul peringatan. */
 function infoHarga(kartu, nilai) {
   const p = ambilProduk().find(x => x.id === kartu.dataset.id);
   const kode = kartu.querySelector('.kemasan')?.value || 'satuan';
@@ -775,7 +763,7 @@ function terapkanHarga(kartu) {
   input.hidden = true;
   kartu.querySelector('.harga-klik').hidden = false;
   const v = input.value.trim();
-  if (v === '') delete kartu.dataset.hargaJual; // kosong = kembali ke harga standar
+  if (v === '') delete kartu.dataset.hargaJual;
   else {
     const n = Number(v);
     if (!Number.isSafeInteger(n) || n < 0) alert('Harga harus berupa angka bulat, minimal 0.');
@@ -807,7 +795,7 @@ elKatalog.addEventListener('focusout', e => { if (e.target.matches('.harga-input
 elKatalog.addEventListener('change', e => {
   if (!e.target.matches('.kemasan')) return;
   const kartu = e.target.closest('form');
-  delete kartu.dataset.hargaJual; // ganti satuan = kembali ke harga standar satuan itu
+  delete kartu.dataset.hargaJual;
   segarkanHarga(kartu);
 });
 
@@ -824,7 +812,6 @@ function tampilKeranjang() {
     <p class="total">Total: ${rupiah(hitungTotal(items))}</p>`;
 }
 
-// Tombol "+ Catatan": buka kolom catatan; klik lagi untuk membatalkan
 function aturCatatan(kartu, buka) {
   const input = kartu.querySelector('.catatan-item');
   const tombol = kartu.querySelector('.tombol-catatan');
@@ -843,7 +830,6 @@ elKatalog.addEventListener('click', e => {
   if (buka) input.focus();
 });
 
-// Tombol "+ Tambah": satu varian per klik. Warna yang sama otomatis digabung.
 elKatalog.addEventListener('submit', e => {
   e.preventDefault();
   const kartu = e.target;
@@ -865,7 +851,7 @@ elKatalog.addEventListener('submit', e => {
   try {
     tambahKeKeranjang([{ productId: kartu.dataset.id, warna, ukuran, kemasan, qty, hargaJual, catatan: inputCatatan.value }]);
     delete kartu.dataset.hargaJual; segarkanHarga(kartu);
-    inputJumlah.value = ''; // dikosongkan lagi; pilihan warna dan isian kartu lain tidak diubah
+    inputJumlah.value = '';
     aturCatatan(kartu, false);
     tampilKeranjang();
     tampilPesan(`Ditambahkan: ${aman(kartu.querySelector('h3').textContent)} ${aman(labelVarian({ warna, ukuran }))} × ${qty} ${aman(namaSatuan)}`, 'sukses');
@@ -898,7 +884,7 @@ form.addEventListener('submit', async e => {
   tampilPesan('Menyimpan pesanan ke server…', 'sukses');
   let hasil = 'ok';
   try { if (awan) hasil = await awan.tunggu(); }
-  catch (err) { // server menolak: pesanan dibatalkan, keranjang dikembalikan
+  catch (err) {
     simpanKeranjang(keranjangLama);
     tampilKeranjang();
     tampilPesan(`Pesanan gagal disimpan ke server dan dibatalkan. Keranjang dikembalikan. (${aman(err.code || err.message)})`, 'gagal');
@@ -913,13 +899,11 @@ form.addEventListener('submit', async e => {
       ? '<br><small>Koneksi lambat: pesanan akan terkirim saat online. Jangan tutup halaman ini.</small>' : ''}`, 'sukses');
 });
 
-// Sinkron jika data diubah dari tab lain
 window.addEventListener('storage', () => { tampilKatalog(); tampilKeranjang(); });
 
 tampilKatalog();
 tampilKeranjang();
 
-/* Galeri foto: foto utama + foto tambahan dalam tampilan besar */
 const dialogFoto = document.createElement('dialog');
 dialogFoto.id = 'dialogFoto';
 dialogFoto.innerHTML = `
@@ -967,13 +951,13 @@ document.getElementById('fotoThumb').addEventListener('click', e => {
   const b = e.target.closest('button[data-no]');
   if (b) tampilFoto(Number(b.dataset.no));
 });
-dialogFoto.addEventListener('click', e => { if (e.target === dialogFoto) dialogFoto.close(); }); // klik latar
+dialogFoto.addEventListener('click', e => { if (e.target === dialogFoto) dialogFoto.close(); });
 dialogFoto.addEventListener('keydown', e => {
   if (fotoDaftar.length < 2) return;
   if (e.key === 'ArrowLeft') tampilFoto(fotoNo - 1);
   if (e.key === 'ArrowRight') tampilFoto(fotoNo + 1);
 });
-let sentuhAwal = null; // geser jari di HP
+let sentuhAwal = null;
 dialogFoto.addEventListener('touchstart', e => { sentuhAwal = e.changedTouches[0].clientX; }, { passive: true });
 dialogFoto.addEventListener('touchend', e => {
   if (sentuhAwal === null || fotoDaftar.length < 2) return;
@@ -986,8 +970,9 @@ elPesan.addEventListener('click', e => { if (e.target.dataset.lihat) bukaNota(e.
 segarkanKatalog = () => { tampilKatalog(); tampilKeranjang(); };
 
 })();
+
 (() => {
-/* admin.js — kelola pesanan, produk, dan stok */
+/* admin.js */
 const elPesanan = document.getElementById('pesanan');
 const elProduk = document.getElementById('produk');
 const elSaring = document.getElementById('saring');
@@ -995,9 +980,71 @@ const formProduk = document.getElementById('formProduk');
 let idEdit = null;
 const formRekap = document.getElementById('formRekap');
 const elRekap = document.getElementById('rekap');
-let rentangRekap = null; // terisi setelah tombol "Tampilkan Rekap" diklik
+let rentangRekap = null;
 
-// Penjelasan saat belum ada satu pun pesanan tersimpan
+// --- FITUR IMPORT CSV BARU ---
+const fileImportCsv = document.getElementById('fileImportCsv');
+if (fileImportCsv) {
+  fileImportCsv.addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = async function(event) {
+      const csvText = event.target.result;
+      const lines = csvText.split(/\r?\n/).filter(line => line.trim() !== '');
+      if (lines.length < 2) return alert('File CSV kosong atau format salah.');
+
+      const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
+      let produkBaru = [];
+
+      for (let i = 1; i < lines.length; i++) {
+        const currentline = lines[i].split(',');
+        if (currentline.length < headers.length) continue;
+
+        const rowData = {};
+        headers.forEach((header, index) => {
+          rowData[header] = currentline[index] ? currentline[index].trim() : '';
+        });
+
+        let warnaArr = [];
+        if (rowData.warna) {
+           const pisahWarna = rowData.warna.split(';'); 
+           warnaArr = pisahWarna.map(w => ({ nama: w.trim(), stok: 0 }));
+        } else {
+           warnaArr = [{ nama: 'Default', stok: 0 }];
+        }
+
+        produkBaru.push({
+          id: 'p' + Date.now() + Math.random().toString(36).substr(2, 5),
+          nama: rowData.nama || 'Tanpa Nama',
+          harga: Number(rowData.harga) || 0,
+          modal: Number(rowData.modal) || 0,
+          satuan: rowData.satuan || 'pcs',
+          warna: warnaArr,
+          gambar: gambarContoh('Produk', '#667085'),
+          galeri: []
+        });
+      }
+
+      if (produkBaru.length === 0) return alert('Tidak ada data valid yang bisa diimport.');
+
+      try {
+        const semua = ambilProduk().concat(produkBaru);
+        simpanProduk(semua);
+        alert(`Berhasil mengimport ${produkBaru.length} produk!`);
+        e.target.value = ''; 
+        tampilProduk(); 
+      } catch (err) {
+        console.error(err);
+        alert('Gagal menyimpan data import ke Firebase.');
+      }
+    };
+    reader.readAsText(file);
+  });
+}
+// --- AKHIR FITUR IMPORT CSV ---
+
 function infoBelumAdaPesanan() {
   const pcs = ambilKeranjang().length;
   return `<div class="pesan gagal"><strong>Belum ada pesanan yang tersimpan.</strong><br>
@@ -1051,10 +1098,8 @@ formRekap.addEventListener('submit', e => {
   tampilRekap();
 });
 
-// Nilai awal: hari ini
 formRekap.elements.mulai.value = formRekap.elements.selesai.value = tanggalLokal(Date.now());
 
-// Rincian stok: satu baris per produk+warna, walaupun catatannya berbeda
 function rincianStok(p) {
   if (!perluPotongStok(p)) return '<p class="redup">Stok untuk pesanan ini sudah dipotong.</p>';
   const produk = ambilProduk();
@@ -1102,7 +1147,7 @@ function kartuPesanan(p) {
 }
 
 function tampilPesanan() {
-  tampilRekap(); // rekap ikut diperbarui jika data pesanan berubah
+  tampilRekap();
   const daftar = ambilPesanan()
     .filter(p => !elSaring.value || p.status === elSaring.value)
     .sort((a, b) => b.urutan - a.urutan);
@@ -1144,7 +1189,7 @@ function bukaNota(id) {
   if (!p) { alert('Pesanan sudah tidak ada. Daftar akan dimuat ulang.'); return tampilPesanan(); }
   const isi = htmlNota(p);
   document.getElementById('isiNota').innerHTML = isi;
-  areaCetak.innerHTML = isi; // salinan khusus untuk dicetak
+  areaCetak.innerHTML = isi; 
   dialogNota.showModal();
 }
 
@@ -1174,9 +1219,8 @@ elPesanan.addEventListener('click', e => {
   tampilProduk();
 });
 
-/* Form produk: ukuran + warna menghasilkan tabel isian stok */
 const elTabelStok = document.getElementById('tabelStok');
-let isianStok = new Map(); // angka yang sudah diketik, agar tidak hilang saat tabel digambar ulang
+let isianStok = new Map();
 const kunciStok = (warna, ukuran) => JSON.stringify([warna.toLowerCase(), ukuran.toLowerCase()]);
 const pecah = teks => teks.split(/[\n,]/).map(t => t.trim()).filter(Boolean);
 const adaGanda = daftar => new Set(daftar.map(t => t.toLowerCase())).size !== daftar.length;
@@ -1200,7 +1244,6 @@ formProduk.addEventListener('input', e => {
   else if (e.target.name === 'warna' || e.target.name === 'ukuran') gambarTabelStok();
 });
 
-// Pak/dus opsional, tetapi isi dan harganya harus diisi berpasangan
 function bacaKemasan(nama) {
   const isi = formProduk.elements['isi' + nama];
   const harga = formProduk.elements['harga' + nama];
@@ -1225,7 +1268,6 @@ function susunVarian() {
   }));
 }
 
-/* Galeri foto tambahan (foto utama tetap di kolom "Gambar utama") */
 const elPratinjau = document.getElementById('pratinjauGaleri');
 const MAKS_GALERI = 8;
 let galeriEdit = [];
@@ -1242,7 +1284,7 @@ formProduk.elements.galeri.addEventListener('change', async e => {
   const files = [...input.files];
   try {
     if (galeriEdit.length + files.length > MAKS_GALERI) throw new Error(`Maksimal ${MAKS_GALERI} foto tambahan per produk.`);
-    for (const f of files) galeriEdit.push(await kecilkanGambar(f, 900, 0.75)); // lebih besar agar detail terlihat
+    for (const f of files) galeriEdit.push(await kecilkanGambar(f, 900, 0.75));
   } catch (err) { alert(err.message); }
   input.value = '';
   gambarPratinjau();
@@ -1296,7 +1338,6 @@ elProduk.addEventListener('click', e => {
   }
 });
 
-// Perkecil gambar agar tidak cepat memenuhi localStorage (sekitar 5 MB)
 function kecilkanGambar(file, maks = 500, mutu = 0.8) {
   return new Promise((selesai, gagal) => {
     const url = URL.createObjectURL(file);
@@ -1364,12 +1405,11 @@ window.addEventListener('storage', () => { tampilPesanan(); tampilProduk(); });
 tampilPesanan();
 tampilProduk();
 
-/* Pengaturan toko */
 const formToko = document.getElementById('formToko');
 function isiFormToko() {
   const t = ambilToko();
   for (const k of ['nama', 'alamat', 'telepon', 'catatanNota', 'ukuranNota']) formToko.elements[k].value = t[k];
-  if (t.nama === TOKO_AWAL.nama) document.getElementById('detailToko').open = true; // belum diatur: tampilkan terbuka
+  if (t.nama === TOKO_AWAL.nama) document.getElementById('detailToko').open = true;
 }
 formToko.addEventListener('submit', e => {
   e.preventDefault();
@@ -1387,9 +1427,8 @@ formToko.addEventListener('submit', e => {
   el.textContent = 'Tersimpan.';
   setTimeout(() => { el.textContent = ''; }, 2500);
 });
-/* Logo: disimpan berwarna (header, A4/A5) dan hitam-putih (struk thermal) */
 const elLogo = document.getElementById('pratinjauLogo');
-let logoEdit = null; // null = tidak diubah; {warna:'', bw:''} = dihapus
+let logoEdit = null;
 
 function olahLogo(file) {
   return new Promise((selesai, gagal) => {
@@ -1451,9 +1490,8 @@ segarkanToko = () => { if (!formToko.contains(document.activeElement)) isiFormTo
 
 })();
 
-// Pindah tampilan tanpa pindah file
 perbaruiJudul = () => {
-  const nama = ambilToko().nama;
+  const nama = ambilToko().nama || 'Toko Saya';
   document.title = nama;
   document.getElementById('namaToko').textContent = nama + (location.hash === '#admin' ? ' · Admin' : '');
   const logo = document.getElementById('logoHeader');
@@ -1471,7 +1509,6 @@ function tampilkanHalaman() {
 }
 window.addEventListener('hashchange', tampilkanHalaman);
 
-// Perubahan dari perangkat lain (data online)
 awanUbah = nama => {
   const admin = location.hash === '#admin';
   if (nama === 'toko') { perbaruiJudul(); if (admin) segarkanToko(); }
