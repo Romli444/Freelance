@@ -1,3 +1,10 @@
+Tentu, ini adalah tampilan yang jauh lebih rapi. Saya telah mengubah **Rekap Pesanan**, **Daftar Pesanan**, dan **Produk & Stok** menjadi menu *accordion* (bisa diklik untuk membuka/menutup) seperti pada "Pengaturan Toko".
+
+Dengan perubahan ini, halaman Admin akan terlihat sangat bersih saat pertama kali dibuka. Kamu tinggal mengklik judul bagian yang ingin kamu lihat.
+
+Silakan **copy semua kode di bawah ini** dan timpa seluruh isi file `index.html` di GitHub-mu.
+
+```html
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -99,8 +106,8 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e5e8ec; verti
 .pratinjau-galeri figure { margin: 0; text-align: center; }
 .pratinjau-galeri img { width: 90px; height: 68px; object-fit: cover; border-radius: 6px; display: block; }
 .pratinjau-galeri p { flex-basis: 100%; margin: 0; }
-#detailToko summary { cursor: pointer; }
-#detailToko form { margin-top: 8px; max-width: 520px; }
+#detailToko summary, details.kartu summary { cursor: pointer; }
+#detailToko form, details.kartu form { margin-top: 8px; max-width: 520px; }
 #pesanToko { margin-left: 8px; color: #1f6f43; }
 .nota-a5 { font-size: .9em; }
 .struk { margin: 0 auto; color: #000; font-family: "Courier New", Courier, monospace; font-size: 9pt; line-height: 1.3; }
@@ -173,9 +180,11 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
     </aside>
   </main>
 <main id="viewAdmin" hidden>
+    
+    <!-- PENGATURAN TOKO -->
     <details class="kartu isi" id="detailToko">
       <summary><strong>Pengaturan Toko</strong> <small class="redup">(nama, alamat, telepon, teks nota)</small></summary>
-      <form id="formToko">
+      <form id="formToko" style="margin-top: 16px;">
         <label>Nama toko<input name="nama" maxlength="80" required></label>
         <label>Logo toko (opsional; PNG/JPG/SVG, latar putih atau transparan)<input name="logo" type="file" accept="image/*"></label>
         <div id="pratinjauLogo" class="pratinjau-logo"></div>
@@ -194,38 +203,46 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
       </form>
     </details>
 
-    <section class="kartu isi">
-      <h2>Rekap Pesanan (Laporan Produksi)</h2>
-      <form id="formRekap" class="filter-rekap" novalidate>
-        <label>Tanggal Mulai<input type="date" name="mulai" required></label>
-        <label>Tanggal Selesai<input type="date" name="selesai" required></label>
-        <button class="utama">Tampilkan Rekap</button>
-      </form>
-      <div id="rekap" class="gulir" aria-live="polite"></div>
-    </section>
-
-    <section class="kartu isi">
-      <h2>Daftar Pesanan</h2>
-      <label class="saring">Tampilkan status
-        <select id="saring">
-          <option value="">Semua</option><option>Baru</option><option>Diproses</option><option>Selesai</option>
-        </select></label>
-      <div id="pesanan"></div>
-    </section>
-
-    <section class="kartu isi">
-      <h2>Produk &amp; Stok</h2>
-      <!-- FITUR BARU: IMPORT / RESTOK CSV -->
-      <div style="margin-bottom: 16px; padding: 12px; background: #f9fafb; border-radius: 8px; border: 1px solid #e5e8ec;">
-        <label style="margin: 0;">Import Produk / Restock dari Excel (CSV)
-          <input type="file" id="fileImportCsv" accept=".csv">
-        </label>
-        <small class="redup" style="display: block; margin-top: 4px;">Format kolom: <b>nama, harga, modal, satuan, warna, stok</b>. Pisahkan warna dengan titik koma (;). Jika kolom stok kosong, stok lama tidak akan berubah. Jika diisi angka, stok akan <b>ditambahkan</b>.</small>
+    <!-- REKAP PESANAN -->
+    <details class="kartu isi" id="detailRekap">
+      <summary><strong>Rekap Pesanan (Laporan Produksi)</strong></summary>
+      <div style="margin-top: 16px;">
+        <form id="formRekap" class="filter-rekap" novalidate>
+          <label>Tanggal Mulai<input type="date" name="mulai" required></label>
+          <label>Tanggal Selesai<input type="date" name="selesai" required></label>
+          <button class="utama">Tampilkan Rekap</button>
+        </form>
+        <div id="rekap" class="gulir" aria-live="polite" style="margin-top: 16px;"></div>
       </div>
-      <!-- AKHIR FITUR BARU -->
-      <div class="gulir" id="produk"></div>
-    </section>
+    </details>
 
+    <!-- DAFTAR PESANAN -->
+    <details class="kartu isi" id="detailPesanan">
+      <summary><strong>Daftar Pesanan</strong></summary>
+      <div style="margin-top: 16px;">
+        <label class="saring">Tampilkan status
+          <select id="saring">
+            <option value="">Semua</option><option>Baru</option><option>Diproses</option><option>Selesai</option>
+          </select></label>
+        <div id="pesanan"></div>
+      </div>
+    </details>
+
+    <!-- PRODUK & STOK -->
+    <details class="kartu isi" id="detailProduk">
+      <summary><strong>Produk &amp; Stok</strong></summary>
+      <div style="margin-top: 16px;">
+        <div style="margin-bottom: 16px; padding: 12px; background: #f9fafb; border-radius: 8px; border: 1px solid #e5e8ec;">
+          <label style="margin: 0;">Import Produk / Restock dari Excel (CSV)
+            <input type="file" id="fileImportCsv" accept=".csv">
+          </label>
+          <small class="redup" style="display: block; margin-top: 4px;">Format: <b>nama, harga, modal, satuan, warna, stok</b>. Pisahkan warna dengan titik koma (;). Jika stok kosong, stok lama tidak berubah. Jika diisi, stok akan <b>ditambahkan</b>.</small>
+        </div>
+        <div class="gulir" id="produk"></div>
+      </div>
+    </details>
+
+    <!-- TAMBAH / EDIT PRODUK -->
     <section class="kartu isi">
       <h2 id="judulForm">Tambah Produk</h2>
       <form id="formProduk">
@@ -1581,3 +1598,4 @@ mulaiAplikasi();
 </script>
 </body>
 </html>
+```
