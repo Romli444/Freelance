@@ -168,6 +168,7 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 </head>
 <body>
 <div id="memuat" class="memuat">Memuat data…</div>
@@ -202,6 +203,24 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
 </dialog>
 
 <main id="viewAdmin" hidden>
+    <!-- PANEL LOGIN ADMIN -->
+    <div id="panelLoginAdmin" class="kartu isi" style="max-width: 400px; margin: 24px auto;">
+      <h2>Login Admin</h2>
+      <p class="redup">Masuk untuk mengelola toko, stok, produk, dan pesanan.</p>
+      <form id="formLoginAdmin">
+        <label>Email<input type="email" name="email" required autocomplete="username"></label>
+        <label>Password<input type="password" name="password" required autocomplete="current-password"></label>
+        <button type="submit" class="utama lebar" style="margin-top: 8px;">Masuk</button>
+      </form>
+      <div id="pesanLoginAdmin" class="pesan gagal" hidden></div>
+    </div>
+
+    <!-- KONTEN ADMIN (TERBUKA SETELAH LOGIN) -->
+    <div id="kontenAdminTerbuka" hidden>
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; flex-wrap: wrap;">
+        <small class="redup" id="infoEmailAdmin"></small>
+        <button type="button" id="btnLogoutAdmin" class="kecil bahaya">Keluar (Logout)</button>
+      </div>
     <!-- PENGATURAN TOKO -->
     <details class="kartu isi" id="detailToko">
       <summary><strong>Pengaturan Toko</strong> <small class="redup">(nama, alamat, telepon, teks nota)</small></summary>
@@ -291,6 +310,7 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
         <button type="button" id="btnBatal">Kosongkan form</button>
       </form>
     </details>
+    </div>
   </main>
 
 <dialog id="dialogNota">
@@ -1598,6 +1618,59 @@ perbaruiJudul = () => {
   logo.hidden = !ambilToko().logo;
   if (ambilToko().logo) logo.src = ambilToko().logo;
 };
+const panelLogin = document.getElementById('panelLoginAdmin');
+const kontenAdmin = document.getElementById('kontenAdminTerbuka');
+const formLogin = document.getElementById('formLoginAdmin');
+const pesanLogin = document.getElementById('pesanLoginAdmin');
+const btnLogout = document.getElementById('btnLogoutAdmin');
+const infoEmailAdmin = document.getElementById('infoEmailAdmin');
+let userAdmin = null;
+
+function perbaruiTampilanAdmin() {
+  const sudahLogin = Boolean(userAdmin);
+  panelLogin.hidden = sudahLogin;
+  kontenAdmin.hidden = !sudahLogin;
+  if (infoEmailAdmin) infoEmailAdmin.textContent = sudahLogin ? `Login sebagai: ${userAdmin.email || ''}` : '';
+  if (sudahLogin && location.hash === '#admin') {
+    segarkanToko();
+    segarkanAdmin();
+  }
+}
+
+formLogin.addEventListener('submit', async e => {
+  e.preventDefault();
+  pesanLogin.hidden = true;
+  const email = formLogin.elements.email.value.trim();
+  const password = formLogin.elements.password.value;
+  const tombol = formLogin.querySelector('button');
+  tombol.disabled = true;
+  try {
+    await firebase.auth().signInWithEmailAndPassword(email, password);
+    formLogin.reset();
+  } catch (err) {
+    const kode = err.code || '';
+    const pesanErr = (kode === 'auth/invalid-credential' || kode === 'auth/wrong-password' || kode === 'auth/user-not-found')
+      ? 'Email atau password salah.'
+      : (err.message || 'Gagal masuk.');
+    pesanLogin.textContent = 'Login gagal: ' + pesanErr;
+    pesanLogin.hidden = false;
+  } finally {
+    tombol.disabled = false;
+  }
+});
+
+btnLogout.addEventListener('click', async () => {
+  await firebase.auth().signOut();
+});
+
+function pasangStatusAuth() {
+  if (typeof firebase === 'undefined' || !firebase.apps.length) return;
+  firebase.auth().onAuthStateChanged(user => {
+    userAdmin = user;
+    perbaruiTampilanAdmin();
+  });
+}
+
 function tampilkanHalaman() {
   const admin = location.hash === '#admin';
   document.getElementById('viewKatalog').hidden = admin;
@@ -1605,12 +1678,16 @@ function tampilkanHalaman() {
   perbaruiJudul();
   document.getElementById('navKatalog').classList.toggle('aktif', !admin);
   document.getElementById('navAdmin').classList.toggle('aktif', admin);
-  (admin ? segarkanAdmin : segarkanKatalog)();
+  if (admin) {
+    perbaruiTampilanAdmin();
+  } else {
+    segarkanKatalog();
+  }
 }
 window.addEventListener('hashchange', tampilkanHalaman);
 
 awanUbah = nama => {
-  const admin = location.hash === '#admin';
+  const admin = location.hash === '#admin' && Boolean(userAdmin);
   if (nama === 'toko') { perbaruiJudul(); if (admin) segarkanToko(); }
   else if (nama === 'produk') (admin ? segarkanAdmin : segarkanKatalog)();
   else if (nama === 'pesanan' && admin) segarkanAdmin();
@@ -1624,6 +1701,7 @@ async function mulaiAplikasi() {
       <button class="utama" onclick="location.reload()">Coba lagi</button></div>`;
     return;
   }
+  pasangStatusAuth();
   el.hidden = true;
   segarkanToko();
   tampilkanHalaman();
