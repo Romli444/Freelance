@@ -215,12 +215,12 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
 
     <section class="kartu isi">
       <h2>Produk &amp; Stok</h2>
-      <!-- FITUR BARU: IMPORT CSV -->
+      <!-- FITUR BARU: IMPORT / RESTOK CSV -->
       <div style="margin-bottom: 16px; padding: 12px; background: #f9fafb; border-radius: 8px; border: 1px solid #e5e8ec;">
-        <label style="margin: 0;">Import Produk dari Excel (CSV)
+        <label style="margin: 0;">Import Produk / Restock dari Excel (CSV)
           <input type="file" id="fileImportCsv" accept=".csv">
         </label>
-        <small class="redup" style="display: block; margin-top: 4px;">Format kolom baris pertama: <b>nama, harga, modal, satuan, warna</b> (pisahkan warna dengan titik koma ';')</small>
+        <small class="redup" style="display: block; margin-top: 4px;">Format kolom: <b>nama, harga, modal, satuan, warna, stok</b>. Pisahkan warna dengan titik koma (;). Jika kolom stok kosong, stok lama tidak akan berubah. Jika diisi angka, stok akan <b>ditambahkan</b>.</small>
       </div>
       <!-- AKHIR FITUR BARU -->
       <div class="gulir" id="produk"></div>
@@ -982,7 +982,7 @@ const formRekap = document.getElementById('formRekap');
 const elRekap = document.getElementById('rekap');
 let rentangRekap = null;
 
-// --- FITUR IMPORT CSV BARU ---
+// --- FITUR IMPORT / RESTOCK CSV ---
 const fileImportCsv = document.getElementById('fileImportCsv');
 if (fileImportCsv) {
   fileImportCsv.addEventListener('change', function(e) {
@@ -996,7 +996,9 @@ if (fileImportCsv) {
       if (lines.length < 2) return alert('File CSV kosong atau format salah.');
 
       const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
-      let produkBaru = [];
+      let produkGlobal = ambilProduk(); 
+      let jmlUpdate = 0;
+      let jmlBaru = 0;
 
       for (let i = 1; i < lines.length; i++) {
         const currentline = lines[i].split(',');
@@ -1007,32 +1009,78 @@ if (fileImportCsv) {
           rowData[header] = currentline[index] ? currentline[index].trim() : '';
         });
 
+        const namaExcel = rowData.nama || 'Tanpa Nama';
+        const hargaExcel = Number(rowData.harga) || 0;
+        const modalExcel = Number(rowData.modal) || 0;
+        const satuanExcel = rowData.satuan || 'pcs';
+        
+        // Ambil angka stok masuk dari Excel. Jika kosong, anggap 0.
+        const stokMasuk = rowData.stok === '' || rowData.stok === undefined ? 0 : Number(rowData.stok);
+        
         let warnaArr = [];
         if (rowData.warna) {
            const pisahWarna = rowData.warna.split(';'); 
-           warnaArr = pisahWarna.map(w => ({ nama: w.trim(), stok: 0 }));
+           warnaArr = pisahWarna.map(w => ({ nama: w.trim(), stok: stokMasuk }));
         } else {
-           warnaArr = [{ nama: 'Default', stok: 0 }];
+           warnaArr = [{ nama: 'Default', stok: stokMasuk }];
         }
 
-        produkBaru.push({
-          id: 'p' + Date.now() + Math.random().toString(36).substr(2, 5),
-          nama: rowData.nama || 'Tanpa Nama',
-          harga: Number(rowData.harga) || 0,
-          modal: Number(rowData.modal) || 0,
-          satuan: rowData.satuan || 'pcs',
-          warna: warnaArr,
-          gambar: gambarContoh('Produk', '#667085'),
-          galeri: []
-        });
+        // CARI APAKAH PRODUK SUDAH ADA
+        const indexLama = produkGlobal.findIndex(p => p.nama.toLowerCase() === namaExcel.toLowerCase());
+
+        if (indexLama !== -1) {
+          // JIKA ADA: Update data lama, TAMBAHKAN stoknya
+          const produkLama = produkGlobal[indexLama];
+          
+          // Logika Penambahan Stok
+          const warnaDiupdate = warnaArr.map(wBaru => {
+            const warnaLama = produkLama.warna.find(wl => wl.nama.toLowerCase() === wBaru.nama.toLowerCase());
+            if (warnaLama) {
+              // Jika warna sudah ada, tambahkan stok baru ke stok lama
+              return { nama: wBaru.nama, stok: warnaLama.stok + wBaru.stok };
+            } else {
+              // Jika warna baru, masukkan dengan stok baru
+              return wBaru; 
+            }
+          });
+
+          // Tambahkan warna lama yang tidak ada di excel agar tidak hilang
+          produkLama.warna.forEach(wLama => {
+            if (!warnaDiupdate.find(wBaru => wBaru.nama.toLowerCase() === wLama.nama.toLowerCase())) {
+              warnaDiupdate.push(wLama);
+            }
+          });
+
+          produkGlobal[indexLama] = {
+            ...produkLama, 
+            nama: namaExcel, 
+            harga: hargaExcel, 
+            modal: modalExcel, 
+            satuan: satuanExcel, 
+            warna: warnaDiupdate // Stok ditambahkan
+          };
+          jmlUpdate++;
+        } else {
+          // JIKA TIDAK ADA: Buat produk baru
+          produkGlobal.push({
+            id: 'p' + Date.now() + Math.random().toString(36).substr(2, 5),
+            nama: namaExcel,
+            harga: hargaExcel,
+            modal: modalExcel,
+            satuan: satuanExcel,
+            warna: warnaArr,
+            gambar: gambarContoh('Produk', '#667085'),
+            galeri: []
+          });
+          jmlBaru++;
+        }
       }
 
-      if (produkBaru.length === 0) return alert('Tidak ada data valid yang bisa diimport.');
+      if (jmlUpdate === 0 && jmlBaru === 0) return alert('Tidak ada data valid yang bisa diimport.');
 
       try {
-        const semua = ambilProduk().concat(produkBaru);
-        simpanProduk(semua);
-        alert(`Berhasil mengimport ${produkBaru.length} produk!`);
+        simpanProduk(produkGlobal); 
+        alert(`Berhasil!\n${jmlUpdate} produk ditambahkan stoknya.\n${jmlBaru} produk baru ditambahkan.`);
         e.target.value = ''; 
         tampilProduk(); 
       } catch (err) {
@@ -1043,7 +1091,7 @@ if (fileImportCsv) {
     reader.readAsText(file);
   });
 }
-// --- AKHIR FITUR IMPORT CSV ---
+// --- AKHIR FITUR IMPORT / RESTOCK CSV ---
 
 function infoBelumAdaPesanan() {
   const pcs = ambilKeranjang().length;
