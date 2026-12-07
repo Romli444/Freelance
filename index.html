@@ -235,7 +235,7 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
       </div>
     </details>
 
-    <!-- TAMBAH / EDIT PRODUK (SEKARANG JADI ACCORDION) -->
+    <!-- TAMBAH / EDIT PRODUK -->
     <details class="kartu isi" id="detailFormProduk">
       <summary><strong id="judulForm">Tambah Produk Baru</strong></summary>
       <form id="formProduk" style="margin-top: 16px;">
@@ -329,7 +329,7 @@ function ambilProduk() {
   return produk;
 }
 /* Pengaturan toko (tampil di header dan nota) */
-const TOKO_AWAL = { nama: 'Nama Usaha Anda', alamat: '', telepon: '', catatanNota: 'Terima kasih atas pesanan Anda.', ukuranNota: '58', logo: '', logoBW: '' };
+const TOKO_AWAL = { nama: 'Toko Saya', alamat: '', telepon: '', catatanNota: 'Terima kasih atas pesanan Anda.', ukuranNota: '58', logo: '', logoBW: '' };
 const ambilToko = () => ({ ...TOKO_AWAL, ...baca(KUNCI.toko, {}) });
 const simpanToko = t => tulis(KUNCI.toko, t);
 const simpanProduk = p => tulis(KUNCI.produk, p);
@@ -1470,7 +1470,6 @@ const formToko = document.getElementById('formToko');
 function isiFormToko() {
   const t = ambilToko();
   for (const k of ['nama', 'alamat', 'telepon', 'catatanNota', 'ukuranNota']) formToko.elements[k].value = t[k];
-  if (t.nama === TOKO_AWAL.nama) document.getElementById('detailToko').open = true;
 }
 formToko.addEventListener('submit', e => {
   e.preventDefault();
