@@ -285,6 +285,15 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
             <option value="a5">A5</option>
             <option value="a4">A4</option>
           </select></label>
+        <fieldset class="kemasan-form"><legend>Batas Bawah Harga Jual Bawaan (jika produk tidak diatur khusus)</legend>
+          <label>Jenis tambahan dari modal
+            <select name="jenisBatasDefault">
+              <option value="persen">Persentase dari modal (%)</option>
+              <option value="rupiah">Nominal tetap di atas modal (Rp)</option>
+            </select>
+          </label>
+          <label>Nilai tambahan (% atau Rp)<input name="nilaiBatasDefault" type="number" min="0" step="any" placeholder="2"></label>
+        </fieldset>
         <label>Teks di bawah nota (opsional)<textarea name="catatanNota" rows="2" maxlength="200"></textarea></label>
         <button class="utama">Simpan Pengaturan</button>
         <span id="pesanToko" role="status"></span>
@@ -368,7 +377,7 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
           <label style="margin: 0;">Import Produk / Restock dari Excel (CSV)
             <input type="file" id="fileImportCsv" accept=".csv">
           </label>
-          <small class="redup" style="display: block; margin-top: 4px;">Header dibaca <b>menurut nama kolom</b> (urutan bebas): <b>nama</b>, kategori, harga, modal, satuan, warna, ukuran, stok. Pemisah koma atau titik koma. Beberapa warna/ukuran dipisah dengan <b>|</b> atau <b>;</b>. Kolom foto/gambar diabaikan. Kategori kosong = Umum. Stok <b>ditambahkan</b> ke stok lama. Pisahkan warna dengan titik koma (;). Jika stok kosong, stok lama tidak berubah. Jika diisi, stok akan <b>ditambahkan</b>.</small>
+          <small class="redup" style="display: block; margin-top: 4px;">Header dibaca <b>menurut nama kolom</b> (urutan bebas): <b>nama</b>, kategori, harga, modal, batas, satuan, warna, ukuran, stok. Pemisah koma atau titik koma. Beberapa warna/ukuran dipisah dengan <b>|</b> atau <b>;</b>. Kolom satuan kosong otomatis diisi <b>pcs</b>, kategori kosong = <b>Umum</b>, foto/gambar diabaikan. Jika stok diisi, stok akan <b>ditambahkan</b> ke stok lama.</small>
         </div>
         <div id="barisR2" class="redup" hidden style="margin-bottom: 12px;">
           <button type="button" id="btnPindahR2" class="kecil">Pindahkan foto lama ke Cloudflare R2</button>
@@ -387,7 +396,13 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
         <label>Kategori <small class="redup">(atur di bagian Kategori Produk)</small><select name="kategori"><option value="Umum">Umum</option></select></label>
         <label>Satuan terkecil<input name="satuan" placeholder="lembar" maxlength="20"></label>
         <label>Harga modal per satuan terkecil (Rp)<input name="modal" type="number" min="0" step="1" required></label>
-        <label>Harga jual standar per satuan terkecil (Rp) <small class="redup">(batas bawah = modal + 2%)</small><input name="harga" type="number" min="0" step="1" required></label>
+        <label>Batas bawah harga jual per satuan terkecil (Rp) <small class="redup" id="infoBatasForm">(kosongkan = ikuti aturan toko, atau isi angka batas minimal sendiri)</small>
+          <div style="display:flex;gap:6px;align-items:center;margin-top:4px;">
+            <input name="batasHarga" type="number" min="0" step="1" placeholder="Otomatis dari modal" style="margin-top:0;">
+            <button type="button" id="btnHitungBatas" class="kecil" style="white-space:nowrap;">Hitung dari modal</button>
+          </div>
+        </label>
+        <label>Harga jual standar per satuan terkecil (Rp)<input name="harga" type="number" min="0" step="1" required></label>
         <fieldset class="kemasan-form"><legend>Per Pak (opsional)</legend>
           <label>Isi 1 pak (jumlah satuan terkecil)<input name="isiPak" type="number" min="1" step="1"></label>
           <label>Harga per pak (Rp)<input name="hargaPak" type="number" min="0" step="1"></label>
@@ -479,6 +494,7 @@ function ambilProduk() {
 }
 /* Pengaturan toko (tampil di header dan nota) */
 const TOKO_AWAL = { nama: 'Toko Saya', alamat: '', telepon: '', catatanNota: 'Terima kasih atas pesanan Anda.', ukuranNota: '58', logo: '', logoBW: '', kategori: [],
+  jenisBatasDefault: 'persen', nilaiBatasDefault: 2, // 'persen' (%) atau 'rupiah' (Rp) tambahan di atas modal sebagai bawaan jika produk tidak punya batas khusus
   // Kesiapan multi-tenant & lisensi. Nilai ini harus ditetapkan/divalidasi di server (lihat aturan Firestore), bukan di browser.
   tenantId: 'toko-utama',
   lisensi: { statusLisensi: 'trial', trialEndsAt: null } }; // statusLisensi: trial | aktif | kedaluwarsa | ditangguhkan
@@ -551,8 +567,35 @@ function daftarKemasan(p) {
   if (p.dus) daftar.push({ kode: 'dus', satuan: 'dus', ...p.dus });
   return daftar;
 }
-// Batas bawah harga jual = modal + 2% (modal per satuan terkecil x isi kemasan)
-const batasHarga = (modal, isi = 1) => modal > 0 ? Math.ceil(modal * isi * 102 / 100 - 1e-9) : 0;
+// Batas bawah harga jual:
+// - Jika produk punya batas khusus (p.batasHarga), pakai nilai itu (dikali isi kemasan).
+// - Jika tidak, hitung dari modal + tambahan bawaan toko (persen % atau rupiah Rp).
+function batasHarga(modalOrProduk, isi = 1) {
+  if (modalOrProduk && typeof modalOrProduk === 'object') {
+    const p = modalOrProduk;
+    if (Number.isFinite(Number(p.batasHarga)) && Number(p.batasHarga) > 0) {
+      return Math.ceil(Number(p.batasHarga) * isi - 1e-9);
+    }
+    return batasHarga(p.modal, isi);
+  }
+  const modal = Number(modalOrProduk) || 0;
+  if (modal <= 0) return 0;
+  const t = ambilToko();
+  const jenis = t.jenisBatasDefault || 'persen';
+  const nilai = Number.isFinite(Number(t.nilaiBatasDefault)) ? Number(t.nilaiBatasDefault) : 2;
+  const dasar = jenis === 'rupiah' ? (modal + Math.max(0, nilai)) : (modal * (100 + Math.max(0, nilai)) / 100);
+  return Math.ceil(dasar * isi - 1e-9);
+}
+function teksAturanBatas(p) {
+  if (p && Number.isFinite(Number(p.batasHarga)) && Number(p.batasHarga) > 0) {
+    const selisih = Number(p.batasHarga) - (Number(p.modal) || 0);
+    return `batas khusus ${rupiah(p.batasHarga)}${p.modal > 0 ? ` (modal ${selisih >= 0 ? '+ ' + rupiah(selisih) : '− ' + rupiah(-selisih)})` : ''}`;
+  }
+  const t = ambilToko();
+  const jenis = t.jenisBatasDefault || 'persen';
+  const nilai = Number.isFinite(Number(t.nilaiBatasDefault)) ? Number(t.nilaiBatasDefault) : 2;
+  return jenis === 'rupiah' ? `modal + ${rupiah(nilai)}` : `modal + ${nilai}%`;
+}
 const samaKemasan = (a, b) => (a.kemasan || 'satuan') === (b.kemasan || 'satuan');
 const jumlahDasar = i => i.qty * (i.isi || 1);
 // item pesanan: "2 pak" atau "5 lembar" (data lama dianggap pcs)
@@ -584,7 +627,7 @@ function detailKeranjang() {
   return ambilKeranjang().map(k => {
     const p = produk.find(x => x.id === k.productId);
     const km = p && daftarKemasan(p).find(x => x.kode === (k.kemasan || 'satuan'));
-    return km ? { ...k, nama: p.nama, harga: k.hargaJual ?? km.harga, batas: batasHarga(p.modal, km.isi), modal: p.modal ? p.modal * km.isi : 0, satuan: km.satuan, isi: km.isi, satuanDasar: p.satuan || 'pcs' } : null;
+    return km ? { ...k, nama: p.nama, harga: k.hargaJual ?? km.harga, batas: batasHarga(p, km.isi), aturanBatas: teksAturanBatas(p), modal: p.modal ? p.modal * km.isi : 0, satuan: km.satuan, isi: km.isi, satuanDasar: p.satuan || 'pcs' } : null;
   }).filter(Boolean);
 }
 
@@ -1114,7 +1157,7 @@ function infoHarga(kartu, nilai) {
   const km = daftarKemasan(p).find(x => x.kode === kode);
   const ubah = kartu.dataset.hargaJual;
   const aktif = nilai ?? (ubah !== undefined ? Number(ubah) : km.harga);
-  return { p, km, def: km.harga, aktif, batas: batasHarga(p.modal, km.isi) };
+  return { p, km, def: km.harga, aktif, batas: batasHarga(p, km.isi), aturanBatas: teksAturanBatas(p) };
 }
 
 function segarkanHarga(kartu, nilai) {
@@ -1127,7 +1170,7 @@ function segarkanHarga(kartu, nilai) {
   kartu.querySelector('.satuan-harga').textContent = `/ ${km.satuan}${km.isi > 1 ? ` (isi ${km.isi} ${p.satuan || 'pcs'})` : ''}${aktif !== def ? ` · standar ${rupiah(def)}` : ''}`;
   const w = kartu.querySelector('.peringatan-harga');
   w.hidden = !rendah;
-  w.textContent = rendah ? `⚠ Di bawah batas minimal ${rupiah(batas)} (modal + 2%)` : '';
+  w.textContent = rendah ? `⚠ Di bawah batas minimal ${rupiah(batas)} (${infoHarga(kartu).aturanBatas})` : '';
 }
 
 function terapkanHarga(kartu) {
@@ -1185,7 +1228,7 @@ function tampilKeranjang() {
     <ul class="daftar">${items.map((i, n) => `
       <li><span><strong>${aman(i.nama)}</strong> — ${aman(labelVarian(i))}<br>
         ${i.catatan ? `<small>Catatan: ${aman(i.catatan)}</small><br>` : ''}
-        <small>${aman(teksJumlah(i))} × ${rupiah(i.harga)} = ${rupiah(i.qty * i.harga)}${i.hargaJual !== undefined ? ' · harga diubah' : ''}</small>${i.batas && i.harga < i.batas ? '<br><small class="habis">⚠ Di bawah batas (modal + 2%)</small>' : ''}</span>
+        <small>${aman(teksJumlah(i))} × ${rupiah(i.harga)} = ${rupiah(i.qty * i.harga)}${i.hargaJual !== undefined ? ' · harga diubah' : ''}</small>${i.batas && i.harga < i.batas ? '<br><small class="habis">⚠ Di bawah batas minimal</small>' : ''}</span>
         <button type="button" class="kecil bahaya" data-hapus="${n}">Hapus</button></li>`).join('')}
     </ul>
     <p class="total">Total: ${rupiah(hitungTotal(items))}</p>`;
@@ -1256,7 +1299,7 @@ elKatalog.addEventListener('submit', e => {
   }
   const h = infoHarga(kartu);
   if (h.batas > 0 && h.aktif < h.batas &&
-      !confirm(`PERINGATAN: harga ${rupiah(h.aktif)} di bawah batas minimal ${rupiah(h.batas)} (modal + 2%).\n\nTetap tambahkan ke keranjang?`)) return;
+      !confirm(`PERINGATAN: harga ${rupiah(h.aktif)} di bawah batas minimal ${rupiah(h.batas)} (${h.aturanBatas}).\n\nTetap tambahkan ke keranjang?`)) return;
   const hargaJual = h.aktif !== h.def ? h.aktif : undefined;
   try {
     tambahKeKeranjang(pilihanItem.map(x => ({ productId: kartu.dataset.id, warna: x.warna, ukuran: x.ukuran ?? ukuran, kemasan, qty: x.qty, hargaJual, catatan: inputCatatan.value })));
@@ -1458,10 +1501,15 @@ if (fileImportCsv) {
           satuan: kolom('satuan', 'unit'),
           warna: kolom('warna', 'color', 'colour'),
           ukuran: kolom('ukuran', 'size'),
-          stok: kolom('stok', 'stock', 'qty')
+          stok: kolom('stok', 'stock', 'qty'),
+          batas: kolom('batas', 'batas harga', 'batas bawah', 'min harga', 'min')
         };
         if (k.nama < 0) return alert('Kolom "nama" tidak ditemukan di baris pertama (header).');
         const ambil = (r, i) => (i >= 0 && r[i] !== undefined ? r[i].trim() : '');
+        const angka = s => {
+          const bersih = String(s ?? '').replace(/[^0-9.-]/g, '');
+          return bersih === '' ? NaN : Number(bersih);
+        };
         const daftar = s => s.split(/[;|,]/).map(x => x.trim()).filter(Boolean);
         const produkGlobal = ambilProduk();
         let jmlUpdate = 0, jmlBaru = 0, dilewati = 0;
@@ -1470,13 +1518,17 @@ if (fileImportCsv) {
           const nama = ambil(r, k.nama);
           if (!nama) { dilewati++; continue; }
           const stokTeks = ambil(r, k.stok);
-          const stokMasuk = stokTeks === '' ? 0 : Number(stokTeks);
+          const stokMasuk = stokTeks === '' ? 0 : angka(stokTeks);
           if (!Number.isFinite(stokMasuk)) { dilewati++; continue; }
           const warnaList = daftar(ambil(r, k.warna));
           const ukuranList = daftar(ambil(r, k.ukuran));
           const varianBaru = (warnaList.length ? warnaList : ['Universal'])
             .flatMap(w => (ukuranList.length ? ukuranList : ['']).map(u => ({ nama: w, ukuran: u, stok: stokMasuk })));
           const kategori = ambil(r, k.kategori) || null;
+          const satuanCsv = ambil(r, k.satuan);
+          const hargaCsv = angka(ambil(r, k.harga));
+          const modalCsv = angka(ambil(r, k.modal));
+          const batasCsv = angka(ambil(r, k.batas));
           const lama = produkGlobal.find(p => p.nama.toLowerCase() === nama.toLowerCase());
 
           if (lama) {
@@ -1485,18 +1537,24 @@ if (fileImportCsv) {
               const ada = lama.warna.find(x => x.nama.toLowerCase() === v.nama.toLowerCase() && (x.ukuran || '') === v.ukuran);
               if (ada) ada.stok = (ada.stok || 0) + v.stok; else lama.warna.push(v);
             }
-            if (ambil(r, k.harga) !== '') lama.harga = Number(ambil(r, k.harga)) || lama.harga;
-            if (ambil(r, k.modal) !== '') lama.modal = Number(ambil(r, k.modal)) || lama.modal;
-            if (ambil(r, k.satuan)) lama.satuan = ambil(r, k.satuan);
+            if (Number.isFinite(hargaCsv) && hargaCsv >= 0) lama.harga = Math.round(hargaCsv);
+            if (Number.isFinite(modalCsv) && modalCsv >= 0) lama.modal = Math.round(modalCsv);
+            if (Number.isFinite(batasCsv) && batasCsv >= 0) lama.batasHarga = Math.round(batasCsv);
+            if (satuanCsv) lama.satuan = satuanCsv;
+            else if (!lama.satuan) lama.satuan = 'pcs';
             if (kategori) lama.kategori = kategori;
             lama.tenantId = lama.tenantId || idTenant();
             jmlUpdate++;
           } else {
+            const modalBaru = Number.isFinite(modalCsv) && modalCsv >= 0 ? Math.round(modalCsv) : 0;
+            const batasBaru = Number.isFinite(batasCsv) && batasCsv >= 0 ? Math.round(batasCsv) : undefined;
             produkGlobal.push({
               id: 'p' + Date.now() + Math.random().toString(36).slice(2, 7),
               nama, kategori: kategori || KATEGORI_BAWAAN,
-              harga: Number(ambil(r, k.harga)) || 0, modal: Number(ambil(r, k.modal)) || 0,
-              satuan: ambil(r, k.satuan) || 'pcs', warna: varianBaru,
+              harga: Number.isFinite(hargaCsv) && hargaCsv >= 0 ? Math.round(hargaCsv) : 0,
+              modal: modalBaru,
+              ...(batasBaru !== undefined ? { batasHarga: batasBaru } : {}),
+              satuan: satuanCsv || 'pcs', warna: varianBaru,
               gambar: gambarContoh('Produk', '#667085'), galeri: [], tenantId: idTenant()
             });
             jmlBaru++;
@@ -1665,7 +1723,7 @@ function tampilProduk() {
       <tr>
         <td><img class="mini" src="${aman(p.gambar)}" alt="">${p.galeri?.length ? `<br><small class="redup">+${p.galeri.length} foto</small>` : ''}</td>
         <td>${aman(p.nama)}${p.kategori ? `<br><small class="redup">${aman(p.kategori)}</small>` : ''}</td>
-        <td>${daftarKemasan(p).map(k => `${rupiah(k.harga)} / ${aman(k.satuan)}${k.isi > 1 ? ` <small>(isi ${k.isi})</small>` : ''}`).join('<br>')}${p.modal ? `<br><small class="redup">Modal ${rupiah(p.modal)} · batas ${rupiah(batasHarga(p.modal))}</small>` : '<br><small class="habis">Modal belum diisi</small>'}</td>
+        <td>${daftarKemasan(p).map(k => `${rupiah(k.harga)} / ${aman(k.satuan)}${k.isi > 1 ? ` <small>(isi ${k.isi})</small>` : ''}`).join('<br>')}${p.modal || p.batasHarga ? `<br><small class="redup">${p.modal ? `Modal ${rupiah(p.modal)} · ` : ''}batas ${rupiah(batasHarga(p))} (${aman(teksAturanBatas(p))})</small>` : '<br><small class="habis">Modal belum diisi</small>'}</td>
         <td>${rincianProduk(p)}</td>
         <td><button class="kecil" data-edit="${aman(p.id)}">Edit</button>
           <button class="kecil bahaya" data-buang="${aman(p.id)}">Hapus</button></td>
@@ -1733,6 +1791,7 @@ function gambarTabelStok() {
 formProduk.addEventListener('input', e => {
   if (e.target.dataset.kunci) isianStok.set(e.target.dataset.kunci, e.target.value);
   else if (e.target.name === 'warna' || e.target.name === 'ukuran') gambarTabelStok();
+segarkanInfoBatasForm();
 });
 
 function bacaKemasan(nama) {
@@ -1788,6 +1847,24 @@ elPratinjau.addEventListener('click', e => {
   gambarPratinjau();
 });
 
+function segarkanInfoBatasForm() {
+  const elInfo = document.getElementById('infoBatasForm');
+  if (!elInfo) return;
+  const modal = Number(formProduk.elements.modal.value) || 0;
+  const bawaan = modal > 0 ? batasHarga(modal, 1) : 0;
+  const aturan = teksAturanBatas({ modal });
+  elInfo.textContent = modal > 0
+    ? `(kosongkan = otomatis ${rupiah(bawaan)} [${aturan}], atau isi angka batas sendiri)`
+    : `(kosongkan = ikuti aturan toko [${aturan}], atau isi angka batas sendiri)`;
+}
+formProduk.elements.modal.addEventListener('input', segarkanInfoBatasForm);
+document.getElementById('btnHitungBatas')?.addEventListener('click', () => {
+  const modal = Number(formProduk.elements.modal.value) || 0;
+  if (modal <= 0) return alert('Isi harga modal dulu.');
+  formProduk.elements.batasHarga.value = batasHarga(modal, 1);
+  segarkanInfoBatasForm();
+});
+
 function kosongkanForm() {
   idEdit = null;
   formProduk.reset();
@@ -1797,6 +1874,7 @@ function kosongkanForm() {
   gambarPratinjau();
   formProduk.elements.kategori.value = KATEGORI_BAWAAN;
   document.getElementById('judulForm').textContent = 'Tambah Produk Baru';
+  segarkanInfoBatasForm();
 }
 
 elProduk.addEventListener('click', e => {
@@ -1809,7 +1887,9 @@ elProduk.addEventListener('click', e => {
     formProduk.elements.kategori.value = p.kategori || '';
     formProduk.elements.harga.value = p.harga;
     formProduk.elements.modal.value = p.modal ?? '';
+    formProduk.elements.batasHarga.value = p.batasHarga ?? '';
     formProduk.elements.satuan.value = p.satuan || 'pcs';
+    segarkanInfoBatasForm();
     for (const [kode, nama] of [['pak', 'Pak'], ['dus', 'Dus']]) {
       formProduk.elements['isi' + nama].value = p[kode]?.isi ?? '';
       formProduk.elements['harga' + nama].value = p[kode]?.harga ?? '';
@@ -1869,12 +1949,18 @@ formProduk.addEventListener('submit', async e => {
     const dus = bacaKemasan('Dus');
     const modal = Number(f.modal.value);
     if (f.modal.value === '' || !Number.isSafeInteger(modal) || modal < 0) throw new Error('Harga modal wajib diisi (angka bulat, per satuan terkecil).');
+    const batasRaw = f.batasHarga.value.trim();
+    const batasKhusus = batasRaw === '' ? undefined : Number(batasRaw);
+    if (batasKhusus !== undefined && (!Number.isSafeInteger(batasKhusus) || batasKhusus < 0)) {
+      throw new Error('Batas bawah harga jual harus berupa angka bulat minimal 0 (atau kosongkan).');
+    }
+    const produkCek = { modal, ...(batasKhusus !== undefined ? { batasHarga: batasKhusus } : {}) };
     const cek = [[satuan, harga, 1]];
     if (pak) cek.push(['pak', pak.harga, pak.isi]);
     if (dus) cek.push(['dus', dus.harga, dus.isi]);
-    const rendah = modal > 0 ? cek.filter(([, h, isi]) => h < batasHarga(modal, isi))
-      .map(([s, h, isi]) => `${s}: harga ${rupiah(h)}, batas minimal ${rupiah(batasHarga(modal, isi))}`) : [];
-    if (rendah.length && !confirm('PERINGATAN: harga jual di bawah batas (modal + 2%).\n\n' + rendah.join('\n') + '\n\nTetap simpan?')) return;
+    const rendah = (modal > 0 || (batasKhusus ?? 0) > 0) ? cek.filter(([, h, isi]) => h < batasHarga(produkCek, isi))
+      .map(([s, h, isi]) => `${s}: harga ${rupiah(h)}, batas minimal ${rupiah(batasHarga(produkCek, isi))}`) : [];
+    if (rendah.length && !confirm(`PERINGATAN: harga jual di bawah batas (${teksAturanBatas(produkCek)}).\n\n` + rendah.join('\n') + '\n\nTetap simpan?')) return;
     const target = idEdit;
     const file = f.gambar.files[0];
     const gambarBaru = file ? await simpanGambar(await kecilkanGambar(file)) : null;
@@ -1883,7 +1969,9 @@ formProduk.addEventListener('submit', async e => {
     const lama = semua.find(x => x.id === target);
     const data = {
       id: lama ? lama.id : 'p' + Date.now(),
-      nama, kategori: f.kategori.value || KATEGORI_BAWAAN, tenantId: idTenant(), harga, modal, satuan, pak, dus, warna, galeri: galeriFinal,
+      nama, kategori: f.kategori.value || KATEGORI_BAWAAN, tenantId: idTenant(), harga, modal,
+      ...(batasKhusus !== undefined ? { batasHarga: batasKhusus } : {}),
+      satuan, pak, dus, warna, galeri: galeriFinal,
       gambar: gambarBaru || (lama ? lama.gambar : gambarContoh('Produk', '#667085'))
     };
     if (lama) semua[semua.indexOf(lama)] = data; else semua.push(data);
@@ -2188,6 +2276,8 @@ const formToko = document.getElementById('formToko');
 function isiFormToko() {
   const t = ambilToko();
   for (const k of ['nama', 'alamat', 'telepon', 'catatanNota', 'ukuranNota']) formToko.elements[k].value = t[k];
+  formToko.elements.jenisBatasDefault.value = t.jenisBatasDefault || 'persen';
+  formToko.elements.nilaiBatasDefault.value = t.nilaiBatasDefault ?? 2;
 }
 formToko.addEventListener('submit', e => {
   e.preventDefault();
@@ -2196,8 +2286,12 @@ formToko.addEventListener('submit', e => {
   const t0 = ambilToko();
   const logo = logoEdit ? logoEdit.warna : t0.logo;
   const logoBW = logoEdit ? logoEdit.bw : t0.logoBW;
+  const jenisBatasDefault = formToko.elements.jenisBatasDefault.value || 'persen';
+  const nilaiRaw = formToko.elements.nilaiBatasDefault.value;
+  const nilaiBatasDefault = nilaiRaw === '' ? 0 : Math.max(0, Number(nilaiRaw) || 0);
   simpanToko({ ...t0, nama, alamat: formToko.elements.alamat.value.trim(), telepon: formToko.elements.telepon.value.trim(),
-    catatanNota: formToko.elements.catatanNota.value.trim(), ukuranNota: formToko.elements.ukuranNota.value, logo, logoBW });
+    catatanNota: formToko.elements.catatanNota.value.trim(), ukuranNota: formToko.elements.ukuranNota.value,
+    jenisBatasDefault, nilaiBatasDefault, logo, logoBW });
   logoEdit = null;
   gambarLogo();
   if (typeof perbaruiJudul === 'function') perbaruiJudul();
@@ -2266,7 +2360,7 @@ isiFormToko();
 gambarLogo();
 
 bukaNotaAdmin = bukaNota;
-segarkanAdmin = () => { tampilPesanan(); tampilProduk(); tampilKategori(); tampilBarisR2(); tampilLisensi(); };
+segarkanAdmin = () => { tampilPesanan(); tampilProduk(); tampilKategori(); tampilBarisR2(); tampilLisensi(); segarkanInfoBatasForm(); };
 segarkanToko = () => { if (!formToko.contains(document.activeElement)) isiFormToko(); gambarLogo(); };
 
 })();
