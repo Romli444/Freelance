@@ -500,9 +500,24 @@ const TOKO_AWAL = { nama: 'Toko Saya', alamat: '', telepon: '', catatanNota: 'Te
   lisensi: { statusLisensi: 'trial', trialEndsAt: null } }; // statusLisensi: trial | aktif | kedaluwarsa | ditangguhkan
 const ambilToko = () => ({ ...TOKO_AWAL, ...baca(KUNCI.toko, {}) });
 // Daftar kategori: urutan dari pengaturan, lalu kategori yang hanya dipakai produk (mis. dari import CSV)
+// Pencocokan disamakan tanpa membedakan huruf besar/kecil (case-insensitive) & rapikan spasi ganda
+const normKat = k => String(k || '').trim().replace(/\s+/g, ' ');
+const kunciKat = k => normKat(k).toLowerCase();
+
 function daftarKategori() {
-  const hasil = [...(ambilToko().kategori || [])];
-  for (const p of ambilProduk()) if (p.kategori && !hasil.includes(p.kategori)) hasil.push(p.kategori);
+  const hasil = [];
+  const dilihat = new Set();
+  const tambah = raw => {
+    const bersih = normKat(raw);
+    if (!bersih) return;
+    const k = kunciKat(bersih);
+    if (!dlihat.has(k)) {
+      dlihat.add(k);
+      hasil.push(bersih);
+    }
+  };
+  for (const k of (ambilToko().kategori || [])) tambah(k);
+  for (const p of ambilProduk()) tambah(p.kategori);
   return hasil;
 }
 const simpanToko = t => tulis(KUNCI.toko, t);
@@ -1026,7 +1041,7 @@ const katBuka = new Set(); // kelompok yang sedang dibuka (tetap terbuka saat ta
 const SEMUA = '__semua';
 function produkKelompok(k) {
   const produk = ambilProduk();
-  if (k !== SEMUA) return produk.filter(p => (p.kategori || '') === k);
+  if (k !== SEMUA) return produk.filter(p => kunciKat(p.kategori || '') === kunciKat(k));
   const urut = daftarKategori();
   const posisi = p => { const n = urut.indexOf(p.kategori || ''); return n < 0 ? urut.length : n; };
   return produk.map((p, n) => [p, n]).sort((x, y) => posisi(x[0]) - posisi(y[0]) || x[1] - y[1]).map(x => x[0]);
@@ -1108,13 +1123,13 @@ const cocokCari = (p, kata) => {
 function tampilKatalog() {
   const semuaProduk = ambilProduk();
   // Tab kategori (hanya jika ada 2 kategori atau lebih)
-  const kategori = daftarKategori().filter(k => semuaProduk.some(p => p.kategori === k));
+  const kategori = daftarKategori().filter(k => semuaProduk.some(p => kunciKat(p.kategori || '') === kunciKat(k)));
   if (filterKat && !kategori.includes(filterKat)) filterKat = '';
   elChip.hidden = kategori.length < 2;
   elChip.innerHTML = ['', ...kategori].map(k => `<button type="button" class="chip${k === filterKat ? ' aktif' : ''}" data-kat="${aman(k)}">${aman(k || 'Semua')}</button>`).join('');
   document.getElementById('btnResetCari').hidden = !cariKat.trim();
 
-  const produk = filterKat ? semuaProduk.filter(p => p.kategori === filterKat) : semuaProduk;
+  const produk = filterKat ? semuaProduk.filter(p => kunciKat(p.kategori || '') === kunciKat(filterKat)) : semuaProduk;
   if (!semuaProduk.length) { elKatalog.innerHTML = '<p>Belum ada produk. Tambahkan di halaman Admin.</p>'; return; }
 
   const kata = cariKat.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -1126,7 +1141,7 @@ function tampilKatalog() {
     return;
   }
 
-  const grup = daftarKategori().map(k => [k, produk.filter(p => p.kategori === k).length]).filter(([, n]) => n);
+  const grup = daftarKategori().map(k => [k, produk.filter(p => kunciKat(p.kategori || '') === kunciKat(k)).length]).filter(([, n]) => n);
   const satu = Boolean(filterKat) || (grup.length === 1 && grup[0][0] === KATEGORI_BAWAAN); // belum ada kategori selain Umum
   const baris = filterKat ? [[filterKat, produk.length]] : satu ? [[SEMUA, produk.length]] : [[SEMUA, produk.length], ...grup];
   elKatalog.innerHTML = baris.map(([k, n]) => `
@@ -1524,7 +1539,11 @@ if (fileImportCsv) {
           const ukuranList = daftar(ambil(r, k.ukuran));
           const varianBaru = (warnaList.length ? warnaList : ['Universal'])
             .flatMap(w => (ukuranList.length ? ukuranList : ['']).map(u => ({ nama: w, ukuran: u, stok: stokMasuk })));
-          const kategori = ambil(r, k.kategori) || null;
+          const rawKatCsv = normKat(ambil(r, k.kategori));
+          const katCocok = rawKatCsv
+            ? daftarKategori().find(dk => kunciKat(dk) === kunciKat(rawKatCsv))
+            : null;
+          const kategori = katCocok || rawKatCsv || null;
           const satuanCsv = ambil(r, k.satuan);
           const hargaCsv = angka(ambil(r, k.harga));
           const modalCsv = angka(ambil(r, k.modal));
@@ -1561,6 +1580,21 @@ if (fileImportCsv) {
           }
         }
         if (!jmlUpdate && !jmlBaru) return alert('Tidak ada data valid yang bisa diimport.');
+        const tokoSaatIni = ambilToko();
+        const katGabung = [...daftarKategori()];
+        for (const p of produkGlobal) {
+          const bersih = normKat(p.kategori);
+          if (bersih) {
+            const cocok = katGabung.find(x => kunciKat(x) === kunciKat(bersih));
+            p.kategori = cocok || bersih;
+            if (!cocok) katGabung.push(p.kategori);
+          } else {
+            p.kategori = KATEGORI_BAWAAN;
+          }
+        }
+        if (JSON.stringify(katGabung) !== JSON.stringify(tokoSaatIni.kategori || [])) {
+          simpanToko({ ...tokoSaatIni, kategori: katGabung });
+        }
         simpanProduk(produkGlobal);
         alert(`Berhasil!\n${jmlUpdate} produk diperbarui (stok ditambahkan).\n${jmlBaru} produk baru.${dilewati ? `\n${dilewati} baris dilewati (nama/stok tidak valid).` : ''}\nKolom foto/gambar diabaikan.`);
         e.target.value = '';
@@ -2005,7 +2039,7 @@ function tampilKategori() {
   const produk = ambilProduk();
   elDaftarKategori.innerHTML = daftar.map((k, n) => `
     <div class="baris-kategori">
-      <span class="nama"><strong>${aman(k)}</strong> <small class="redup">${produk.filter(p => p.kategori === k).length} produk</small></span>
+      <span class="nama"><strong>${aman(k)}</strong> <small class="redup">${produk.filter(p => kunciKat(p.kategori || '') === kunciKat(k)).length} produk</small></span>
       <button type="button" class="kecil" data-naik="${n}" ${n === 0 ? 'disabled' : ''} aria-label="Naikkan">▲</button>
       <button type="button" class="kecil" data-turun="${n}" ${n === daftar.length - 1 ? 'disabled' : ''} aria-label="Turunkan">▼</button>
       <button type="button" class="kecil" data-ganti="${n}">Ganti nama</button>
