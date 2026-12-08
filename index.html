@@ -23,9 +23,7 @@
       --radius: 10px;
     }
 
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     body {
       margin: 0;
@@ -36,10 +34,7 @@
       line-height: 1.45;
     }
 
-    .container {
-      max-width: 1040px;
-      margin: 0 auto;
-    }
+    .container { max-width: 1040px; margin: 0 auto; }
 
     .topbar {
       display: flex;
@@ -50,17 +45,9 @@
       margin-bottom: 16px;
     }
 
-    .topbar h1 {
-      margin: 0;
-      font-size: 1.25rem;
-    }
+    .topbar h1 { margin: 0; font-size: 1.25rem; }
 
-    .topbar-meta {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
+    .topbar-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
     .badge {
       display: inline-flex;
@@ -109,16 +96,8 @@
       margin-bottom: 12px;
     }
 
-    .card-title {
-      margin: 0;
-      font-size: 1rem;
-      font-weight: 700;
-    }
-
-    .muted {
-      color: var(--muted);
-      font-size: 0.88rem;
-    }
+    .card-title { margin: 0; font-size: 1rem; font-weight: 700; }
+    .muted { color: var(--muted); font-size: 0.88rem; }
 
     .order-info {
       display: flex;
@@ -129,11 +108,7 @@
       margin-bottom: 12px;
     }
 
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.9rem;
-    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
 
     th, td {
       padding: 10px 10px;
@@ -150,20 +125,9 @@
       letter-spacing: 0.03em;
     }
 
-    .num {
-      text-align: right;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .kurang-alert {
-      color: #ff7b72;
-      font-weight: 700;
-    }
-
-    .ok-text {
-      color: #56d364;
-      font-weight: 600;
-    }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .kurang-alert { color: #ff7b72; font-weight: 700; }
+    .ok-text { color: #56d364; font-weight: 600; }
 
     .stock-edit-group {
       display: inline-flex;
@@ -183,10 +147,7 @@
       text-align: right;
     }
 
-    .stock-input:focus {
-      outline: 2px solid var(--accent);
-      border-color: transparent;
-    }
+    .stock-input:focus { outline: 2px solid var(--accent); border-color: transparent; }
 
     .total-row {
       display: flex;
@@ -198,12 +159,7 @@
       font-weight: 700;
     }
 
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 16px;
-    }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 
     button {
       border: 1px solid var(--border);
@@ -217,46 +173,19 @@
       transition: background 0.15s ease, opacity 0.15s ease;
     }
 
-    button:hover:not(:disabled) {
-      filter: brightness(1.08);
-    }
+    button:hover:not(:disabled) { filter: brightness(1.08); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
 
-    button:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-
-    .btn-primary {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #09131d;
-    }
-
-    .btn-primary:hover:not(:disabled) {
-      background: var(--accent-hover);
-    }
-
-    .btn-success {
-      background: var(--success);
-      border-color: var(--success);
-      color: #ffffff;
-    }
-
-    .btn-secondary {
-      background: var(--panel-2);
-      color: var(--text);
-    }
-
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #09131d; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-success { background: var(--success); border-color: var(--success); color: #ffffff; }
+    .btn-secondary { background: var(--panel-2); color: var(--text); }
     .btn-danger {
       background: var(--danger-bg);
       border-color: rgba(248, 81, 73, 0.4);
       color: #ff7b72;
     }
-
-    .btn-sm {
-      padding: 5px 10px;
-      font-size: 0.8rem;
-    }
+    .btn-sm { padding: 5px 10px; font-size: 0.8rem; }
 
     details {
       background: var(--panel);
@@ -266,15 +195,8 @@
       margin-bottom: 12px;
     }
 
-    summary {
-      cursor: pointer;
-      font-weight: 600;
-      list-style: none;
-    }
-
-    summary::-webkit-details-marker {
-      display: none;
-    }
+    summary { cursor: pointer; font-weight: 600; list-style: none; }
+    summary::-webkit-details-marker { display: none; }
 
     .details-body {
       margin-top: 12px;
@@ -282,18 +204,9 @@
       border-top: 1px solid var(--border);
     }
 
-    .log-list {
-      margin: 0;
-      padding-left: 18px;
-      font-size: 0.85rem;
-      color: var(--muted);
-    }
+    .log-list { margin: 0; padding-left: 18px; font-size: 0.85rem; color: var(--muted); }
+    .log-list li { margin-bottom: 5px; }
 
-    .log-list li {
-      margin-bottom: 5px;
-    }
-
-    /* Modal Konfirmasi & Tambah Stok */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -305,9 +218,7 @@
       z-index: 1000;
     }
 
-    .modal-backdrop.show {
-      display: flex;
-    }
+    .modal-backdrop.show { display: flex; }
 
     .modal {
       width: 100%;
@@ -319,26 +230,10 @@
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
     }
 
-    .modal h2 {
-      margin: 0 0 6px;
-      font-size: 1.1rem;
-      color: #ff9b94;
-    }
-
-    .modal-sub {
-      margin: 0 0 14px;
-      font-size: 0.88rem;
-      color: var(--muted);
-    }
-
-    .modal-table {
-      margin-bottom: 14px;
-    }
-
-    .modal-table th, .modal-table td {
-      padding: 8px 6px;
-      font-size: 0.85rem;
-    }
+    .modal h2 { margin: 0 0 6px; font-size: 1.1rem; color: #ff9b94; }
+    .modal-sub { margin: 0 0 14px; font-size: 0.88rem; color: var(--muted); }
+    .modal-table { margin-bottom: 14px; }
+    .modal-table th, .modal-table td { padding: 8px 6px; font-size: 0.85rem; }
 
     .modal-footer {
       display: flex;
@@ -349,11 +244,7 @@
       margin-top: 14px;
     }
 
-    .modal-right {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
+    .modal-right { display: flex; flex-wrap: wrap; gap: 8px; }
 
     .toast {
       position: fixed;
@@ -373,10 +264,7 @@
       z-index: 1100;
     }
 
-    .toast.show {
-      opacity: 1;
-      transform: translateY(0);
-    }
+    .toast.show { opacity: 1; transform: translateY(0); }
   </style>
 </head>
 <body>
@@ -392,7 +280,6 @@
       </div>
     </div>
 
-    <!-- Ringkasan Pesanan -->
     <div class="card">
       <div class="order-info">
         <span><strong>Telepon:</strong> 082244717875</span>
@@ -416,7 +303,6 @@
         <span id="orderTotal">Rp 100.000</span>
       </div>
 
-      <!-- Rincian Stok + Edit Stok Langsung -->
       <div style="margin-top: 22px;">
         <div class="card-header">
           <h2 class="card-title">Rincian Stok (Bisa Ubah Stok Langsung di Sini)</h2>
@@ -441,7 +327,6 @@
         </table>
       </div>
 
-      <!-- Tombol Aksi Utama -->
       <div class="actions">
         <button id="btnProsesPesanan" class="btn-primary" type="button">Proses Pesanan</button>
         <button id="btnLangsungSelesai" class="btn-success" type="button">Langsung Selesai</button>
@@ -450,7 +335,6 @@
       </div>
     </div>
 
-    <!-- Bagian Expandable di Bawah -->
     <details>
       <summary>▸ Kategori Produk <span class="muted">(pengelompokan di katalog)</span></summary>
       <div class="details-body muted">
@@ -480,7 +364,6 @@
     </details>
   </div>
 
-  <!-- Modal Peringatan Stok & Input Stok Langsung -->
   <div id="stockModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal">
       <h2 id="modalTitle">PERINGATAN: stok tidak cukup.</h2>
@@ -517,353 +400,343 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script>
-    const STORAGE_KEY = "miraflorist_order_stock_demo_v1";
+    (function () {
+      var STORAGE_KEY = "miraflorist_order_stock_demo_v4";
 
-    const DEFAULT_STATE = {
-      orderId: "ORD-001",
-      phone: "082244717875",
-      status: "Menunggu", // "Menunggu" | "Diproses" | "Selesai"
-      stockDeducted: false,
-      totalPrice: 100000,
-      items: [
-        { id: "tile-salju-putih", produk: "Tile Salju", warna: "putih", ukuran: "-", qty: 1, stock: 0 },
-        { id: "tile-salju-soft-pink", produk: "Tile Salju", warna: "soft pink", ukuran: "-", qty: 2, stock: 0 },
-        { id: "tile-salju-maroon", produk: "Tile Salju", warna: "maroon", ukuran: "-", qty: 1, stock: 0 }
-      ],
-      logs: [
-        "State awal dimuat: Tile Salju (putih: 0, soft pink: 0, maroon: 0)."
-      ]
-    };
+      var DEFAULT_STATE = {
+        orderId: "ORD-001",
+        phone: "082244717875",
+        status: "Menunggu",
+        stockDeducted: false,
+        totalPrice: 100000,
+        items: [
+          { id: "tile-salju-putih", produk: "Tile Salju", warna: "putih", ukuran: "-", qty: 1, stock: 0 },
+          { id: "tile-salju-soft-pink", produk: "Tile Salju", warna: "soft pink", ukuran: "-", qty: 2, stock: 0 },
+          { id: "tile-salju-maroon", produk: "Tile Salju", warna: "maroon", ukuran: "-", qty: 1, stock: 0 }
+        ],
+        logs: [
+          "State awal dimuat: Tile Salju (putih: 0, soft pink: 0, maroon: 0)."
+        ]
+      };
 
-    let state = loadState();
-    let pendingTargetStatus = null;
-
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return structuredClone(DEFAULT_STATE);
-        const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed.items)) return structuredClone(DEFAULT_STATE);
-        return parsed;
-      } catch {
-        return structuredClone(DEFAULT_STATE);
+      function cloneDefaultState() {
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
       }
-    }
 
-    function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    }
+      var state = loadState();
+      var pendingTargetStatus = null;
 
-    function formatRupiah(amount) {
-      return "Rp " + Number(amount || 0).toLocaleString("id-ID");
-    }
-
-    function showToast(message) {
-      const toast = document.getElementById("toast");
-      toast.textContent = message;
-      toast.classList.add("show");
-      clearTimeout(showToast._timer);
-      showToast._timer = setTimeout(() => {
-        toast.classList.remove("show");
-      }, 2600);
-    }
-
-    function addLog(text) {
-      const now = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-      state.logs.unshift(`[${now}] ${text}`);
-      state.logs = state.logs.slice(0, 25);
-    }
-
-    function getShortage(item) {
-      return Math.max(0, Number(item.qty) - Number(item.stock));
-    }
-
-    function hasAnyShortage() {
-      return state.items.some((item) => getShortage(item) > 0);
-    }
-
-    function updateItemStock(itemId, newStockValue, sourceLabel = "input langsung") {
-      const item = state.items.find((x) => x.id === itemId);
-      if (!item) return;
-
-      const parsed = Math.max(0, Math.floor(Number(newStockValue) || 0));
-      const oldStock = item.stock;
-      item.stock = parsed;
-
-      if (oldStock !== parsed) {
-        addLog(`Ubah stok ${item.produk} (${item.warna}) via ${sourceLabel}: ${oldStock} roll -> ${parsed} roll.`);
-        saveState();
-        render();
-      }
-    }
-
-    function fillAllShortages() {
-      let changed = false;
-      state.items.forEach((item) => {
-        if (item.stock < item.qty) {
-          const oldStock = item.stock;
-          item.stock = item.qty;
-          addLog(`Isi kekurangan ${item.produk} (${item.warna}): ${oldStock} roll -> ${item.stock} roll.`);
-          changed = true;
+      function loadState() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return cloneDefaultState();
+          var parsed = JSON.parse(raw);
+          if (!parsed || !Array.isArray(parsed.items)) return cloneDefaultState();
+          return parsed;
+        } catch (err) {
+          return cloneDefaultState();
         }
-      });
-      if (changed) {
-        saveState();
-        render();
-        showToast("Kekurangan stok sudah disesuaikan dengan jumlah pesanan.");
-      } else {
-        showToast("Stok sudah mencukupi semua pesanan.");
       }
-    }
 
-    function deductStockSafe() {
-      if (state.stockDeducted) return;
-      state.items.forEach((item) => {
-        const before = item.stock;
-        // Cegah nilai minus: batas bawah 0
-        const after = Math.max(0, before - item.qty);
-        item.stock = after;
-        addLog(`Potong stok pesanan ${item.produk} (${item.warna}) -${item.qty} roll: ${before} -> ${after} roll.`);
-      });
-      state.stockDeducted = true;
-    }
-
-    function applyOrderStatus(targetStatus) {
-      if (!state.stockDeducted) {
-        deductStockSafe();
-      }
-      state.status = targetStatus;
-      addLog(`Status pesanan diubah menjadi "${targetStatus}".`);
-      saveState();
-      render();
-      showToast(`Status pesanan kini: ${targetStatus}`);
-    }
-
-    function handleStatusAction(targetStatus) {
-      // Jika stok belum pernah dipotong dan ada kekurangan stok, buka modal peringatan & edit stok langsung
-      if (!state.stockDeducted && hasAnyShortage()) {
-        pendingTargetStatus = targetStatus;
-        openShortageModal(targetStatus);
-        return;
-      }
-      applyOrderStatus(targetStatus);
-    }
-
-    function openShortageModal(targetStatus) {
-      const modalBackdrop = document.getElementById("stockModalBackdrop");
-      const modalSub = document.getElementById("modalSub");
-      const modalBody = document.getElementById("modalStockBody");
-
-      modalSub.textContent = `Ubah stok langsung di bawah ini agar tidak minus sebelum mengubah status menjadi "${targetStatus}".`;
-      modalBody.innerHTML = "";
-
-      state.items.forEach((item) => {
-        const kurang = getShortage(item);
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td>${item.produk} (${item.warna})</td>
-          <td class="num">${item.qty} roll</td>
-          <td class="num">${item.stock} roll</td>
-          <td class="num ${kurang > 0 ? "kurang-alert" : "ok-text"}">${kurang > 0 ? kurang + " roll" : "Cukup"}</td>
-          <td class="num">
-            <input
-              type="number"
-              min="0"
-              step="1"
-              class="stock-input modal-stock-input"
-              data-id="${item.id}"
-              value="${item.stock}"
-            />
-          </td>
-        `;
-        modalBody.appendChild(tr);
-      });
-
-      modalBackdrop.classList.add("show");
-    }
-
-    function closeShortageModal() {
-      pendingTargetStatus = null;
-      document.getElementById("stockModalBackdrop").classList.remove("show");
-    }
-
-    function syncModalInputsToState() {
-      const inputs = document.querySelectorAll(".modal-stock-input");
-      inputs.forEach((input) => {
-        const id = input.getAttribute("data-id");
-        const val = Math.max(0, Math.floor(Number(input.value) || 0));
-        const item = state.items.find((x) => x.id === id);
-        if (item && item.stock !== val) {
-          const oldStock = item.stock;
-          item.stock = val;
-          addLog(`Ubah stok ${item.produk} (${item.warna}) via modal: ${oldStock} roll -> ${val} roll.`);
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          // Abaikan jika storage penuh atau diblokir
         }
-      });
-    }
+      }
 
-    function render() {
-      // Badge status
-      const badge = document.getElementById("statusBadge");
-      badge.textContent = state.status;
-      badge.className = "badge";
-      if (state.status === "Menunggu") badge.classList.add("status-menunggu");
-      else if (state.status === "Diproses") badge.classList.add("status-diproses");
-      else if (state.status === "Selesai") badge.classList.add("status-selesai");
+      function formatRupiah(amount) {
+        var num = Number(amount || 0);
+        return "Rp " + num.toLocaleString("id-ID");
+      }
 
-      // Flag potong stok
-      const flag = document.getElementById("deductedFlag");
-      flag.textContent = state.stockDeducted ? "Sudah dipotong" : "Belum";
-      flag.className = state.stockDeducted ? "ok-text" : "muted";
+      function showToast(message) {
+        var toast = document.getElementById("toast");
+        if (!toast) return;
+        toast.textContent = message;
+        toast.classList.add("show");
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(function () {
+          toast.classList.remove("show");
+        }, 2600);
+      }
 
-      // Tabel item pesanan
-      const orderBody = document.getElementById("orderItemsBody");
-      orderBody.innerHTML = "";
-      state.items.forEach((item) => {
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td>${item.produk}</td>
-          <td>${item.warna}</td>
-          <td class="num">${item.qty} roll</td>
-        `;
-        orderBody.appendChild(tr);
-      });
-
-      document.getElementById("orderTotal").textContent = formatRupiah(state.totalPrice);
-
-      // Tabel rincian stok + input ubah stok langsung
-      const stockBody = document.getElementById("stockBreakdownBody");
-      stockBody.innerHTML = "";
-      state.items.forEach((item) => {
-        const kurang = getShortage(item);
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td>${item.produk}</td>
-          <td>${item.warna}</td>
-          <td>${item.ukuran}</td>
-          <td class="num">${item.qty} roll</td>
-          <td class="num">${item.stock} roll</td>
-          <td class="num ${!state.stockDeducted && kurang > 0 ? "kurang-alert" : "ok-text"}">
-            ${!state.stockDeducted && kurang > 0 ? kurang + " roll" : "0 roll"}
-          </td>
-          <td class="num">
-            <div class="stock-edit-group">
-              <input
-                type="number"
-                min="0"
-                step="1"
-                class="stock-input inline-stock-input"
-                data-id="${item.id}"
-                value="${item.stock}"
-                aria-label="Stok ${item.produk} ${item.warna}"
-              />
-              <button
-                type="button"
-                class="btn-secondary btn-sm btn-save-inline"
-                data-id="${item.id}"
-              >Simpan</button>
-            </div>
-          </td>
-        `;
-        stockBody.appendChild(tr);
-      });
-
-      // Bind event input & tombol simpan per baris
-      document.querySelectorAll(".btn-save-inline").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const id = btn.getAttribute("data-id");
-          const input = document.querySelector(`.inline-stock-input[data-id="${id}"]`);
-          updateItemStock(id, input.value, "tabel rincian stok");
-          showToast("Stok varian diperbarui.");
+      function addLog(text) {
+        var now = new Date().toLocaleTimeString("id-ID", {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit"
         });
+        state.logs.unshift("[" + now + "] " + text);
+        state.logs = state.logs.slice(0, 25);
+      }
+
+      function getShortage(item) {
+        return Math.max(0, Number(item.qty) - Number(item.stock));
+      }
+
+      function hasAnyShortage() {
+        return state.items.some(function (item) {
+          return getShortage(item) > 0;
+        });
+      }
+
+      function updateItemStock(itemId, newStockValue, sourceLabel) {
+        var label = sourceLabel || "input langsung";
+        var item = state.items.find(function (x) {
+          return x.id === itemId;
+        });
+        if (!item) return;
+
+        var parsed = Math.max(0, Math.floor(Number(newStockValue) || 0));
+        var oldStock = item.stock;
+        item.stock = parsed;
+
+        if (oldStock !== parsed) {
+          addLog("Ubah stok " + item.produk + " (" + item.warna + ") via " + label + ": " + oldStock + " roll -> " + parsed + " roll.");
+          saveState();
+          render();
+        }
+      }
+
+      function fillAllShortages() {
+        var changed = false;
+        state.items.forEach(function (item) {
+          if (item.stock < item.qty) {
+            var oldStock = item.stock;
+            item.stock = item.qty;
+            addLog("Isi kekurangan " + item.produk + " (" + item.warna + "): " + oldStock + " roll -> " + item.stock + " roll.");
+            changed = true;
+          }
+        });
+        if (changed) {
+          saveState();
+          render();
+          showToast("Kekurangan stok sudah disesuaikan dengan jumlah pesanan.");
+        } else {
+          showToast("Stok sudah mencukupi semua pesanan.");
+        }
+      }
+
+      function deductStockSafe() {
+        if (state.stockDeducted) return;
+        state.items.forEach(function (item) {
+          var before = item.stock;
+          var after = Math.max(0, before - item.qty);
+          item.stock = after;
+          addLog("Potong stok pesanan " + item.produk + " (" + item.warna + ") -" + item.qty + " roll: " + before + " -> " + after + " roll.");
+        });
+        state.stockDeducted = true;
+      }
+
+      function applyOrderStatus(targetStatus) {
+        if (!state.stockDeducted) {
+          deductStockSafe();
+        }
+        state.status = targetStatus;
+        addLog('Status pesanan diubah menjadi "' + targetStatus + '".');
+        saveState();
+        render();
+        showToast("Status pesanan kini: " + targetStatus);
+      }
+
+      function handleStatusAction(targetStatus) {
+        if (!state.stockDeducted && hasAnyShortage()) {
+          pendingTargetStatus = targetStatus;
+          openShortageModal(targetStatus);
+          return;
+        }
+        applyOrderStatus(targetStatus);
+      }
+
+      function openShortageModal(targetStatus) {
+        var modalBackdrop = document.getElementById("stockModalBackdrop");
+        var modalSub = document.getElementById("modalSub");
+        var modalBody = document.getElementById("modalStockBody");
+
+        modalSub.textContent = 'Ubah stok langsung di bawah ini agar tidak minus sebelum mengubah status menjadi "' + targetStatus + '".';
+        modalBody.innerHTML = "";
+
+        state.items.forEach(function (item) {
+          var kurang = getShortage(item);
+          var tr = document.createElement("tr");
+          tr.innerHTML =
+            "<td>" + item.produk + " (" + item.warna + ")</td>" +
+            '<td class="num">' + item.qty + " roll</td>" +
+            '<td class="num">' + item.stock + " roll</td>" +
+            '<td class="num ' + (kurang > 0 ? "kurang-alert" : "ok-text") + '">' + (kurang > 0 ? kurang + " roll" : "Cukup") + "</td>" +
+            '<td class="num"><input type="number" min="0" step="1" class="stock-input modal-stock-input" data-id="' + item.id + '" value="' + item.stock + '" /></td>";
+          modalBody.appendChild(tr);
+        });
+
+        modalBackdrop.classList.add("show");
+      }
+
+      function closeShortageModal() {
+        pendingTargetStatus = null;
+        document.getElementById("stockModalBackdrop").classList.remove("show");
+      }
+
+      function syncModalInputsToState() {
+        var inputs = document.querySelectorAll(".modal-stock-input");
+        inputs.forEach(function (input) {
+          var id = input.getAttribute("data-id");
+          var val = Math.max(0, Math.floor(Number(input.value) || 0));
+          var item = state.items.find(function (x) {
+            return x.id === id;
+          });
+          if (item && item.stock !== val) {
+            var oldStock = item.stock;
+            item.stock = val;
+            addLog("Ubah stok " + item.produk + " (" + item.warna + ") via modal: " + oldStock + " roll -> " + val + " roll.");
+          }
+        });
+      }
+
+      function render() {
+        var badge = document.getElementById("statusBadge");
+        badge.textContent = state.status;
+        badge.className = "badge";
+        if (state.status === "Menunggu") badge.classList.add("status-menunggu");
+        else if (state.status === "Diproses") badge.classList.add("status-diproses");
+        else if (state.status === "Selesai") badge.classList.add("status-selesai");
+
+        var flag = document.getElementById("deductedFlag");
+        flag.textContent = state.stockDeducted ? "Sudah dipotong" : "Belum";
+        flag.className = state.stockDeducted ? "ok-text" : "muted";
+
+        var orderBody = document.getElementById("orderItemsBody");
+        orderBody.innerHTML = "";
+        state.items.forEach(function (item) {
+          var tr = document.createElement("tr");
+          tr.innerHTML =
+            "<td>" + item.produk + "</td>" +
+            "<td>" + item.warna + "</td>" +
+            '<td class="num">' + item.qty + " roll</td>";
+          orderBody.appendChild(tr);
+        });
+
+        document.getElementById("orderTotal").textContent = formatRupiah(state.totalPrice);
+
+        var stockBody = document.getElementById("stockBreakdownBody");
+        stockBody.innerHTML = "";
+        state.items.forEach(function (item) {
+          var kurang = getShortage(item);
+          var tr = document.createElement("tr");
+          tr.innerHTML =
+            "<td>" + item.produk + "</td>" +
+            "<td>" + item.warna + "</td>" +
+            "<td>" + item.ukuran + "</td>" +
+            '<td class="num">' + item.qty + " roll</td>" +
+            '<td class="num">' + item.stock + " roll</td>" +
+            '<td class="num ' + (!state.stockDeducted && kurang > 0 ? "kurang-alert" : "ok-text") + '">' +
+              (!state.stockDeducted && kurang > 0 ? kurang + " roll" : "0 roll") +
+            "</td>" +
+            '<td class="num">' +
+              '<div class="stock-edit-group">' +
+                '<input type="number" min="0" step="1" class="stock-input inline-stock-input" data-id="' + item.id + '" value="' + item.stock + '" aria-label="Stok ' + item.produk + " " + item.warna + '" />' +
+                '<button type="button" class="btn-secondary btn-sm btn-save-inline" data-id="' + item.id + '">Simpan</button>' +
+              "</div>" +
+            "</td>";
+          stockBody.appendChild(tr);
+        });
+
+        document.querySelectorAll(".btn-save-inline").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var id = btn.getAttribute("data-id");
+            var input = document.querySelector('.inline-stock-input[data-id="' + id + '"]');
+            if (input) {
+              updateItemStock(id, input.value, "tabel rincian stok");
+              showToast("Stok varian diperbarui.");
+            }
+          });
+        });
+
+        document.querySelectorAll(".inline-stock-input").forEach(function (input) {
+          input.addEventListener("keydown", function (e) {
+            if (e.key === "Enter") {
+              var id = input.getAttribute("data-id");
+              updateItemStock(id, input.value, "tabel rincian stok");
+              showToast("Stok varian diperbarui.");
+            }
+          });
+        });
+
+        var logList = document.getElementById("stockLogList");
+        logList.innerHTML = "";
+        state.logs.forEach(function (entry) {
+          var li = document.createElement("li");
+          li.textContent = entry;
+          logList.appendChild(li);
+        });
+      }
+
+      document.getElementById("btnProsesPesanan").addEventListener("click", function () {
+        handleStatusAction("Diproses");
       });
 
-      document.querySelectorAll(".inline-stock-input").forEach((input) => {
-        input.addEventListener("keydown", (e) => {
-          if (e.key === "Enter") {
-            const id = input.getAttribute("data-id");
-            updateItemStock(id, input.value, "tabel rincian stok");
-            showToast("Stok varian diperbarui.");
+      document.getElementById("btnLangsungSelesai").addEventListener("click", function () {
+        handleStatusAction("Selesai");
+      });
+
+      document.getElementById("btnFillShortage").addEventListener("click", fillAllShortages);
+
+      document.getElementById("btnDetailNota").addEventListener("click", function () {
+        var lines = state.items.map(function (i) {
+          return "- " + i.produk + " (" + i.warna + "): " + i.qty + " roll | Sisa stok: " + i.stock + " roll";
+        });
+        var nl = String.fromCharCode(10);
+        var message = [
+          "NOTA PESANAN (" + state.orderId + ")",
+          "Telepon: " + state.phone,
+          "Status: " + state.status,
+          "",
+          lines.join(nl),
+          "",
+          "Total: " + formatRupiah(state.totalPrice)
+        ].join(nl);
+        alert(message);
+      });
+
+      document.getElementById("btnResetDemo").addEventListener("click", function () {
+        state = cloneDefaultState();
+        saveState();
+        render();
+        showToast("Data demo direset ke kondisi awal.");
+      });
+
+      document.getElementById("btnModalCancel").addEventListener("click", closeShortageModal);
+
+      document.getElementById("btnModalFillNeeded").addEventListener("click", function () {
+        document.querySelectorAll(".modal-stock-input").forEach(function (input) {
+          var id = input.getAttribute("data-id");
+          var item = state.items.find(function (x) {
+            return x.id === id;
+          });
+          if (item) {
+            input.value = Math.max(Number(input.value) || 0, item.qty);
           }
         });
       });
 
-      // Log stok
-      const logList = document.getElementById("stockLogList");
-      logList.innerHTML = "";
-      state.logs.forEach((entry) => {
-        const li = document.createElement("li");
-        li.textContent = entry;
-        logList.appendChild(li);
+      document.getElementById("btnModalSaveOnly").addEventListener("click", function () {
+        syncModalInputsToState();
+        saveState();
+        closeShortageModal();
+        render();
+        showToast("Perubahan stok disimpan tanpa mengubah status pesanan.");
       });
-    }
 
-    // Event tombol utama
-    document.getElementById("btnProsesPesanan").addEventListener("click", () => {
-      handleStatusAction("Diproses");
-    });
-
-    document.getElementById("btnLangsungSelesai").addEventListener("click", () => {
-      handleStatusAction("Selesai");
-    });
-
-    document.getElementById("btnFillShortage").addEventListener("click", fillAllShortages);
-
-    document.getElementById("btnDetailNota").addEventListener("click", () => {
-      const ringkasan = state.items
-        .map((i) => `- ${i.produk} (${i.warna}): ${i.qty} roll | Sisa stok: ${i.stock} roll`)
-        .join("
-");
-      alert(
-        `NOTA PESANAN (${state.orderId})
-` +
-        `Telepon: ${state.phone}
-` +
-        `Status: ${state.status}
-
-` +
-        `${ringkasan}
-
-` +
-        `Total: ${formatRupiah(state.totalPrice)}`
-      );
-    });
-
-    document.getElementById("btnResetDemo").addEventListener("click", () => {
-      state = structuredClone(DEFAULT_STATE);
-      saveState();
-      render();
-      showToast("Data demo direset ke kondisi awal.");
-    });
-
-    // Event modal
-    document.getElementById("btnModalCancel").addEventListener("click", closeShortageModal);
-
-    document.getElementById("btnModalFillNeeded").addEventListener("click", () => {
-      document.querySelectorAll(".modal-stock-input").forEach((input) => {
-        const id = input.getAttribute("data-id");
-        const item = state.items.find((x) => x.id === id);
-        if (item) {
-          input.value = Math.max(Number(input.value) || 0, item.qty);
-        }
+      document.getElementById("btnModalConfirm").addEventListener("click", function () {
+        var target = pendingTargetStatus || "Diproses";
+        syncModalInputsToState();
+        closeShortageModal();
+        applyOrderStatus(target);
       });
-    });
 
-    document.getElementById("btnModalSaveOnly").addEventListener("click", () => {
-      syncModalInputsToState();
-      saveState();
-      closeShortageModal();
       render();
-      showToast("Perubahan stok disimpan tanpa mengubah status pesanan.");
-    });
-
-    document.getElementById("btnModalConfirm").addEventListener("click", () => {
-      const target = pendingTargetStatus || "Diproses";
-      syncModalInputsToState();
-      closeShortageModal();
-      applyOrderStatus(target);
-    });
-
-    render();
+    })();
   </script>
 </body>
 </html>
