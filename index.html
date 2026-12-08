@@ -354,7 +354,7 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
         </fieldset>
         <label>Ukuran (opsional, pisahkan dengan koma)
           <input name="ukuran" placeholder="S, M, L"></label>
-        <label>Warna (satu per baris, atau pisahkan dengan koma)
+        <label>Warna (satu per baris, atau pisahkan dengan koma; kosongkan jika produk tidak punya warna)
           <textarea name="warna" rows="5" placeholder="Hitam&#10;Putih&#10;Navy"></textarea></label>
         <div id="tabelStok"></div>
         <label>Gambar utama (tampil di kartu; kosongkan jika tidak diganti)<input name="gambar" type="file" accept="image/*"></label>
@@ -874,7 +874,8 @@ elKatalog.addEventListener('toggle', e => {
 }, true);
 
 const warnaUnik = p => [...new Set(p.warna.map(w => w.nama).filter(Boolean))];
-const banyakWarna = p => warnaUnik(p).length >= 2;
+const adaUniversal = p => warnaUnik(p).length <= 1 && (warnaUnik(p)[0] || 'Universal').toLowerCase() === 'universal';
+const banyakWarna = p => !adaUniversal(p); // produk berwarna (1 atau lebih) memakai daftar Warna & jumlah
 const panelWarna = p => `
         <button type="button" class="warna-buka" aria-expanded="false"><span>Warna &amp; jumlah</span><span class="warna-ringkas">Pilih warna…</span><span aria-hidden="true">▾</span></button>
         <div class="warna-daftar" hidden>${warnaUnik(p).map(w => `
@@ -896,7 +897,7 @@ const kartuProduk = p => `
         </div>
         <div class="peringatan-harga" role="alert" hidden></div>
         ${pilihan('Ukuran', 'ukuran', p.warna.map(w => w.ukuran))}
-        ${banyakWarna(p) ? panelWarna(p) : pilihan('Warna', 'warna', p.warna.map(w => w.nama))}
+        ${banyakWarna(p) ? panelWarna(p) : `<input type="hidden" class="warna" value="${aman(warnaUnik(p)[0] || 'Universal')}">`}
         ${p.pak || p.dus ? `<label>Satuan<select class="kemasan">${daftarKemasan(p).map(k =>
           `<option value="${k.kode}">${aman(k.satuan)}</option>`).join('')}</select></label>` : ''}
         ${banyakWarna(p) ? '' : '<label>Jumlah<input type="number" class="qty" min="1" step="1" placeholder="Isi jumlah" inputmode="numeric"></label>'}
@@ -912,7 +913,7 @@ function tampilKatalog() {
   const grup = daftarKategori().map(k => [k, produk.filter(p => p.kategori === k).length]).filter(([, n]) => n);
   const tanpa = produk.filter(p => !p.kategori).length;
   if (tanpa) grup.push(['', tanpa]);
-  const satu = grup.length === 1;
+  const satu = !grup.some(([k]) => k !== ''); // belum ada kategori sama sekali: cukup satu daftar
   const baris = satu ? [[SEMUA, produk.length]] : [[SEMUA, produk.length], ...grup];
   elKatalog.innerHTML = baris.map(([k, n]) => `
     <details class="kartu isi kategori-lipat" data-kat="${aman(k)}"${satu || katBuka.has(k) ? ' open' : ''}>
@@ -1252,7 +1253,7 @@ if (fileImportCsv) {
            const pisahWarna = rowData.warna.split(';'); 
            warnaArr = pisahWarna.map(w => ({ nama: w.trim(), stok: stokMasuk }));
         } else {
-           warnaArr = [{ nama: 'Default', stok: stokMasuk }];
+           warnaArr = [{ nama: 'Universal', stok: stokMasuk }];
         }
 
         // CARI APAKAH PRODUK SUDAH ADA
@@ -1507,9 +1508,9 @@ const pecah = teks => teks.split(/[\n,]/).map(t => t.trim()).filter(Boolean);
 const adaGanda = daftar => new Set(daftar.map(t => t.toLowerCase())).size !== daftar.length;
 
 function gambarTabelStok() {
-  const warna = daftarUnik(pecah(formProduk.elements.warna.value));
+  let warna = daftarUnik(pecah(formProduk.elements.warna.value));
   const ukuran = daftarUnik(pecah(formProduk.elements.ukuran.value));
-  if (!warna.length) { elTabelStok.innerHTML = '<p class="redup">Isi warna untuk memunculkan tabel stok.</p>'; return; }
+  if (!warna.length) warna = ['Universal']; // warna kosong = produk tanpa warna
   const kolom = ukuran.length ? ukuran : [''];
   elTabelStok.innerHTML = `<p><strong>Rincian stok</strong> <small class="redup">(${warna.length} warna${
       ukuran.length ? ` × ${ukuran.length} ukuran` : ''}; dalam satuan terkecil, kosong = 0)</small></p>
@@ -1536,9 +1537,9 @@ function bacaKemasan(nama) {
 }
 
 function susunVarian() {
-  const warna = pecah(formProduk.elements.warna.value);
+  let warna = pecah(formProduk.elements.warna.value);
+  if (!warna.length) warna = ['Universal']; // tanpa warna: satu varian "Universal"
   const ukuran = pecah(formProduk.elements.ukuran.value);
-  if (!warna.length) throw new Error('Isi minimal satu warna.');
   if (adaGanda(warna)) throw new Error('Nama warna tidak boleh ganda.');
   if (adaGanda(ukuran)) throw new Error('Ukuran tidak boleh ganda.');
   if ([...elTabelStok.querySelectorAll('input')].some(i => i.validity.badInput)) throw new Error('Stok harus berupa angka.');
