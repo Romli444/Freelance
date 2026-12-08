@@ -511,7 +511,7 @@ function daftarKategori() {
     const bersih = normKat(raw);
     if (!bersih) return;
     const k = kunciKat(bersih);
-    if (!dlihat.has(k)) {
+    if (!dilihat.has(k)) {
       dlihat.add(k);
       hasil.push(bersih);
     }
