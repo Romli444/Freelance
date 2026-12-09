@@ -165,6 +165,8 @@ header h1 { display: flex; align-items: center; }
 .pratinjau-logo p { flex-basis: 100%; margin: 0; }
 .memuat { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; background: #f4f5f7; color: #1f3a5f; font-weight: 600; }
 .galat-awan { max-width: 420px; padding: 16px; text-align: center; }
+#bannerAwan.info { background: #e7f0ff; color: #1f3a5f; }
+.muat-wadah { margin: 4px 0 12px; }
 #bannerAwan { position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 60; padding: 10px 14px; border-radius: 8px; background: #fdecea; color: #912018; box-shadow: 0 2px 10px rgba(0,0,0,.25); }
 .nota-wadah { max-width: 640px; }
 .nota { overflow-x: auto; }
@@ -285,15 +287,6 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
             <option value="a5">A5</option>
             <option value="a4">A4</option>
           </select></label>
-        <fieldset class="kemasan-form"><legend>Batas Bawah Harga Jual Bawaan (jika produk tidak diatur khusus)</legend>
-          <label>Jenis tambahan dari modal
-            <select name="jenisBatasDefault">
-              <option value="persen">Persentase dari modal (%)</option>
-              <option value="rupiah">Nominal tetap di atas modal (Rp)</option>
-            </select>
-          </label>
-          <label>Nilai tambahan (% atau Rp)<input name="nilaiBatasDefault" type="number" min="0" step="any" placeholder="2"></label>
-        </fieldset>
         <label>Teks di bawah nota (opsional)<textarea name="catatanNota" rows="2" maxlength="200"></textarea></label>
         <button class="utama">Simpan Pengaturan</button>
         <span id="pesanToko" role="status"></span>
@@ -377,7 +370,7 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
           <label style="margin: 0;">Import Produk / Restock dari Excel (CSV)
             <input type="file" id="fileImportCsv" accept=".csv">
           </label>
-          <small class="redup" style="display: block; margin-top: 4px;">Header dibaca <b>menurut nama kolom</b> (urutan bebas): <b>nama</b>, kategori, harga, modal, batas, satuan, warna, ukuran, stok. Pemisah koma atau titik koma. Beberapa warna/ukuran dipisah dengan <b>|</b> atau <b>;</b>. Kolom satuan kosong otomatis diisi <b>pcs</b>, kategori kosong = <b>Umum</b>, foto/gambar diabaikan. Jika stok diisi, stok akan <b>ditambahkan</b> ke stok lama.</small>
+          <small class="redup" style="display: block; margin-top: 4px;">Header dibaca <b>menurut nama kolom</b> (urutan bebas): <b>nama</b>, kategori, harga, modal, satuan, warna, ukuran, stok. Pemisah koma atau titik koma. Beberapa warna/ukuran dipisah dengan <b>|</b> atau <b>;</b>. Kolom foto/gambar diabaikan. Kategori kosong = Umum. Stok <b>ditambahkan</b> ke stok lama. Pisahkan warna dengan titik koma (;). Jika stok kosong, stok lama tidak berubah. Jika diisi, stok akan <b>ditambahkan</b>.</small>
         </div>
         <div id="barisR2" class="redup" hidden style="margin-bottom: 12px;">
           <button type="button" id="btnPindahR2" class="kecil">Pindahkan foto lama ke Cloudflare R2</button>
@@ -396,13 +389,7 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
         <label>Kategori <small class="redup">(atur di bagian Kategori Produk)</small><select name="kategori"><option value="Umum">Umum</option></select></label>
         <label>Satuan terkecil<input name="satuan" placeholder="lembar" maxlength="20"></label>
         <label>Harga modal per satuan terkecil (Rp)<input name="modal" type="number" min="0" step="1" required></label>
-        <label>Batas bawah harga jual per satuan terkecil (Rp) <small class="redup" id="infoBatasForm">(kosongkan = ikuti aturan toko, atau isi angka batas minimal sendiri)</small>
-          <div style="display:flex;gap:6px;align-items:center;margin-top:4px;">
-            <input name="batasHarga" type="number" min="0" step="1" placeholder="Otomatis dari modal" style="margin-top:0;">
-            <button type="button" id="btnHitungBatas" class="kecil" style="white-space:nowrap;">Hitung dari modal</button>
-          </div>
-        </label>
-        <label>Harga jual standar per satuan terkecil (Rp)<input name="harga" type="number" min="0" step="1" required></label>
+        <label>Harga jual standar per satuan terkecil (Rp) <small class="redup">(batas bawah = modal + 2%)</small><input name="harga" type="number" min="0" step="1" required></label>
         <fieldset class="kemasan-form"><legend>Per Pak (opsional)</legend>
           <label>Isi 1 pak (jumlah satuan terkecil)<input name="isiPak" type="number" min="1" step="1"></label>
           <label>Harga per pak (Rp)<input name="hargaPak" type="number" min="0" step="1"></label>
@@ -487,6 +474,19 @@ function tulis(kunci, nilai) {
 }
 
 const KATEGORI_BAWAAN = 'Umum';
+// Tampilan baca-saja yang di-cache (tanpa salinan) agar render ratusan/ribuan produk tetap cepat.
+// JANGAN diubah isinya; untuk mengubah data pakai ambilProduk() lalu simpanProduk().
+const cacheProduk = { versi: -1, data: [], peta: new Map() };
+function lihatProduk() {
+  if (!awan) return ambilProduk();
+  if (cacheProduk.versi !== versiData) {
+    cacheProduk.data = awan.lihat('produk').map(p => (p.kategori ? p : { ...p, kategori: KATEGORI_BAWAAN }));
+    cacheProduk.peta = new Map(cacheProduk.data.map(p => [p.id, p]));
+    cacheProduk.versi = versiData;
+  }
+  return cacheProduk.data;
+}
+const cariProdukId = id => { const d = lihatProduk(); return awan ? cacheProduk.peta.get(id) : d.find(p => p.id === id); };
 function ambilProduk() {
   let produk = baca(KUNCI.produk, null);
   if (!produk) { produk = JSON.parse(JSON.stringify(PRODUK_AWAL)); tulis(KUNCI.produk, produk); }
@@ -494,30 +494,14 @@ function ambilProduk() {
 }
 /* Pengaturan toko (tampil di header dan nota) */
 const TOKO_AWAL = { nama: 'Toko Saya', alamat: '', telepon: '', catatanNota: 'Terima kasih atas pesanan Anda.', ukuranNota: '58', logo: '', logoBW: '', kategori: [],
-  jenisBatasDefault: 'persen', nilaiBatasDefault: 2, // 'persen' (%) atau 'rupiah' (Rp) tambahan di atas modal sebagai bawaan jika produk tidak punya batas khusus
   // Kesiapan multi-tenant & lisensi. Nilai ini harus ditetapkan/divalidasi di server (lihat aturan Firestore), bukan di browser.
   tenantId: 'toko-utama',
   lisensi: { statusLisensi: 'trial', trialEndsAt: null } }; // statusLisensi: trial | aktif | kedaluwarsa | ditangguhkan
 const ambilToko = () => ({ ...TOKO_AWAL, ...baca(KUNCI.toko, {}) });
 // Daftar kategori: urutan dari pengaturan, lalu kategori yang hanya dipakai produk (mis. dari import CSV)
-// Pencocokan disamakan tanpa membedakan huruf besar/kecil (case-insensitive) & rapikan spasi ganda
-const normKat = k => String(k || '').trim().replace(/\s+/g, ' ');
-const kunciKat = k => normKat(k).toLowerCase();
-
 function daftarKategori() {
-  const hasil = [];
-  const dilihat = new Set();
-  const tambah = raw => {
-    const bersih = normKat(raw);
-    if (!bersih) return;
-    const k = kunciKat(bersih);
-    if (!dilihat.has(k)) {
-      dilihat.add(k);
-      hasil.push(bersih);
-    }
-  };
-  for (const k of (ambilToko().kategori || [])) tambah(k);
-  for (const p of ambilProduk()) tambah(p.kategori);
+  const hasil = [...(ambilToko().kategori || [])];
+  for (const p of lihatProduk()) if (p.kategori && !hasil.includes(p.kategori)) hasil.push(p.kategori);
   return hasil;
 }
 const simpanToko = t => tulis(KUNCI.toko, t);
@@ -582,35 +566,8 @@ function daftarKemasan(p) {
   if (p.dus) daftar.push({ kode: 'dus', satuan: 'dus', ...p.dus });
   return daftar;
 }
-// Batas bawah harga jual:
-// - Jika produk punya batas khusus (p.batasHarga), pakai nilai itu (dikali isi kemasan).
-// - Jika tidak, hitung dari modal + tambahan bawaan toko (persen % atau rupiah Rp).
-function batasHarga(modalOrProduk, isi = 1) {
-  if (modalOrProduk && typeof modalOrProduk === 'object') {
-    const p = modalOrProduk;
-    if (Number.isFinite(Number(p.batasHarga)) && Number(p.batasHarga) > 0) {
-      return Math.ceil(Number(p.batasHarga) * isi - 1e-9);
-    }
-    return batasHarga(p.modal, isi);
-  }
-  const modal = Number(modalOrProduk) || 0;
-  if (modal <= 0) return 0;
-  const t = ambilToko();
-  const jenis = t.jenisBatasDefault || 'persen';
-  const nilai = Number.isFinite(Number(t.nilaiBatasDefault)) ? Number(t.nilaiBatasDefault) : 2;
-  const dasar = jenis === 'rupiah' ? (modal + Math.max(0, nilai)) : (modal * (100 + Math.max(0, nilai)) / 100);
-  return Math.ceil(dasar * isi - 1e-9);
-}
-function teksAturanBatas(p) {
-  if (p && Number.isFinite(Number(p.batasHarga)) && Number(p.batasHarga) > 0) {
-    const selisih = Number(p.batasHarga) - (Number(p.modal) || 0);
-    return `batas khusus ${rupiah(p.batasHarga)}${p.modal > 0 ? ` (modal ${selisih >= 0 ? '+ ' + rupiah(selisih) : '− ' + rupiah(-selisih)})` : ''}`;
-  }
-  const t = ambilToko();
-  const jenis = t.jenisBatasDefault || 'persen';
-  const nilai = Number.isFinite(Number(t.nilaiBatasDefault)) ? Number(t.nilaiBatasDefault) : 2;
-  return jenis === 'rupiah' ? `modal + ${rupiah(nilai)}` : `modal + ${nilai}%`;
-}
+// Batas bawah harga jual = modal + 2% (modal per satuan terkecil x isi kemasan)
+const batasHarga = (modal, isi = 1) => modal > 0 ? Math.ceil(modal * isi * 102 / 100 - 1e-9) : 0;
 const samaKemasan = (a, b) => (a.kemasan || 'satuan') === (b.kemasan || 'satuan');
 const jumlahDasar = i => i.qty * (i.isi || 1);
 // item pesanan: "2 pak" atau "5 lembar" (data lama dianggap pcs)
@@ -619,10 +576,9 @@ const cariPesanan = id => ambilPesanan().find(p => String(p.id) === String(id));
 
 // Tambah beberapa item sekaligus. Jumlah TIDAK dibatasi stok (terima pesanan dulu).
 function tambahKeKeranjang(itemBaru) {
-  const produk = ambilProduk();
   const keranjang = ambilKeranjang();
   for (const item of itemBaru) {
-    const p = produk.find(x => x.id === item.productId);
+    const p = cariProdukId(item.productId);
     if (!p) throw new Error('Produk tidak ditemukan.');
     if (!Number.isSafeInteger(item.qty) || item.qty < 1) throw new Error(`Jumlah ${p.nama} harus bilangan bulat minimal 1.`);
     const catatan = (item.catatan || '').trim();
@@ -638,11 +594,10 @@ function tambahKeKeranjang(itemBaru) {
 
 // Keranjang digabung dengan data produk terbaru (nama & harga)
 function detailKeranjang() {
-  const produk = ambilProduk();
   return ambilKeranjang().map(k => {
-    const p = produk.find(x => x.id === k.productId);
+    const p = cariProdukId(k.productId);
     const km = p && daftarKemasan(p).find(x => x.kode === (k.kemasan || 'satuan'));
-    return km ? { ...k, nama: p.nama, harga: k.hargaJual ?? km.harga, batas: batasHarga(p, km.isi), aturanBatas: teksAturanBatas(p), modal: p.modal ? p.modal * km.isi : 0, satuan: km.satuan, isi: km.isi, satuanDasar: p.satuan || 'pcs' } : null;
+    return km ? { ...k, nama: p.nama, harga: k.hargaJual ?? km.harga, batas: batasHarga(p.modal, km.isi), modal: p.modal ? p.modal * km.isi : 0, satuan: km.satuan, isi: km.isi, satuanDasar: p.satuan || 'pcs' } : null;
   }).filter(Boolean);
 }
 
@@ -721,7 +676,7 @@ const perluPotongStok = p => !p.stokDipotong && p.status !== 'Selesai';
 // Daftar item yang stoknya tidak cukup (hanya untuk peringatan, tidak memblokir)
 function cekKekurangan(pesanan) {
   if (!perluPotongStok(pesanan)) return [];
-  const produk = ambilProduk();
+  const produk = lihatProduk();
   return totalPerVarian(pesanan.items).map(i => {
     const w = cariWarna(produk, i);
     if (!w) return `${i.nama} (${labelVarian(i)}): tidak ada di daftar produk, stok tidak dipotong`;
@@ -788,7 +743,7 @@ function buatRekap(mulai, selesai) {
     return t >= mulai && t <= selesai;
   });
   const grup = new Map();
-  const produk = ambilProduk();
+  const produk = lihatProduk();
   for (const p of pesanan) {
     const belum = perluPotongStok(p); // stok pesanan ini belum dipotong
     for (const i of p.items) {
@@ -922,33 +877,70 @@ async function simpanGambar(dataUrl) {
 }
 
 const awanData = { produk: [], pesanan: [], toko: {}, pelanggan: [] };
+let versiData = 0; // naik setiap data berubah; dipakai untuk menyimpan tampilan yang sudah dihitung (cache)
+const setData = (nama, nilai) => { awanData[nama] = nilai; versiData++; };
 const NAMA_AWAN = { [KUNCI.produk]: 'produk', [KUNCI.pesanan]: 'pesanan', [KUNCI.toko]: 'toko', [KUNCI.pelanggan]: 'pelanggan' };
-const DOK_AWAN = { produk: 'produk', pesanan: 'pesanan', toko: 'pengaturan', pelanggan: 'pelanggan' };
-const BATAS_DOKUMEN = 950000; 
+/* Tata letak data di Firestore (semua di koleksi "toko", jadi aturan keamanan lama tetap berlaku):
+     toko/pengaturan        pengaturan toko
+     toko/produk_<id>       satu dokumen per produk      (batas 1 MB per produk, bukan per seluruh toko)
+     toko/pesanan_<id>      satu dokumen per pesanan
+     toko/pelanggan_<id>    satu dokumen per pelanggan
+   Format lama (toko/produk, toko/pesanan, toko/pelanggan berisi {items:[…]}) dipindahkan SEKALI oleh admin
+   dan tidak dihapus. */
+const AWALAN = { produk: 'produk_', pesanan: 'pesanan_', pelanggan: 'pelanggan_' };
+const DOK_LAMA = { produk: 'produk', pesanan: 'pesanan', pelanggan: 'pelanggan' };
+const BATAS_DOKUMEN = 900000; // karakter; batas Firestore 1 MiB per dokumen
 let dbAwan = null;
 let awanSiapPakai = false;
-let awanUbah = () => {}; 
+let modeBaca = false;         // true selama data lama belum dipindahkan: hanya baca, belum boleh menulis
+const dataLama = {};          // isi format lama (dipakai selama modeBaca dan saat pemindahan)
+const snapTerakhir = {};      // snapshot koleksi terbaru dari server
+let awanUbah = () => {};      // diisi aplikasi: dipanggil saat data berubah dari perangkat lain
 const tertunda = new Set();
 const antrean = { ops: null, pulih: null };
+let galatTerakhir = null;
 
 const klon = x => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)));
 const kanon = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x)
   ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) : x);
+const angkaId = x => { const m = String(x.id).match(/^[a-z]+(\d+)/); return m ? Number(m[1]) : 0; };
+const urutAwan = {
+  produk: (a, b) => angkaId(a) - angkaId(b) || String(a.id).localeCompare(String(b.id)),
+  pesanan: (a, b) => (a.urutan || 0) - (b.urutan || 0),
+  pelanggan: (a, b) => (a.nomor || 0) - (b.nomor || 0)
+};
 
-function laporGagal(err) {
+function laporGagal(err, info) {
   console.error('Firebase:', err);
   const el = document.getElementById('bannerAwan');
   if (!el) return;
-  el.textContent = `Gagal menyimpan ke server (${err.code || err.message}). Perubahan terakhir dibatalkan.`;
+  el.classList.remove('info');
+  el.textContent = info || `Gagal menyimpan ke server (${err.code || err.message}). Perubahan terakhir dibatalkan.`;
   el.hidden = false;
   setTimeout(() => { el.hidden = true; }, 9000);
 }
+function infoAwan(teks) {
+  const el = document.getElementById('bannerAwan');
+  if (!el) return;
+  el.classList.add('info');
+  el.textContent = teks;
+  el.hidden = !teks;
+}
 
+// Kirim perubahan (batch atomik, maks. 400 operasi per batch); jika gagal, data lokal dikembalikan
 function kirim(ops, pulih) {
   if (antrean.ops) { antrean.ops.push(...ops); antrean.pulih.push(pulih); return; }
-  const b = dbAwan.batch();
-  for (const o of ops) b.set(dbAwan.collection('toko').doc(o.id), o.data);
-  const j = b.commit().catch(err => { pulih(); laporGagal(err); throw err; });
+  galatTerakhir = null;
+  const tugas = [];
+  for (let i = 0; i < ops.length; i += 400) {
+    const b = dbAwan.batch();
+    for (const o of ops.slice(i, i + 400)) {
+      const ref = dbAwan.collection('toko').doc(o.id);
+      if (o.t === 'set') b.set(ref, o.data); else b.delete(ref);
+    }
+    tugas.push(b.commit());
+  }
+  const j = Promise.all(tugas).catch(err => { pulih(); galatTerakhir = err; laporGagal(err); throw err; });
   j.catch(() => {});
   tertunda.add(j);
   j.then(() => tertunda.delete(j), () => tertunda.delete(j));
@@ -956,16 +948,37 @@ function kirim(ops, pulih) {
 
 awan = {
   ambil(kunci) { return klon(awanData[NAMA_AWAN[kunci]]); },
+  lihat(nama) { return awanData[nama]; }, // hanya baca (tanpa salinan): jangan diubah
+  get modeBaca() { return modeBaca; },
+
   simpan(kunci, nilai) {
     const nama = NAMA_AWAN[kunci];
     if (!awanSiapPakai) throw new Error('Data online belum siap. Tunggu sebentar lalu coba lagi.');
+    if (nama !== 'toko' && modeBaca) throw new Error('Toko sedang menyelesaikan pembaruan data (admin perlu login sekali). Coba lagi beberapa saat lagi.');
     const lama = awanData[nama];
     const baru = klon(nilai);
-    const data = nama === 'toko' ? klon(baru) : { items: klon(baru) };
-    if (kanon(data).length > BATAS_DOKUMEN) throw new Error('Data terlalu besar untuk database (maks. sekitar 1 MB untuk semua ' + nama + '). Kurangi jumlah atau ukuran foto.');
-    awanData[nama] = baru;
-    kirim([{ id: DOK_AWAN[nama], data }], () => { awanData[nama] = lama; awanUbah(nama); });
+    if (nama === 'toko') {
+      if (kanon(baru).length > BATAS_DOKUMEN) throw new Error('Pengaturan toko terlalu besar (logo?). Kecilkan ukuran logo.');
+      setData('toko', baru);
+      kirim([{ t: 'set', id: 'pengaturan', data: klon(baru) }], () => { setData('toko', lama); awanUbah('toko'); });
+      return;
+    }
+    const awalan = AWALAN[nama];
+    const kanonLama = new Map(lama.map(x => [String(x.id), kanon(x)]));
+    const idBaru = new Set(baru.map(x => String(x.id)));
+    if (idBaru.size !== baru.length) throw new Error('Ada data dengan id ganda.');
+    const ubah = baru.filter(x => kanonLama.get(String(x.id)) !== kanon(x));
+    const hapus = lama.filter(x => !idBaru.has(String(x.id)));
+    for (const x of ubah) {
+      if (kanon(x).length > BATAS_DOKUMEN) throw new Error(`Data "${x.nama || x.id}" terlalu besar untuk database (maks. sekitar 1 MB per data). Kurangi jumlah atau ukuran foto.`);
+    }
+    setData(nama, baru);
+    kirim([...ubah.map(x => ({ t: 'set', id: awalan + x.id, data: klon(x) })),
+           ...hapus.map(x => ({ t: 'hapus', id: awalan + x.id }))],
+      () => { setData(nama, lama); awanUbah(nama); });
   },
+
+  // Beberapa penyimpanan sekaligus: berhasil semua atau gagal semua
   atomik(fn) {
     if (antrean.ops) return fn(); // sudah di dalam kiriman atomik
     antrean.ops = []; antrean.pulih = [];
@@ -974,39 +987,92 @@ awan = {
     catch (err) { const p = antrean.pulih; antrean.ops = antrean.pulih = null; p.reverse().forEach(f => f()); throw err; }
     const { ops, pulih } = antrean;
     antrean.ops = antrean.pulih = null;
-    const akhir = new Map(ops.map(o => [o.id, o]));
+    const akhir = new Map(ops.map(o => [o.id, o])); // dokumen yang sama diubah dua kali: ambil yang terakhir
     if (ops.length) kirim([...akhir.values()], () => pulih.slice().reverse().forEach(f => f()));
     return hasil;
   },
+
+  // Tunggu penyimpanan selesai: 'ok', 'tertunda' (koneksi lambat), atau error jika server menolak
   async tunggu(ms = 10000) {
-    const selesai = Promise.all([...tertunda]).then(() => 'ok');
+    const selesai = Promise.allSettled([...tertunda]).then(() => {
+      if (galatTerakhir) { const e = galatTerakhir; galatTerakhir = null; throw e; }
+      return 'ok';
+    });
     const batas = new Promise(r => setTimeout(() => r('tertunda'), ms));
     return Promise.race([selesai, batas]);
+  },
+
+  // Pindahkan data format lama ke satu-dokumen-per-item. Dijalankan admin yang sudah login; aman diulang.
+  async migrasi() {
+    if (!modeBaca) return false;
+    infoAwan('Memindahkan data toko ke format baru… jangan tutup halaman ini.');
+    try {
+      for (const nama of ['produk', 'pesanan', 'pelanggan']) {
+        let items = dataLama[nama];
+        if (items === null) items = nama === 'produk' ? klon(PRODUK_AWAL) : []; // toko baru: contoh produk
+        for (const x of items) if (kanon(x).length > BATAS_DOKUMEN) throw new Error(`Data "${x.nama || x.id}" terlalu besar (maks. sekitar 1 MB).`);
+        const awalan = AWALAN[nama];
+        kirim(items.map(x => ({ t: 'set', id: awalan + x.id, data: klon(x) })), () => {});
+        await awan.tunggu(180000).then(h => { if (h !== 'ok') throw new Error('Koneksi terlalu lambat untuk memindahkan data. Coba lagi.'); });
+      }
+      await dbAwan.collection('toko').doc('migrasi_v2').set({ selesai: true, pada: new Date().toISOString() });
+    } catch (err) { infoAwan(''); laporGagal(err, `Pemindahan data gagal (${err.code || err.message}). Data lama tetap aman; coba login lagi.`); return false; }
+    modeBaca = false;
+    for (const nama of ['produk', 'pesanan', 'pelanggan']) {
+      if (snapTerakhir[nama]) setData(nama, snapTerakhir[nama]);
+      awanUbah(nama);
+    }
+    infoAwan('Pemindahan data selesai.');
+    setTimeout(() => infoAwan(''), 4000);
+    return true;
   }
 };
 
 function muatAwan() {
   if (typeof firebase === 'undefined') return Promise.reject(new Error('Firebase tidak termuat. Periksa koneksi internet.'));
-  if (!dbAwan) { firebase.initializeApp(FIREBASE_CONFIG); dbAwan = firebase.firestore(); }
+  if (!dbAwan) {
+    firebase.initializeApp(FIREBASE_CONFIG);
+    dbAwan = firebase.firestore();
+    // Simpan salinan data di perangkat: buka berikutnya cepat dan hanya mengunduh perubahan (hemat kuota baca)
+    try { dbAwan.enablePersistence({ synchronizeTabs: true }).catch(() => {}); } catch (e) { /* tidak didukung: abaikan */ }
+  }
+  const dok = (id) => dbAwan.collection('toko').doc(id);
 
-  const dokumen = nama => new Promise((ok, tak) => {
+  const koleksi = nama => new Promise((ok, tak) => {
     let awal = true;
-    dbAwan.collection('toko').doc(DOK_AWAN[nama]).onSnapshot(doc => {
-      const ada = doc.exists;
-      const v = !ada ? (nama === 'toko' ? {} : []) : (nama === 'toko' ? doc.data() : (doc.data().items || []));
-      if (kanon(v) !== kanon(awanData[nama])) { awanData[nama] = v; if (!awal) awanUbah(nama); }
-      if (awal) { awal = false; ok(ada); }
+    const aw = AWALAN[nama];
+    const FP = firebase.firestore.FieldPath.documentId();
+    dbAwan.collection('toko').where(FP, '>=', aw).where(FP, '<', aw.slice(0, -1) + '`').onSnapshot(snap => {
+      const daftar = snap.docs.map(d => ({ ...d.data(), id: d.id.slice(aw.length) })).sort(urutAwan[nama]);
+      snapTerakhir[nama] = daftar;
+      if (!modeBaca && kanon(daftar) !== kanon(awanData[nama])) { setData(nama, daftar); if (!awal) awanUbah(nama); }
+      if (awal) { awal = false; ok(); }
+    }, err => { if (awal) { awal = false; tak(err); } else laporGagal(err); });
+  });
+  const toko = () => new Promise((ok, tak) => {
+    let awal = true;
+    dok('pengaturan').onSnapshot(doc => {
+      const v = doc.exists ? doc.data() : {};
+      if (kanon(v) !== kanon(awanData.toko)) { setData('toko', v); if (!awal) awanUbah('toko'); }
+      if (awal) { awal = false; ok(); }
     }, err => { if (awal) { awal = false; tak(err); } else laporGagal(err); });
   });
 
-  const habisWaktu = new Promise((_, tak) => setTimeout(() => tak(new Error('Server tidak menjawab. Periksa koneksi internet dan aturan keamanan Firestore.')), 15000));
-  return Promise.race([Promise.all([dokumen('produk'), dokumen('pesanan'), dokumen('toko'), dokumen('pelanggan')]), habisWaktu])
-    .then(async ([adaProduk]) => {
-      awanSiapPakai = true;
-      if (!adaProduk) { awan.simpan(KUNCI.produk, klon(PRODUK_AWAL)); await awan.tunggu(15000); }
-    });
+  const habisWaktu = new Promise((_, tak) => setTimeout(() => tak(new Error('Server tidak menjawab. Periksa koneksi internet dan aturan keamanan Firestore.')), 30000));
+  const muat = async () => {
+    modeBaca = !(await dok('migrasi_v2').get()).exists;
+    await Promise.all([koleksi('produk'), koleksi('pesanan'), koleksi('pelanggan'), toko()]);
+    if (modeBaca) { // belum dipindahkan: tampilkan data format lama (hanya baca)
+      for (const nama of ['produk', 'pesanan', 'pelanggan']) {
+        const d = await dok(DOK_LAMA[nama]).get();
+        dataLama[nama] = d.exists ? (d.data().items || []) : null;
+        setData(nama, dataLama[nama] === null ? (snapTerakhir[nama] || []) : klon(dataLama[nama]));
+      }
+    }
+    awanSiapPakai = true;
+  };
+  return Promise.race([muat(), habisWaktu]);
 }
-
 
 let segarkanKatalog, segarkanAdmin, bukaNotaAdmin;
 let perbaruiJudul, segarkanToko;
@@ -1040,17 +1106,39 @@ function pilihan(label, kelas, nilai) {
 const katBuka = new Set(); // kelompok yang sedang dibuka (tetap terbuka saat tampilan diperbarui)
 const SEMUA = '__semua';
 function produkKelompok(k) {
-  const produk = ambilProduk();
-  if (k !== SEMUA) return produk.filter(p => kunciKat(p.kategori || '') === kunciKat(k));
+  const produk = lihatProduk();
+  if (k !== SEMUA) return produk.filter(p => (p.kategori || '') === k);
   const urut = daftarKategori();
   const posisi = p => { const n = urut.indexOf(p.kategori || ''); return n < 0 ? urut.length : n; };
   return produk.map((p, n) => [p, n]).sort((x, y) => posisi(x[0]) - posisi(y[0]) || x[1] - y[1]).map(x => x[0]);
 }
+/* Kartu ditampilkan bertahap (24 sekali muat) supaya ribuan produk tidak membuat halaman berat */
+const KARTU_PER_MUAT = 24;
+const sisaKartu = new WeakMap(); // grid -> {daftar, n}
+function isiGrid(grid, daftar) {
+  sisaKartu.set(grid, { daftar, n: 0 });
+  grid.innerHTML = '';
+  muatLagi(grid);
+}
+function muatLagi(grid) {
+  const st = sisaKartu.get(grid);
+  const wadah = grid.nextElementSibling;
+  const potong = st.daftar.slice(st.n, st.n + KARTU_PER_MUAT);
+  const awal = grid.childElementCount;
+  grid.insertAdjacentHTML('beforeend', potong.map(kartuProduk).join(''));
+  [...grid.children].slice(awal).forEach(a => segarkanHarga(a.querySelector('form[data-id]')));
+  st.n += potong.length;
+  const sisa = st.daftar.length - st.n;
+  wadah.innerHTML = sisa > 0 ? `<button type="button" class="lebar muat-lebih">Tampilkan ${Math.min(KARTU_PER_MUAT, sisa)} lagi (sisa ${sisa} dari ${st.daftar.length})</button>` : '';
+}
+elKatalog.addEventListener('click', e => {
+  if (!e.target.matches('.muat-lebih')) return;
+  muatLagi(e.target.parentElement.previousElementSibling);
+});
 function isiKelompok(d) { // isi kartu hanya saat dibuka, supaya tidak berat dan tidak ada kartu ganda
   const grid = d.querySelector('.grid');
-  if (grid.childElementCount) return;
-  grid.innerHTML = produkKelompok(d.dataset.kat).map(kartuProduk).join('');
-  grid.querySelectorAll('form[data-id]').forEach(k => segarkanHarga(k));
+  if (sisaKartu.has(grid)) return;
+  isiGrid(grid, produkKelompok(d.dataset.kat));
 }
 elKatalog.addEventListener('toggle', e => {
   const d = e.target;
@@ -1094,7 +1182,7 @@ const panelWarna = p => {
 const kartuProduk = p => `
     <article class="kartu produk">
       <button type="button" class="foto-klik" data-foto="${aman(p.id)}" aria-label="Lihat foto ${aman(p.nama)}">
-        <img src="${aman(p.gambar)}" alt="${aman(p.nama)}">
+        <img src="${aman(p.gambar)}" alt="${aman(p.nama)}" loading="lazy" decoding="async">
         ${(p.galeri || []).length ? `<span class="lencana-foto">${1 + p.galeri.length} foto</span>` : ''}
       </button>
       <form class="isi" data-id="${aman(p.id)}" novalidate>
@@ -1121,33 +1209,33 @@ const cocokCari = (p, kata) => {
 };
 
 function tampilKatalog() {
-  const semuaProduk = ambilProduk();
+  const semuaProduk = lihatProduk();
   // Tab kategori (hanya jika ada 2 kategori atau lebih)
-  const kategori = daftarKategori().filter(k => semuaProduk.some(p => kunciKat(p.kategori || '') === kunciKat(k)));
+  const kategori = daftarKategori().filter(k => semuaProduk.some(p => p.kategori === k));
   if (filterKat && !kategori.includes(filterKat)) filterKat = '';
   elChip.hidden = kategori.length < 2;
   elChip.innerHTML = ['', ...kategori].map(k => `<button type="button" class="chip${k === filterKat ? ' aktif' : ''}" data-kat="${aman(k)}">${aman(k || 'Semua')}</button>`).join('');
   document.getElementById('btnResetCari').hidden = !cariKat.trim();
 
-  const produk = filterKat ? semuaProduk.filter(p => kunciKat(p.kategori || '') === kunciKat(filterKat)) : semuaProduk;
+  const produk = filterKat ? semuaProduk.filter(p => p.kategori === filterKat) : semuaProduk;
   if (!semuaProduk.length) { elKatalog.innerHTML = '<p>Belum ada produk. Tambahkan di halaman Admin.</p>'; return; }
 
   const kata = cariKat.trim().toLowerCase().split(/\s+/).filter(Boolean);
   if (kata.length) { // hasil pencarian: satu daftar datar
     const hasil = produk.filter(p => cocokCari(p, kata));
     elKatalog.innerHTML = `<p class="redup">Hasil pencarian "<strong>${aman(cariKat.trim())}</strong>": ${hasil.length} produk</p>` +
-      (hasil.length ? `<div class="grid">${hasil.map(kartuProduk).join('')}</div>` : '');
-    elKatalog.querySelectorAll('form[data-id]').forEach(k => segarkanHarga(k));
+      (hasil.length ? '<div class="grid"></div><div class="muat-wadah"></div>' : '');
+    if (hasil.length) isiGrid(elKatalog.querySelector('.grid'), hasil);
     return;
   }
 
-  const grup = daftarKategori().map(k => [k, produk.filter(p => kunciKat(p.kategori || '') === kunciKat(k)).length]).filter(([, n]) => n);
+  const grup = daftarKategori().map(k => [k, produk.filter(p => p.kategori === k).length]).filter(([, n]) => n);
   const satu = Boolean(filterKat) || (grup.length === 1 && grup[0][0] === KATEGORI_BAWAAN); // belum ada kategori selain Umum
   const baris = filterKat ? [[filterKat, produk.length]] : satu ? [[SEMUA, produk.length]] : [[SEMUA, produk.length], ...grup];
   elKatalog.innerHTML = baris.map(([k, n]) => `
     <details class="kartu isi kategori-lipat" data-kat="${aman(k)}"${satu || katBuka.has(k) ? ' open' : ''}>
       <summary><strong>${aman(k === SEMUA ? 'Semua Produk' : k)}</strong> <small class="redup">(${n} produk)</small></summary>
-      <div class="grid"></div>
+      <div class="grid"></div><div class="muat-wadah"></div>
     </details>`).join('');
   elKatalog.querySelectorAll('details[open]').forEach(isiKelompok);
 }
@@ -1167,12 +1255,12 @@ elChip.addEventListener('click', e => {
 });
 
 function infoHarga(kartu, nilai) {
-  const p = ambilProduk().find(x => x.id === kartu.dataset.id);
+  const p = cariProdukId(kartu.dataset.id);
   const kode = kartu.querySelector('.kemasan')?.value || 'satuan';
   const km = daftarKemasan(p).find(x => x.kode === kode);
   const ubah = kartu.dataset.hargaJual;
   const aktif = nilai ?? (ubah !== undefined ? Number(ubah) : km.harga);
-  return { p, km, def: km.harga, aktif, batas: batasHarga(p, km.isi), aturanBatas: teksAturanBatas(p) };
+  return { p, km, def: km.harga, aktif, batas: batasHarga(p.modal, km.isi) };
 }
 
 function segarkanHarga(kartu, nilai) {
@@ -1185,7 +1273,7 @@ function segarkanHarga(kartu, nilai) {
   kartu.querySelector('.satuan-harga').textContent = `/ ${km.satuan}${km.isi > 1 ? ` (isi ${km.isi} ${p.satuan || 'pcs'})` : ''}${aktif !== def ? ` · standar ${rupiah(def)}` : ''}`;
   const w = kartu.querySelector('.peringatan-harga');
   w.hidden = !rendah;
-  w.textContent = rendah ? `⚠ Di bawah batas minimal ${rupiah(batas)} (${infoHarga(kartu).aturanBatas})` : '';
+  w.textContent = rendah ? `⚠ Di bawah batas minimal ${rupiah(batas)} (modal + 2%)` : '';
 }
 
 function terapkanHarga(kartu) {
@@ -1243,7 +1331,7 @@ function tampilKeranjang() {
     <ul class="daftar">${items.map((i, n) => `
       <li><span><strong>${aman(i.nama)}</strong> — ${aman(labelVarian(i))}<br>
         ${i.catatan ? `<small>Catatan: ${aman(i.catatan)}</small><br>` : ''}
-        <small>${aman(teksJumlah(i))} × ${rupiah(i.harga)} = ${rupiah(i.qty * i.harga)}${i.hargaJual !== undefined ? ' · harga diubah' : ''}</small>${i.batas && i.harga < i.batas ? '<br><small class="habis">⚠ Di bawah batas minimal</small>' : ''}</span>
+        <small>${aman(teksJumlah(i))} × ${rupiah(i.harga)} = ${rupiah(i.qty * i.harga)}${i.hargaJual !== undefined ? ' · harga diubah' : ''}</small>${i.batas && i.harga < i.batas ? '<br><small class="habis">⚠ Di bawah batas (modal + 2%)</small>' : ''}</span>
         <button type="button" class="kecil bahaya" data-hapus="${n}">Hapus</button></li>`).join('')}
     </ul>
     <p class="total">Total: ${rupiah(hitungTotal(items))}</p>`;
@@ -1314,7 +1402,7 @@ elKatalog.addEventListener('submit', e => {
   }
   const h = infoHarga(kartu);
   if (h.batas > 0 && h.aktif < h.batas &&
-      !confirm(`PERINGATAN: harga ${rupiah(h.aktif)} di bawah batas minimal ${rupiah(h.batas)} (${h.aturanBatas}).\n\nTetap tambahkan ke keranjang?`)) return;
+      !confirm(`PERINGATAN: harga ${rupiah(h.aktif)} di bawah batas minimal ${rupiah(h.batas)} (modal + 2%).\n\nTetap tambahkan ke keranjang?`)) return;
   const hargaJual = h.aktif !== h.def ? h.aktif : undefined;
   try {
     tambahKeKeranjang(pilihanItem.map(x => ({ productId: kartu.dataset.id, warna: x.warna, ukuran: x.ukuran ?? ukuran, kemasan, qty: x.qty, hargaJual, catatan: inputCatatan.value })));
@@ -1419,7 +1507,7 @@ function tampilFoto(n) {
 }
 
 function bukaFoto(idProduk) {
-  const p = ambilProduk().find(x => x.id === idProduk);
+  const p = cariProdukId(idProduk);
   if (!p) return;
   fotoDaftar = [p.gambar, ...(p.galeri || [])];
   const banyak = fotoDaftar.length > 1;
@@ -1516,15 +1604,10 @@ if (fileImportCsv) {
           satuan: kolom('satuan', 'unit'),
           warna: kolom('warna', 'color', 'colour'),
           ukuran: kolom('ukuran', 'size'),
-          stok: kolom('stok', 'stock', 'qty'),
-          batas: kolom('batas', 'batas harga', 'batas bawah', 'min harga', 'min')
+          stok: kolom('stok', 'stock', 'qty')
         };
         if (k.nama < 0) return alert('Kolom "nama" tidak ditemukan di baris pertama (header).');
         const ambil = (r, i) => (i >= 0 && r[i] !== undefined ? r[i].trim() : '');
-        const angka = s => {
-          const bersih = String(s ?? '').replace(/[^0-9.-]/g, '');
-          return bersih === '' ? NaN : Number(bersih);
-        };
         const daftar = s => s.split(/[;|,]/).map(x => x.trim()).filter(Boolean);
         const produkGlobal = ambilProduk();
         let jmlUpdate = 0, jmlBaru = 0, dilewati = 0;
@@ -1533,21 +1616,13 @@ if (fileImportCsv) {
           const nama = ambil(r, k.nama);
           if (!nama) { dilewati++; continue; }
           const stokTeks = ambil(r, k.stok);
-          const stokMasuk = stokTeks === '' ? 0 : angka(stokTeks);
+          const stokMasuk = stokTeks === '' ? 0 : Number(stokTeks);
           if (!Number.isFinite(stokMasuk)) { dilewati++; continue; }
           const warnaList = daftar(ambil(r, k.warna));
           const ukuranList = daftar(ambil(r, k.ukuran));
           const varianBaru = (warnaList.length ? warnaList : ['Universal'])
             .flatMap(w => (ukuranList.length ? ukuranList : ['']).map(u => ({ nama: w, ukuran: u, stok: stokMasuk })));
-          const rawKatCsv = normKat(ambil(r, k.kategori));
-          const katCocok = rawKatCsv
-            ? daftarKategori().find(dk => kunciKat(dk) === kunciKat(rawKatCsv))
-            : null;
-          const kategori = katCocok || rawKatCsv || null;
-          const satuanCsv = ambil(r, k.satuan);
-          const hargaCsv = angka(ambil(r, k.harga));
-          const modalCsv = angka(ambil(r, k.modal));
-          const batasCsv = angka(ambil(r, k.batas));
+          const kategori = ambil(r, k.kategori) || null;
           const lama = produkGlobal.find(p => p.nama.toLowerCase() === nama.toLowerCase());
 
           if (lama) {
@@ -1556,45 +1631,24 @@ if (fileImportCsv) {
               const ada = lama.warna.find(x => x.nama.toLowerCase() === v.nama.toLowerCase() && (x.ukuran || '') === v.ukuran);
               if (ada) ada.stok = (ada.stok || 0) + v.stok; else lama.warna.push(v);
             }
-            if (Number.isFinite(hargaCsv) && hargaCsv >= 0) lama.harga = Math.round(hargaCsv);
-            if (Number.isFinite(modalCsv) && modalCsv >= 0) lama.modal = Math.round(modalCsv);
-            if (Number.isFinite(batasCsv) && batasCsv >= 0) lama.batasHarga = Math.round(batasCsv);
-            if (satuanCsv) lama.satuan = satuanCsv;
-            else if (!lama.satuan) lama.satuan = 'pcs';
+            if (ambil(r, k.harga) !== '') lama.harga = Number(ambil(r, k.harga)) || lama.harga;
+            if (ambil(r, k.modal) !== '') lama.modal = Number(ambil(r, k.modal)) || lama.modal;
+            if (ambil(r, k.satuan)) lama.satuan = ambil(r, k.satuan);
             if (kategori) lama.kategori = kategori;
             lama.tenantId = lama.tenantId || idTenant();
             jmlUpdate++;
           } else {
-            const modalBaru = Number.isFinite(modalCsv) && modalCsv >= 0 ? Math.round(modalCsv) : 0;
-            const batasBaru = Number.isFinite(batasCsv) && batasCsv >= 0 ? Math.round(batasCsv) : undefined;
             produkGlobal.push({
               id: 'p' + Date.now() + Math.random().toString(36).slice(2, 7),
               nama, kategori: kategori || KATEGORI_BAWAAN,
-              harga: Number.isFinite(hargaCsv) && hargaCsv >= 0 ? Math.round(hargaCsv) : 0,
-              modal: modalBaru,
-              ...(batasBaru !== undefined ? { batasHarga: batasBaru } : {}),
-              satuan: satuanCsv || 'pcs', warna: varianBaru,
+              harga: Number(ambil(r, k.harga)) || 0, modal: Number(ambil(r, k.modal)) || 0,
+              satuan: ambil(r, k.satuan) || 'pcs', warna: varianBaru,
               gambar: gambarContoh('Produk', '#667085'), galeri: [], tenantId: idTenant()
             });
             jmlBaru++;
           }
         }
         if (!jmlUpdate && !jmlBaru) return alert('Tidak ada data valid yang bisa diimport.');
-        const tokoSaatIni = ambilToko();
-        const katGabung = [...daftarKategori()];
-        for (const p of produkGlobal) {
-          const bersih = normKat(p.kategori);
-          if (bersih) {
-            const cocok = katGabung.find(x => kunciKat(x) === kunciKat(bersih));
-            p.kategori = cocok || bersih;
-            if (!cocok) katGabung.push(p.kategori);
-          } else {
-            p.kategori = KATEGORI_BAWAAN;
-          }
-        }
-        if (JSON.stringify(katGabung) !== JSON.stringify(tokoSaatIni.kategori || [])) {
-          simpanToko({ ...tokoSaatIni, kategori: katGabung });
-        }
         simpanProduk(produkGlobal);
         alert(`Berhasil!\n${jmlUpdate} produk diperbarui (stok ditambahkan).\n${jmlBaru} produk baru.${dilewati ? `\n${dilewati} baris dilewati (nama/stok tidak valid).` : ''}\nKolom foto/gambar diabaikan.`);
         e.target.value = '';
@@ -1666,7 +1720,7 @@ formRekap.elements.mulai.value = formRekap.elements.selesai.value = tanggalLokal
 
 function rincianStok(p) {
   if (!perluPotongStok(p)) return '<p class="redup">Stok untuk pesanan ini sudah dipotong.</p>';
-  const produk = ambilProduk();
+  const produk = lihatProduk();
   const baris = totalPerVarian(p.items).map(i => {
     const w = cariWarna(produk, i);
     const kurang = w ? Math.max(i.qty - w.stok, 0) : 0;
@@ -1711,6 +1765,7 @@ function kartuPesanan(p) {
 }
 
 const elCariPesanan = document.getElementById('cariPesanan');
+let batasPesanan = 30; // pesanan terbaru lebih dulu; sisanya lewat tombol "Tampilkan lagi"
 function tampilDaftarPesanan() {
   const kata = elCariPesanan.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const teksPesanan = p => [p.nomor, p.namaPelanggan, p.pelangganKode, p.telepon, p.catatan, ...p.items.map(i => `${i.nama} ${i.warna} ${i.ukuran || ''}`)].join(' ').toLowerCase();
@@ -1718,7 +1773,9 @@ function tampilDaftarPesanan() {
     .filter(p => !elSaring.value || p.status === elSaring.value)
     .filter(p => { const t = teksPesanan(p); return kata.every(k => t.includes(k)); })
     .sort((a, b) => b.urutan - a.urutan);
-  elPesanan.innerHTML = daftar.map(kartuPesanan).join('') || `<p class="redup">${kata.length ? 'Tidak ada pesanan yang cocok.' : 'Belum ada pesanan.'}</p>`;
+  const tampil = daftar.slice(0, batasPesanan);
+  elPesanan.innerHTML = tampil.map(kartuPesanan).join('') || `<p class="redup">${kata.length ? 'Tidak ada pesanan yang cocok.' : 'Belum ada pesanan.'}</p>`;
+  if (daftar.length > tampil.length) elPesanan.insertAdjacentHTML('beforeend', `<button type="button" class="lebar" data-lagi="pesanan" style="margin-top:12px">Tampilkan 30 lagi (sisa ${daftar.length - tampil.length} dari ${daftar.length})</button>`);
 }
 function tampilPesanan() {
   tampilRekap();
@@ -1726,7 +1783,7 @@ function tampilPesanan() {
   tampilDaftarPesanan();
   if (typeof tampilPelanggan === 'function') tampilPelanggan(); // ringkasan pelanggan ikut diperbarui
 }
-elCariPesanan.addEventListener('input', tampilDaftarPesanan);
+elCariPesanan.addEventListener('input', () => { batasPesanan = 30; tampilDaftarPesanan(); });
 document.getElementById('btnCariPesanan').addEventListener('click', tampilDaftarPesanan);
 
 const daftarUnik = nilai => [...new Set(nilai.filter(Boolean))];
@@ -1748,20 +1805,25 @@ function cocokProduk(p) {
   const t = [p.nama, p.kategori, ...p.warna.map(w => w.nama)].join(' ').toLowerCase();
   return kata.every(k => t.includes(k));
 }
-elCariProduk.addEventListener('input', () => tampilProduk());
-document.getElementById('btnCariProduk').addEventListener('click', () => tampilProduk());
+let batasProduk = 50; // jumlah baris produk yang ditampilkan (bertambah saat "Tampilkan lagi")
+const cariProduk = () => { batasProduk = 50; tampilProduk(); };
+elCariProduk.addEventListener('input', cariProduk);
+document.getElementById('btnCariProduk').addEventListener('click', cariProduk);
 function tampilProduk() {
-  elProduk.innerHTML = `<table>
+  const cocok = lihatProduk().filter(cocokProduk);
+  const tampil = cocok.slice(0, batasProduk);
+  elProduk.innerHTML = `<p class="redup"><small>${cocok.length} produk${cocok.length > tampil.length ? `, ditampilkan ${tampil.length}` : ''}</small></p><table>
     <thead><tr><th>Gambar</th><th>Produk</th><th>Harga</th><th>Rincian stok</th><th>Aksi</th></tr></thead>
-    <tbody>${ambilProduk().filter(cocokProduk).map(p => `
+    <tbody>${tampil.map(p => `
       <tr>
-        <td><img class="mini" src="${aman(p.gambar)}" alt="">${p.galeri?.length ? `<br><small class="redup">+${p.galeri.length} foto</small>` : ''}</td>
+        <td><img class="mini" src="${aman(p.gambar)}" alt="" loading="lazy" decoding="async">${p.galeri?.length ? `<br><small class="redup">+${p.galeri.length} foto</small>` : ''}</td>
         <td>${aman(p.nama)}${p.kategori ? `<br><small class="redup">${aman(p.kategori)}</small>` : ''}</td>
-        <td>${daftarKemasan(p).map(k => `${rupiah(k.harga)} / ${aman(k.satuan)}${k.isi > 1 ? ` <small>(isi ${k.isi})</small>` : ''}`).join('<br>')}${p.modal || p.batasHarga ? `<br><small class="redup">${p.modal ? `Modal ${rupiah(p.modal)} · ` : ''}batas ${rupiah(batasHarga(p))} (${aman(teksAturanBatas(p))})</small>` : '<br><small class="habis">Modal belum diisi</small>'}</td>
+        <td>${daftarKemasan(p).map(k => `${rupiah(k.harga)} / ${aman(k.satuan)}${k.isi > 1 ? ` <small>(isi ${k.isi})</small>` : ''}`).join('<br>')}${p.modal ? `<br><small class="redup">Modal ${rupiah(p.modal)} · batas ${rupiah(batasHarga(p.modal))}</small>` : '<br><small class="habis">Modal belum diisi</small>'}</td>
         <td>${rincianProduk(p)}</td>
         <td><button class="kecil" data-edit="${aman(p.id)}">Edit</button>
           <button class="kecil bahaya" data-buang="${aman(p.id)}">Hapus</button></td>
-      </tr>`).join('')}</tbody></table>`;
+      </tr>`).join('')}</tbody></table>${cocok.length > tampil.length
+        ? `<button type="button" class="lebar" data-lagi="produk">Tampilkan 50 lagi (sisa ${cocok.length - tampil.length})</button>` : ''}`;
 }
 
 const dialogNota = document.getElementById('dialogNota');
@@ -1785,7 +1847,8 @@ document.getElementById('btnCetakNota').addEventListener('click', () => {
 window.addEventListener('afterprint', () => document.body.classList.remove('cetak-nota'));
 
 elPesanan.addEventListener('click', e => {
-  const { id, status, hapus, nota } = e.target.dataset;
+  const { id, status, hapus, nota, lagi } = e.target.dataset;
+  if (lagi) { batasPesanan += 30; return tampilDaftarPesanan(); }
   if (nota) return bukaNota(nota);
   if (status) {
     const pesanan = ambilPesanan().find(p => p.id === id);
@@ -1825,7 +1888,6 @@ function gambarTabelStok() {
 formProduk.addEventListener('input', e => {
   if (e.target.dataset.kunci) isianStok.set(e.target.dataset.kunci, e.target.value);
   else if (e.target.name === 'warna' || e.target.name === 'ukuran') gambarTabelStok();
-segarkanInfoBatasForm();
 });
 
 function bacaKemasan(nama) {
@@ -1881,24 +1943,6 @@ elPratinjau.addEventListener('click', e => {
   gambarPratinjau();
 });
 
-function segarkanInfoBatasForm() {
-  const elInfo = document.getElementById('infoBatasForm');
-  if (!elInfo) return;
-  const modal = Number(formProduk.elements.modal.value) || 0;
-  const bawaan = modal > 0 ? batasHarga(modal, 1) : 0;
-  const aturan = teksAturanBatas({ modal });
-  elInfo.textContent = modal > 0
-    ? `(kosongkan = otomatis ${rupiah(bawaan)} [${aturan}], atau isi angka batas sendiri)`
-    : `(kosongkan = ikuti aturan toko [${aturan}], atau isi angka batas sendiri)`;
-}
-formProduk.elements.modal.addEventListener('input', segarkanInfoBatasForm);
-document.getElementById('btnHitungBatas')?.addEventListener('click', () => {
-  const modal = Number(formProduk.elements.modal.value) || 0;
-  if (modal <= 0) return alert('Isi harga modal dulu.');
-  formProduk.elements.batasHarga.value = batasHarga(modal, 1);
-  segarkanInfoBatasForm();
-});
-
 function kosongkanForm() {
   idEdit = null;
   formProduk.reset();
@@ -1908,22 +1952,20 @@ function kosongkanForm() {
   gambarPratinjau();
   formProduk.elements.kategori.value = KATEGORI_BAWAAN;
   document.getElementById('judulForm').textContent = 'Tambah Produk Baru';
-  segarkanInfoBatasForm();
 }
 
 elProduk.addEventListener('click', e => {
-  const { edit, buang } = e.target.dataset;
+  const { edit, buang, lagi } = e.target.dataset;
+  if (lagi) { batasProduk += 50; return tampilProduk(); }
   if (edit) {
-    const p = ambilProduk().find(x => x.id === edit);
+    const p = cariProdukId(edit);
     kosongkanForm();
     idEdit = edit;
     formProduk.elements.nama.value = p.nama;
     formProduk.elements.kategori.value = p.kategori || '';
     formProduk.elements.harga.value = p.harga;
     formProduk.elements.modal.value = p.modal ?? '';
-    formProduk.elements.batasHarga.value = p.batasHarga ?? '';
     formProduk.elements.satuan.value = p.satuan || 'pcs';
-    segarkanInfoBatasForm();
     for (const [kode, nama] of [['pak', 'Pak'], ['dus', 'Dus']]) {
       formProduk.elements['isi' + nama].value = p[kode]?.isi ?? '';
       formProduk.elements['harga' + nama].value = p[kode]?.harga ?? '';
@@ -1983,18 +2025,12 @@ formProduk.addEventListener('submit', async e => {
     const dus = bacaKemasan('Dus');
     const modal = Number(f.modal.value);
     if (f.modal.value === '' || !Number.isSafeInteger(modal) || modal < 0) throw new Error('Harga modal wajib diisi (angka bulat, per satuan terkecil).');
-    const batasRaw = f.batasHarga.value.trim();
-    const batasKhusus = batasRaw === '' ? undefined : Number(batasRaw);
-    if (batasKhusus !== undefined && (!Number.isSafeInteger(batasKhusus) || batasKhusus < 0)) {
-      throw new Error('Batas bawah harga jual harus berupa angka bulat minimal 0 (atau kosongkan).');
-    }
-    const produkCek = { modal, ...(batasKhusus !== undefined ? { batasHarga: batasKhusus } : {}) };
     const cek = [[satuan, harga, 1]];
     if (pak) cek.push(['pak', pak.harga, pak.isi]);
     if (dus) cek.push(['dus', dus.harga, dus.isi]);
-    const rendah = (modal > 0 || (batasKhusus ?? 0) > 0) ? cek.filter(([, h, isi]) => h < batasHarga(produkCek, isi))
-      .map(([s, h, isi]) => `${s}: harga ${rupiah(h)}, batas minimal ${rupiah(batasHarga(produkCek, isi))}`) : [];
-    if (rendah.length && !confirm(`PERINGATAN: harga jual di bawah batas (${teksAturanBatas(produkCek)}).\n\n` + rendah.join('\n') + '\n\nTetap simpan?')) return;
+    const rendah = modal > 0 ? cek.filter(([, h, isi]) => h < batasHarga(modal, isi))
+      .map(([s, h, isi]) => `${s}: harga ${rupiah(h)}, batas minimal ${rupiah(batasHarga(modal, isi))}`) : [];
+    if (rendah.length && !confirm('PERINGATAN: harga jual di bawah batas (modal + 2%).\n\n' + rendah.join('\n') + '\n\nTetap simpan?')) return;
     const target = idEdit;
     const file = f.gambar.files[0];
     const gambarBaru = file ? await simpanGambar(await kecilkanGambar(file)) : null;
@@ -2003,9 +2039,7 @@ formProduk.addEventListener('submit', async e => {
     const lama = semua.find(x => x.id === target);
     const data = {
       id: lama ? lama.id : 'p' + Date.now(),
-      nama, kategori: f.kategori.value || KATEGORI_BAWAAN, tenantId: idTenant(), harga, modal,
-      ...(batasKhusus !== undefined ? { batasHarga: batasKhusus } : {}),
-      satuan, pak, dus, warna, galeri: galeriFinal,
+      nama, kategori: f.kategori.value || KATEGORI_BAWAAN, tenantId: idTenant(), harga, modal, satuan, pak, dus, warna, galeri: galeriFinal,
       gambar: gambarBaru || (lama ? lama.gambar : gambarContoh('Produk', '#667085'))
     };
     if (lama) semua[semua.indexOf(lama)] = data; else semua.push(data);
@@ -2018,7 +2052,7 @@ formProduk.addEventListener('submit', async e => {
 
 gambarTabelStok();
 document.getElementById('btnBatal').addEventListener('click', kosongkanForm);
-elSaring.addEventListener('change', tampilDaftarPesanan);
+elSaring.addEventListener('change', () => { batasPesanan = 30; tampilDaftarPesanan(); });
 window.addEventListener('storage', () => { tampilPesanan(); tampilProduk(); tampilKategori(); tampilLisensi(); });
 
 /* ---- Kategori produk ---- */
@@ -2036,10 +2070,10 @@ function isiPilihanKategori() {
 
 function tampilKategori() {
   const daftar = daftarKategori();
-  const produk = ambilProduk();
+  const produk = lihatProduk();
   elDaftarKategori.innerHTML = daftar.map((k, n) => `
     <div class="baris-kategori">
-      <span class="nama"><strong>${aman(k)}</strong> <small class="redup">${produk.filter(p => kunciKat(p.kategori || '') === kunciKat(k)).length} produk</small></span>
+      <span class="nama"><strong>${aman(k)}</strong> <small class="redup">${produk.filter(p => p.kategori === k).length} produk</small></span>
       <button type="button" class="kecil" data-naik="${n}" ${n === 0 ? 'disabled' : ''} aria-label="Naikkan">▲</button>
       <button type="button" class="kecil" data-turun="${n}" ${n === daftar.length - 1 ? 'disabled' : ''} aria-label="Turunkan">▼</button>
       <button type="button" class="kecil" data-ganti="${n}">Ganti nama</button>
@@ -2083,7 +2117,7 @@ elDaftarKategori.addEventListener('click', e => {
   }
   if (hapus !== undefined) {
     const lama = daftar[Number(hapus)];
-    const n = ambilProduk().filter(p => p.kategori === lama).length;
+    const n = lihatProduk().filter(p => p.kategori === lama).length;
     if (!confirm(`Hapus kategori "${lama}"?` + (n ? `\n${n} produk akan pindah ke "Umum" (produknya tidak dihapus).` : ''))) return;
     simpanKategori(daftar.filter(k => k !== lama), ambilProduk().map(p => p.kategori === lama ? { ...p, kategori: KATEGORI_BAWAAN } : p));
   }
@@ -2184,6 +2218,7 @@ const elKembarPlg = document.getElementById('kembarPelanggan');
 const elDaftarPlg = document.getElementById('daftarPelanggan');
 const elCariPlg = document.getElementById('cariPelanggan');
 let idEditPlg = null;
+let batasPlg = 50;
 const tglRingkas = iso => iso ? tanggal(iso) : '–';
 
 function tampilPelanggan() {
@@ -2191,6 +2226,8 @@ function tampilPelanggan() {
   const daftar = ambilPelanggan()
     .filter(c => { const t = [c.kode, c.nama, c.telepon, c.catatan].join(' ').toLowerCase(); return kata.every(x => t.includes(x)); })
     .sort((a, b) => a.nomor - b.nomor);
+  const semuaPlg = daftar.length;
+  daftar.splice(batasPlg);
   elDaftarPlg.innerHTML = daftar.length ? `<table>
     <thead><tr><th>Kode</th><th>Nama</th><th>WA / Telepon</th><th class="angka">Order</th><th class="angka">Total belanja</th><th>Order terakhir</th><th>Favorit</th><th></th></tr></thead>
     <tbody>${daftar.map(c => { const r = c.ringkasan || ringkasanPelanggan(c.id); return `<tr>
@@ -2199,7 +2236,8 @@ function tampilPelanggan() {
       <td>${aman(c.telepon) || '<span class="redup">–</span>'}</td>
       <td class="angka">${r.totalOrder}</td><td class="angka">${rupiah(r.totalBelanja)}</td>
       <td>${tglRingkas(r.terakhirOrder)}</td><td>${aman(r.produkFavorit || '–')}</td>
-      <td><button class="kecil" data-editplg="${aman(c.id)}">Edit</button></td></tr>`; }).join('')}</tbody></table>`
+      <td><button class="kecil" data-editplg="${aman(c.id)}">Edit</button></td></tr>`; }).join('')}</tbody></table>${semuaPlg > daftar.length
+      ? `<button type="button" class="lebar" data-lagiplg="1">Tampilkan 50 lagi (sisa ${semuaPlg - daftar.length})</button>` : ''}`
     : `<p class="redup">${kata.length ? 'Tidak ada pelanggan yang cocok.' : 'Belum ada pelanggan. Pelanggan otomatis terdaftar saat pesanan dibuat, atau daftarkan manual di atas.'}</p>`;
 }
 
@@ -2252,10 +2290,11 @@ formPlg.addEventListener('submit', e => { e.preventDefault(); simpanPlg(false); 
 document.getElementById('btnBatalPlg').addEventListener('click', keluarModeEditPlg);
 for (const el of [elDaftarPlg, elKembarPlg]) el.addEventListener('click', e => {
   const id = e.target.dataset.editplg;
+  if (e.target.dataset.lagiplg) { batasPlg += 50; return tampilPelanggan(); }
   if (id) mulaiEditPlg(id);
   if (e.target.id === 'btnPaksaPlg') simpanPlg(true);
 });
-elCariPlg.addEventListener('input', tampilPelanggan);
+elCariPlg.addEventListener('input', () => { batasPlg = 50; tampilPelanggan(); });
 document.getElementById('btnCariPelanggan').addEventListener('click', tampilPelanggan);
 
 /* ---- Info lisensi & tenant (hanya tampilan; penegakan di server) ---- */
@@ -2271,7 +2310,7 @@ function tampilLisensi() {
 /* ---- Pemindahan foto lama (di database) ke R2 ---- */
 const elBarisR2 = document.getElementById('barisR2');
 const elInfoR2 = document.getElementById('infoR2');
-const hitungFotoLokal = () => ambilProduk().reduce((n, p) => n + [p.gambar, ...(p.galeri || [])].filter(adalahFotoLokal).length, 0);
+const hitungFotoLokal = () => lihatProduk().reduce((n, p) => n + [p.gambar, ...(p.galeri || [])].filter(adalahFotoLokal).length, 0);
 function tampilBarisR2() {
   const n = URL_WORKER_FOTO ? hitungFotoLokal() : 0;
   elBarisR2.hidden = n === 0;
@@ -2310,8 +2349,6 @@ const formToko = document.getElementById('formToko');
 function isiFormToko() {
   const t = ambilToko();
   for (const k of ['nama', 'alamat', 'telepon', 'catatanNota', 'ukuranNota']) formToko.elements[k].value = t[k];
-  formToko.elements.jenisBatasDefault.value = t.jenisBatasDefault || 'persen';
-  formToko.elements.nilaiBatasDefault.value = t.nilaiBatasDefault ?? 2;
 }
 formToko.addEventListener('submit', e => {
   e.preventDefault();
@@ -2320,12 +2357,8 @@ formToko.addEventListener('submit', e => {
   const t0 = ambilToko();
   const logo = logoEdit ? logoEdit.warna : t0.logo;
   const logoBW = logoEdit ? logoEdit.bw : t0.logoBW;
-  const jenisBatasDefault = formToko.elements.jenisBatasDefault.value || 'persen';
-  const nilaiRaw = formToko.elements.nilaiBatasDefault.value;
-  const nilaiBatasDefault = nilaiRaw === '' ? 0 : Math.max(0, Number(nilaiRaw) || 0);
   simpanToko({ ...t0, nama, alamat: formToko.elements.alamat.value.trim(), telepon: formToko.elements.telepon.value.trim(),
-    catatanNota: formToko.elements.catatanNota.value.trim(), ukuranNota: formToko.elements.ukuranNota.value,
-    jenisBatasDefault, nilaiBatasDefault, logo, logoBW });
+    catatanNota: formToko.elements.catatanNota.value.trim(), ukuranNota: formToko.elements.ukuranNota.value, logo, logoBW });
   logoEdit = null;
   gambarLogo();
   if (typeof perbaruiJudul === 'function') perbaruiJudul();
@@ -2394,7 +2427,7 @@ isiFormToko();
 gambarLogo();
 
 bukaNotaAdmin = bukaNota;
-segarkanAdmin = () => { tampilPesanan(); tampilProduk(); tampilKategori(); tampilBarisR2(); tampilLisensi(); segarkanInfoBatasForm(); };
+segarkanAdmin = () => { tampilPesanan(); tampilProduk(); tampilKategori(); tampilBarisR2(); tampilLisensi(); };
 segarkanToko = () => { if (!formToko.contains(document.activeElement)) isiFormToko(); gambarLogo(); };
 
 })();
@@ -2457,6 +2490,7 @@ function pasangStatusAuth() {
   firebase.auth().onAuthStateChanged(user => {
     userAdmin = user;
     perbaruiTampilanAdmin();
+    if (user && awan.modeBaca) awan.migrasi(); // admin login: pindahkan data format lama sekali
   });
 }
 
