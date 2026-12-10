@@ -1563,8 +1563,10 @@ elKatalog.addEventListener('change', e => {
 });
 
 function tampilKeranjang() {
-  const items = detailKeranjang();
-  
+  // Baris memakai nomor asli di keranjang, supaya jumlah/catatan/hapus mengenai baris yang benar
+  const baris = ambilKeranjang().map((k, n) => ({ n, i: itemDariKeranjang(k) })).filter(x => x.i);
+  const items = baris.map(x => x.i);
+
   // Update tombol float
   const totalQty = items.reduce((t, i) => t + i.qty, 0);
   btnFloat.hidden = totalQty === 0;
@@ -1572,14 +1574,37 @@ function tampilKeranjang() {
 
   if (!items.length) { elKeranjang.innerHTML = '<p class="redup">Keranjang masih kosong.</p>'; return; }
   elKeranjang.innerHTML = `
-    <ul class="daftar">${items.map((i, n) => `
-      <li><span><strong>${aman(i.nama)}</strong> — ${aman(labelVarian(i))}<br>
-        ${i.catatan ? `<small>Catatan: ${aman(i.catatan)}</small><br>` : ''}
-        <small>${aman(teksJumlah(i))} × ${rupiah(i.harga)} = ${rupiah(i.qty * i.harga)}</small>${i.batas && i.harga < i.batas ? '<br><small class="habis">⚠ Di bawah batas minimal</small>' : ''}</span>
+    <ul class="daftar">${baris.map(({ n, i }) => `
+      <li style="align-items:flex-start;"><span style="flex:1;min-width:0;"><strong>${aman(i.nama)}</strong> — ${aman(labelVarian(i))}<br>
+        <span class="aksi-baris" style="margin:6px 0 4px;"><input type="number" class="k-qty" data-n="${n}" min="1" step="1" value="${i.qty}" inputmode="numeric" style="width:80px;margin:0;" aria-label="Jumlah ${aman(i.nama)} ${aman(labelVarian(i))}"> <small>${aman(i.satuan || 'pcs')} × ${rupiah(i.harga)}</small></span>
+        <input class="k-cat" data-n="${n}" maxlength="200" value="${aman(i.catatan || '')}" placeholder="Catatan (opsional)" style="margin:0 0 4px;" aria-label="Catatan ${aman(i.nama)}"><br>
+        <small>= ${rupiah(i.qty * i.harga)}</small></span>
         <button type="button" class="kecil bahaya" data-hapus="${n}">Hapus</button></li>`).join('')}
     </ul>
     <p class="total">Total: ${rupiah(hitungTotal(items))}</p>`;
 }
+
+elKeranjang.addEventListener('change', e => {
+  const t = e.target;
+  if (!t.matches('.k-qty, .k-cat')) return;
+  const daftar = ambilKeranjang();
+  const k = daftar[Number(t.dataset.n)];
+  if (!k) return tampilKeranjang();
+  if (t.matches('.k-qty')) {
+    const q = Number(t.value);
+    if (!Number.isSafeInteger(q) || q < 1) { alert('Jumlah harus bilangan bulat minimal 1. Untuk membuang barang, tekan Hapus.'); return tampilKeranjang(); }
+    k.qty = q;
+  } else k.catatan = t.value.trim();
+  simpanKeranjang(daftar);
+  tampilKeranjang();
+});
+
+elKeranjang.addEventListener('click', e => {
+  const n = e.target.dataset.hapus;
+  if (n === undefined) return;
+  simpanKeranjang(ambilKeranjang().filter((_, idx) => idx !== Number(n)));
+  tampilKeranjang();
+});
 
 const dialogPilih = document.getElementById('dialogPilih');
 const formPilih = document.getElementById('formPilih');
@@ -1645,13 +1670,6 @@ formPilih.addEventListener('submit', e => {
   toast(`Ditambahkan: ${kartu.querySelector('h3').textContent} — ${pilihanItem.map(x => `${namaVarian(x.warna, x.ukuran) || x.warna} × ${x.qty}`).join(', ')} ${namaSatuan}`);
 });
 
-elKeranjang.addEventListener('click', e => {
-  const n = e.target.dataset.hapus;
-  if (n === undefined) return;
-  const item = detailKeranjang()[Number(n)];
-  simpanKeranjang(ambilKeranjang().filter(k => !(k.productId === item.productId && k.warna === item.warna && samaUkuran(k, item) && samaKemasan(k, item) && (k.catatan || '') === (item.catatan || '') && (k.hargaJual ?? null) === (item.hargaJual ?? null))));
-  tampilKeranjang();
-});
 
 const elPilihPlg = document.getElementById('pilihPelanggan');
 function tampilPilihanPelanggan(kembar) {
