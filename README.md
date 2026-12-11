@@ -14,45 +14,152 @@
     ├── style.css
     └── README.md
 
-## Cara menjalankan
+# Aplikasi Pemesanan Toko
 
-1. Ekstrak zip.
-2. Klik dua kali `index.html`.
-3. Jika data tidak muncul sama di halaman Admin, jalankan server lokal di folder ini:
-   `python -m http.server 8000`, lalu buka http://localhost:8000
-   (atau gunakan ekstensi Live Server di VS Code).
+Aplikasi katalog dan manajemen pesanan untuk toko, dalam **satu file HTML** (`pemesanan.html`). Tanpa build, tanpa framework: HTML + CSS + JavaScript murni.
 
-## Alur: terima pesanan dulu, siapkan barang kemudian
+- **Data**: Firebase Firestore (SDK compat 10.12.2)
+- **Login admin**: Firebase Authentication (email + password)
+- **Foto produk & logo**: Cloudflare R2 lewat Worker (`r2-worker.js`)
+- **Bahasa antarmuka**: Indonesia
 
-- Jumlah pesanan tidak dibatasi stok. Menyimpan pesanan (status **Baru**) tidak mengubah stok.
-- Status hanya maju: **Baru → Diproses → Selesai** (Baru boleh langsung Selesai).
-- Stok dipotong **satu kali**, saat pertama kali menjadi Diproses atau Selesai.
-- Jika stok kurang, muncul peringatan. Anda boleh tetap melanjutkan, dan stok menjadi minus.
-- Saat restock, isi angka stok baru = stok sekarang + barang masuk.
-  Contoh: stok -5, beli 20, isi 15.
-- Menghapus pesanan tidak mengembalikan stok.
+Ada dua sisi:
 
-## Rekap Pesanan (Laporan Produksi)
+1. **Katalog (pelanggan)** – melihat produk, memilih warna/ukuran, membuat pesanan.
+2. **Admin (pemilik toko)** – login, mengelola produk, stok, pesanan, pelanggan, nota, rekap, dan laporan keuangan.
 
-Di halaman Admin, pilih Tanggal Mulai dan Tanggal Selesai lalu klik **Tampilkan Rekap**.
-Semua pesanan (Baru, Diproses, Selesai) yang **dibuat** pada rentang itu dijumlahkan
-per nama produk dan warna. Pesanan yang sudah dihapus tidak dihitung.
+---
 
-## Kustomisasi
+## Fitur
 
-- Nama usaha di nota: ubah `NAMA_USAHA` di `struk.js`.
-- Produk: tambah/edit di halaman Admin.
+### Katalog & pemesanan (pelanggan)
+- Katalog per **kategori** (akordeon + tab). Kategori bawaan: "Umum". Nama kategori tidak peka huruf besar/kecil.
+- **Pencarian** produk.
+- Galeri foto dengan lightbox; render bertahap (24 kartu per muat) dan gambar *lazy* agar ringan untuk ±1200 produk.
+- Tombol **+ Tambah** membuka pop-up pilihan **warna / ukuran / jumlah**. Tiap baris punya tombol **+** untuk menambah **catatan**.
+- **Keranjang bisa diedit**: ubah jumlah, catatan, atau hapus item sebelum dikirim.
+- Harga di katalog **hanya baca**; harga diubah admin lewat Edit pesanan.
+- Tombol **⤴ Bagikan** per produk: memakai menu share perangkat, atau menyalin tautan `…/pemesanan.html?produk=<id>#katalog`. Saat tautan dibuka, produk tersebut tampil di blok "Produk yang dibagikan" dengan tombol untuk melihat semua produk.
+- Data pelanggan: nama, telepon, **alamat**, catatan.
+- Logo toko dipakai sebagai **favicon** tab browser.
 
-## Keterbatasan
+### Pesanan (admin)
+- Alur status: **Baru → Diproses → Selesai**.
+- **Checklist "Siap"** per item (default semua tercentang). Item yang belum siap menjadi **hutang barang** hingga **7 hari** (`HARI_HUTANG`); lewat batas itu pesanan masuk **Orderan gagal**. Tersedia filter "Ada hutang barang" dan "Orderan gagal".
+- **Nota/struk**: hanya memuat item yang tercentang; item belum siap ditampilkan terpisah sebagai **Barang persiapan**. Ukuran: 58 mm, 80 mm, A5, A4.
+  - Admin tidak bisa membuat nota bila item tercentang stoknya kurang (sebelum stok dipotong) atau bila tidak ada item tercentang. Pelanggan tetap bisa "Lihat nota".
+- **Pembayaran** ditentukan admin: **Cash** atau **Tempo** (jumlah hari + jatuh tempo). Dialog muncul saat menekan Proses/Selesai jika belum diatur; bisa diubah lewat "Atur/Ubah pembayaran".
+- **Edit pesanan**: ubah jumlah, harga, catatan, tambah/hapus item, serta data pelanggan. Stok ikut disesuaikan jika sudah dipotong. Ada peringatan bila harga di bawah batas bawah.
+- **Retur barang**: dengan opsi mengembalikan stok. Nota menampilkan "Total setelah retur".
+- **Rekap produksi**: kebutuhan barang; barang belum terpenuhi tampil sebagai *hutang / belum terkonfirmasi*, bukan "sudah disiapkan".
 
-- localStorage hanya tersimpan di satu browser pada satu perangkat. Pesanan dari
-  HP pelanggan tidak akan masuk ke komputer Anda.
-- Halaman Admin tidak memiliki login.
-- Menghapus data browser akan menghapus semua pesanan dan produk.
-- Untuk dipakai pelanggan secara online diperlukan server dan database
-  (misalnya Supabase atau Firebase) serta login admin.
+### Produk & stok (terpisah)
+- **Produk**: deskripsi, kategori, harga, modal, batas bawah harga, kemasan (pak/dus), warna × ukuran, foto. Edit dilakukan **langsung di baris daftar**. Daftar memiliki kolom **No** yang konsisten dengan tabel stok.
+- Mengedit varian tidak mengubah stok; varian baru mulai dari stok 0.
+- **Stok Produk**: tabel gaya Excel (No | Produk | Rincian ukuran/warna | Stok | Total stok | tombol "Isi stok"), dengan pencarian dan 50 baris per halaman.
+- Stok dipotong saat pesanan **Diproses** (sebesar jumlah pesanan penuh).
 
-## Reset data
+### Pelanggan
+- Kode otomatis **PLG-0001**, alamat, riwayat pesanan.
+- **Total belanja bulanan** (pilih bulan, tanggal 1 s.d. akhir bulan) per pelanggan.
+- Hapus pelanggan.
 
-Di konsol browser (F12): `localStorage.clear()` lalu muat ulang halaman.
-Perintah ini menghapus semua data pada alamat tersebut.
+### Laporan keuangan
+- Per periode; hanya menghitung **barang yang sudah selesai (siap)** pada pesanan Selesai. Sisanya dihitung "Belum selesai".
+- Retur dikurangkan pada tanggal retur.
+- Rincian **per pelanggan** untuk periode berjalan, dan ringkasan per pelanggan di tabel periode.
+
+### Import CSV
+**Produk** dan **Stok** memiliki menu import masing-masing.
+
+Import stok — kolom: `nama, warna, ukuran, stok`
+- Mode **tambah** (menambahkan ke stok sekarang) atau **timpa** (mengganti).
+- Ada ringkasan konfirmasi sebelum diterapkan.
+
+Import produk — lihat petunjuk/contoh pada dialog import di menu Produk.
+
+---
+
+## Instalasi
+
+### 1. Firebase
+1. Buat project Firebase, aktifkan **Firestore** dan **Authentication (Email/Password)**.
+2. Buat satu akun admin di Authentication.
+3. Salin konfigurasi web app ke objek `firebaseConfig` di `pemesanan.html` (sekitar baris 1159; saat ini `projectId: "frelance-47962"`). Ganti dengan project milik Anda sendiri.
+4. Atur **Rules** Firestore agar mengizinkan koleksi `toko/{doc}` (baca publik untuk katalog; tulis sebaiknya hanya untuk pengguna yang login). Contoh dasar:
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /toko/{doc} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+  }
+}
+```
+
+> Pada versi saat ini, pesanan dan data pelanggan perlu bisa ditulis oleh pelanggan (tanpa login) saat memesan. Sesuaikan rules dengan hati-hati; aturan yang longgar membuat data pesanan/pelanggan bisa dibaca publik.
+
+### 2. Cloudflare Worker untuk foto (R2)
+File: `r2-worker.js`.
+1. Buat bucket R2 dan pasang sebagai binding **`BUCKET`**.
+2. Tambahkan variabel/secret:
+   - `FIREBASE_API_KEY` – API key web Firebase (untuk memverifikasi ID token).
+   - `ADMIN_EMAILS` *(opsional)* – daftar email admin dipisah koma; bila diisi, hanya email itu yang boleh mengunggah.
+3. Deploy. Unggah (`POST`) memerlukan Firebase ID token, maksimal **2 MB**, dan mengembalikan `{ "url": "<origin>/<key>" }`.
+4. Isi `URL_WORKER_FOTO` di `pemesanan.html`. Saat ini: `https://foto-katalog.toko-nan.workers.dev`.
+   Tautan foto lama berpola `foto-katalog.*.workers.dev` otomatis ditulis ulang ke Worker baru saat ditampilkan (data di database tidak diubah).
+
+### 3. Hosting
+Unggah `pemesanan.html` ke hosting statis (Firebase Hosting, Cloudflare Pages, GitHub Pages, dsb.). Tautan **Bagikan** hanya berguna bila aplikasi berada di URL web sungguhan (bukan `file://`).
+
+---
+
+## Struktur data Firestore
+
+Koleksi `toko`:
+
+| Dokumen | Isi |
+|---|---|
+| `pengaturan` | Pengaturan toko, logo, kategori, dll. |
+| `produk_<id>` | Satu dokumen per produk |
+| `pesanan_<id>` | Satu dokumen per pesanan |
+| `pelanggan_<id>` | Satu dokumen per pelanggan |
+| `migrasi_v2` | Penanda bahwa migrasi tata letak baru sudah dilakukan |
+
+Dokumen lama berbentuk array (`toko/produk`, `toko/pesanan`, `toko/pelanggan`) **tidak dihapus**, hanya dibaca saat migrasi.
+
+Field pesanan penting: `items` (productId, nama, warna, ukuran, kemasan, satuan, isi, qty, harga, modal, batas, catatan, siap), `total`, `status`, `pembayaran {metode, hari, jatuhTempo}`, `hutangSejak`, `stokDipotong`, `retur[]`, `alamat`, `pelangganId/Kode`, `diubahPada`.
+
+### Migrasi sekali jalan
+Jika data masih berformat lama, aplikasi berjalan **mode baca** sampai migrasi. **Login sebagai admin sekali** untuk memicu migrasi otomatis ke format per-dokumen (`migrasi_v2` dibuat setelah selesai).
+
+---
+
+## Performa (±1200 produk)
+- Render bertahap: 24 kartu per muat di katalog; daftar admin 50/30/50 per halaman.
+- Gambar *lazy-load*.
+- Cache optimis di memori, penulisan hanya untuk dokumen yang berubah (diff), batch ≤ 400, batas dokumen 900.000 karakter (`BATAS_DOKUMEN`).
+- Pengujian beban (1200 produk, 3000 pesanan): tanpa galat, DOM ±14,5 ribu elemen.
+- Biaya baca: sekitar 1200+ pembacaan dokumen per muat segar tanpa cache.
+
+---
+
+## Keterbatasan yang perlu diketahui
+- Stok dipotong sebesar jumlah pesanan penuh saat **Diproses**, termasuk item yang belum tercentang/gagal.
+- Penomoran pelanggan PLG berpotensi bentrok bila dua orang mendaftar bersamaan.
+- Lisensi/`tenantId` hanya bersifat informasi, bukan penegakan.
+- Mengedit pesanan berstatus **Selesai** akan mengubah laporan keuangan secara retroaktif.
+- Total belanja bulanan menghitung semua pesanan pada bulan itu.
+- Mode uji Firestore bisa kedaluwarsa; pantau masa berlaku rules.
+- Pesanan dan data pelanggan dapat dibaca publik dengan rules saat ini; perketat sebelum dipakai luas.
+- Kunci rahasia Worker (`FIREBASE_API_KEY`, `ADMIN_EMAILS`) disimpan di pengaturan Cloudflare, **jangan** ditulis di repo.
+
+---
+
+## Berkas
+- `pemesanan.html` – aplikasi lengkap
+- `r2-worker.js` – Cloudflare Worker untuk unggah/serve foto
+- `README.md` – dokumen ini
