@@ -245,6 +245,12 @@ button.bagikan:hover { background: #f2f4f7; }
 .s-Lengkap { background: #e3f5e9; }
 .kepala .lencana-kolom { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 #toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); background: #1f3a5f; color: #fff; padding: 10px 16px; border-radius: 999px; font-size: .9rem; z-index: 2000; max-width: calc(100% - 32px); box-shadow: 0 2px 10px rgba(0,0,0,.25); }
+.kotak-stat { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.kartu-stat { border: 1px solid var(--garis, #ddd); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 2px; }
+.kartu-stat strong { font-size: 1.5rem; }
+.tabel-stat { width: 100%; border-collapse: collapse; }
+.tabel-stat th, .tabel-stat td { padding: 6px 8px; border-bottom: 1px solid var(--garis, #ddd); text-align: left; }
+.tabel-stat .angka { text-align: right; }
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -369,6 +375,14 @@ button.bagikan:hover { background: #f2f4f7; }
     </details>
 
     <!-- LAPORAN KEUANGAN -->
+    <details class="kartu isi" id="detailStatistik">
+      <summary><strong>Statistik Pengunjung</strong> <small class="redup">(berapa kali katalog dibuka &amp; produk yang diminati)</small></summary>
+      <div style="margin-top: 16px;">
+        <div id="statistik" aria-live="polite"><p class="redup">Buka bagian ini untuk memuat data.</p></div>
+        <p class="redup"><small>Satu kunjungan = satu kali katalog dibuka dalam satu sesi browser. Pengunjung unik dihitung per hari dari ID acak di browser (bukan IP, jadi tidak ada data pribadi). Perangkat yang pernah dipakai login admin tidak dihitung.</small></p>
+      </div>
+    </details>
+
     <details class="kartu isi" id="detailKeuangan">
       <summary><strong>Laporan Keuangan</strong> <small class="redup">(omzet, modal, laba &amp; margin per pelanggan)</small></summary>
       <div style="margin-top: 16px;">
@@ -740,6 +754,39 @@ function ringkasanPelanggan(idPlg, pesanan = ambilPesanan()) {
 const simpanProduk = p => tulis(KUNCI.produk, p);
 const ambilKeranjang = () => baca(KUNCI.keranjang, []);
 const simpanKeranjang = k => tulis(KUNCI.keranjang, k);
+/* ---- Statistik pengunjung katalog (tanpa IP; pengunjung dikenali dari ID acak di browser) ---- */
+const hariIni = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+function dataPengunjung() {
+  let v = null;
+  try { v = JSON.parse(localStorage.getItem('app_pengunjung') || 'null'); } catch (e) { /* abaikan */ }
+  if (!v || !v.id) v = { id: 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), buka: 0, terakhir: '' };
+  return v;
+}
+function simpanPengunjung(v) { try { localStorage.setItem('app_pengunjung', JSON.stringify(v)); } catch (e) { /* abaikan */ } }
+function tulisStat(isi) {
+  try {
+    if (typeof dbAwan === 'undefined' || !dbAwan || localStorage.getItem('app_abaikan_stat')) return;
+    const inc = n => firebase.firestore.FieldValue.increment(n);
+    const hari = hariIni();
+    dbAwan.collection('toko').doc('statistik_' + hari).set(isi(inc, hari), { merge: true }).catch(() => {});
+  } catch (e) { /* statistik tidak boleh mengganggu aplikasi */ }
+}
+// Satu kunjungan = satu sesi browser; "unik" = satu pengunjung per hari
+function catatKunjungan() {
+  try {
+    if (location.hash === '#admin' || localStorage.getItem('app_abaikan_stat') || sessionStorage.getItem('app_stat_sesi')) return;
+    sessionStorage.setItem('app_stat_sesi', '1');
+    const v = dataPengunjung(), hari = hariIni(), baruHariIni = v.terakhir !== hari;
+    v.buka += 1; v.terakhir = hari;
+    simpanPengunjung(v);
+    tulisStat(inc => ({ tanggal: hari, kunjungan: inc(1), ...(baruHariIni ? { unik: inc(1) } : {}) }));
+    const idTautan = new URLSearchParams(location.search).get('produk');
+    if (idTautan) tulisStat(inc => ({ tautan: { [idTautan]: inc(1) } }));
+  } catch (e) { /* abaikan */ }
+}
+const catatMinat = idProduk => tulisStat(inc => ({ minat: { [idProduk]: inc(1) } }));
+const infoPengunjung = () => { const v = dataPengunjung(); return { id: v.id, kunjungan: v.buka }; };
+
 const ambilPesanan = () => baca(KUNCI.pesanan, []);
 const simpanSemuaPesanan = p => tulis(KUNCI.pesanan, p);
 // Varian = warna + ukuran. Data lama tanpa ukuran dianggap ukuran kosong.
@@ -859,6 +906,7 @@ function buatPesanan({ namaPelanggan, telepon, alamat, catatan, pilihPlg }) {
       total: hitungTotal(items),
       status: 'Baru',
       dibuat: new Date().toISOString(),
+      pengunjung: infoPengunjung(),                          // berapa kali pelanggan membuka katalog
       tenantId: idTenant(),
       externalRef: { posOrderId: null, posCustomerId: plg.externalRef?.posCustomerId ?? null, statusSync: 'belum' }
     };
@@ -1667,6 +1715,7 @@ function bukaPilihan(kartu) {
   document.getElementById('ringkasPilih').textContent = `${kartu.querySelector('.harga-klik').textContent} ${kartu.querySelector('.satuan-harga').textContent}`;
   document.getElementById('isiPilih').innerHTML = panelWarna(p);
   dialogPilih.showModal();
+  catatMinat(p.id);
   formPilih.querySelector('.qty-warna')?.focus();
 }
 elKatalog.addEventListener('submit', e => { e.preventDefault(); bukaPilihan(e.target); });
@@ -2085,7 +2134,7 @@ function kartuPesanan(p) {
   return `
     <article class="pesanan">
       <div class="kepala">
-        <div><strong>${aman(p.namaPelanggan)}</strong>${p.pelangganKode ? ` <small class="redup">${aman(p.pelangganKode)}</small>` : ''}<br><small class="redup">${p.nomor} · ${tanggal(p.dibuat)}</small></div>
+        <div><strong>${aman(p.namaPelanggan)}</strong>${p.pelangganKode ? ` <small class="redup">${aman(p.pelangganKode)}</small>` : ''}<br><small class="redup">${p.nomor} · ${tanggal(p.dibuat)}${p.pengunjung ? ` · membuka katalog ${p.pengunjung.kunjungan}×` : ''}</small></div>
         <div class="lencana-kolom"><span class="lencana s-${p.status}">${p.status}</span>${lencanaSiap}</div>
       </div>
       <div><small>Pembayaran: <strong>${aman(teksBayar(p))}</strong></small> <button type="button" class="kecil" data-bayar="${id}">${p.pembayaran ? 'Ubah' : 'Atur'} pembayaran</button></div>
@@ -3299,10 +3348,50 @@ btnLogout.addEventListener('click', async () => {
   await firebase.auth().signOut();
 });
 
+/* ---- Admin: tampilan statistik pengunjung ---- */
+async function muatStatistik() {
+  const el = document.getElementById('statistik');
+  el.innerHTML = '<p class="redup">Memuat…</p>';
+  try {
+    const FP = firebase.firestore.FieldPath.documentId();
+    const dari = new Date(); dari.setDate(dari.getDate() - 89);
+    const awal = 'statistik_' + dari.getFullYear() + '-' + String(dari.getMonth() + 1).padStart(2, '0') + '-' + String(dari.getDate()).padStart(2, '0');
+    const snap = await dbAwan.collection('toko').where(FP, '>=', awal).where(FP, '<', 'statistik`').get();
+    const hari = snap.docs.map(d => ({ ...d.data(), tgl: d.id.slice(10) })).sort((a, b) => b.tgl.localeCompare(a.tgl));
+    tampilStatistik(el, hari);
+  } catch (err) {
+    el.innerHTML = `<p class="galat">Gagal memuat statistik: ${aman(err.code || err.message || err)}</p>`;
+  }
+}
+function tampilStatistik(el, hari) {
+  const hariIniStr = hariIni();
+  const batas = n => { const d = new Date(); d.setDate(d.getDate() - (n - 1)); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const jumlah = (dari, f) => hari.filter(h => h.tgl >= dari).reduce((t, h) => t + (h[f] || 0), 0);
+  const kartu = [['Hari ini', hariIniStr], ['7 hari', batas(7)], ['30 hari', batas(30)], ['90 hari', '0000']];
+  const gabung = f => { const m = {}; hari.forEach(h => Object.entries(h[f] || {}).forEach(([id, n]) => { m[id] = (m[id] || 0) + n; })); return m; };
+  const peringkat = (f, judul, satuan) => {
+    const baris = Object.entries(gabung(f)).sort((a, b) => b[1] - a[1]).slice(0, 10);
+    return `<h3 style="margin: 16px 0 6px;">${judul}</h3>` + (baris.length ? `<table class="tabel-stat"><thead><tr><th>#</th><th>Produk</th><th class="angka">${satuan}</th></tr></thead><tbody>${baris.map(([id, n], i) => {
+      const p = cariProdukId(id);
+      return `<tr><td>${i + 1}</td><td>${p ? aman(p.nama) : '<span class="redup">(produk dihapus)</span>'}</td><td class="angka">${n}</td></tr>`;
+    }).join('')}</tbody></table>` : '<p class="redup"><small>Belum ada data.</small></p>');
+  };
+  el.innerHTML = `
+    <div class="kotak-stat">${kartu.map(([nm, dr]) => `<div class="kartu-stat"><small class="redup">${nm}</small><strong>${jumlah(dr, 'kunjungan')}</strong><small>kunjungan · ${jumlah(dr, 'unik')} unik</small></div>`).join('')}</div>
+    <div style="margin: 10px 0;"><button type="button" class="kecil" id="btnMuatStat">Muat ulang</button></div>
+    <h3 style="margin: 16px 0 6px;">Per hari (30 terakhir)</h3>
+    ${hari.length ? `<table class="tabel-stat"><thead><tr><th>Tanggal</th><th class="angka">Kunjungan</th><th class="angka">Pengunjung unik</th></tr></thead><tbody>${hari.slice(0, 30).map(h => `<tr><td>${aman(h.tgl)}</td><td class="angka">${h.kunjungan || 0}</td><td class="angka">${h.unik || 0}</td></tr>`).join('')}</tbody></table>` : '<p class="redup"><small>Belum ada kunjungan tercatat.</small></p>'}
+    ${peringkat('minat', 'Produk paling diminati (dibuka pilihannya)', 'Dibuka')}
+    ${peringkat('tautan', 'Produk dari tautan Bagikan', 'Dibuka')}`;
+}
+document.getElementById('detailStatistik').addEventListener('toggle', e => { if (e.target.open) muatStatistik(); });
+document.getElementById('statistik').addEventListener('click', e => { if (e.target.closest('#btnMuatStat')) muatStatistik(); });
+
 function pasangStatusAuth() {
   if (typeof firebase === 'undefined' || !firebase.apps.length) return;
   firebase.auth().onAuthStateChanged(user => {
     userAdmin = user;
+    if (user) { try { localStorage.setItem('app_abaikan_stat', '1'); } catch (e) { /* abaikan */ } } // perangkat admin tidak dihitung
     if (user && awan.modeBaca) awan.migrasi(); // admin login: pindahkan data format lama sekali
     perbaruiTampilanAdmin();
   });
@@ -3339,6 +3428,7 @@ async function mulaiAplikasi() {
     return;
   }
   pasangStatusAuth();
+  catatKunjungan();
   el.hidden = true;
   segarkanToko();
   tampilkanHalaman();
