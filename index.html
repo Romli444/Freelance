@@ -121,6 +121,9 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e5e8ec; verti
 .foto-klik { position: relative; display: block; width: 100%; padding: 0; border: 0; border-radius: 0; background: none; cursor: zoom-in; }
 .lencana-foto { position: absolute; right: 8px; bottom: 8px; background: rgba(0,0,0,.65); color: #fff; font-size: .8rem; padding: 2px 8px; border-radius: 999px; }
 #dialogFoto { width: min(880px, calc(100% - 16px)); }
+.foto-aksi { display: flex; gap: 6px; }
+.foto-aksi button.bagikan { font-size: .85rem; padding: 4px 9px; }
+.foto-aksi button { align-self: stretch; }
 .foto-kepala { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
 .foto-besar { display: flex; align-items: center; gap: 6px; background: #111; border-radius: 8px; padding: 4px; }
 .foto-besar img { flex: 1; min-width: 0; max-height: 65vh; object-fit: contain; }
@@ -1542,8 +1545,7 @@ const kartuProduk = p => `
         </div>
         ${p.pak || p.dus ? `<label>Satuan<select class="kemasan">${daftarKemasan(p).map(k =>
           `<option value="${k.kode}">${aman(k.satuan)}</option>`).join('')}</select></label>` : ''}
-        <div class="baris-aksi"><button class="utama lebar">+ Tambah</button>
-          <button type="button" class="bagikan" data-bagikan="${aman(p.id)}" aria-label="Bagikan ${aman(p.nama)}" title="Bagikan produk ini">⤴ Bagikan</button></div>
+        <div class="baris-aksi"><button class="utama lebar">+ Tambah</button></div>
       </form>
     </article>`;
 
@@ -1602,9 +1604,10 @@ elKatalog.addEventListener('click', async e => {
     history.replaceState(null, '', location.href.split(/[?#]/)[0] + '#katalog');
     return tampilKatalog();
   }
-  const b = e.target.closest('.bagikan');
-  if (!b) return;
-  const pr = cariProdukId(b.dataset.bagikan);
+});
+// Dipanggil dari tombol Bagikan di pop-up foto
+async function bagikanProduk(idProduk) {
+  const pr = cariProdukId(idProduk);
   if (!pr) return;
   const km = daftarKemasan(pr)[0];
   const teks = `${pr.nama}\nHarga: ${rupiah(km.harga)} / ${km.satuan}`;
@@ -1613,9 +1616,9 @@ elKatalog.addEventListener('click', async e => {
     if (navigator.share) { await navigator.share({ title: pr.nama, text: teks, url }); return; }
   } catch (err) { if (err && err.name === 'AbortError') return; }
   const lengkap = `${teks}\n${url}`;
-  try { await navigator.clipboard.writeText(lengkap); toast('Tautan produk disalin. Tinggal tempel di chat.'); }
+  try { await navigator.clipboard.writeText(lengkap); return 'disalin'; }
   catch { prompt('Salin tautan produk ini:', lengkap); }
-});
+}
 
 // Pencarian & tab kategori
 let waktuCari;
@@ -1818,7 +1821,7 @@ tampilKeranjang();
 const dialogFoto = document.createElement('dialog');
 dialogFoto.id = 'dialogFoto';
 dialogFoto.innerHTML = `
-  <div class="foto-kepala"><strong id="fotoJudul"></strong><button type="button" id="fotoTutup" class="kecil">Tutup ✕</button></div>
+  <div class="foto-kepala"><strong id="fotoJudul"></strong><span class="foto-aksi"><button type="button" id="fotoBagikan" class="kecil bagikan" title="Bagikan produk ini ke pelanggan">⤴ Bagikan</button> <button type="button" id="fotoTutup" class="kecil">Tutup ✕</button></span></div>
   <div class="foto-besar">
     <button type="button" id="fotoSebelum" aria-label="Foto sebelumnya">‹</button>
     <img id="fotoUtama" alt="">
@@ -1828,6 +1831,7 @@ dialogFoto.innerHTML = `
   <div class="foto-thumb" id="fotoThumb"></div>`;
 document.body.appendChild(dialogFoto);
 let fotoDaftar = [];
+let fotoIdProduk = '';
 let fotoNo = 0;
 
 function tampilFoto(n) {
@@ -1840,6 +1844,7 @@ function tampilFoto(n) {
 function bukaFoto(idProduk) {
   const p = cariProdukId(idProduk);
   if (!p) return;
+  fotoIdProduk = p.id;
   fotoDaftar = [p.gambar, ...(p.galeri || [])];
   const banyak = fotoDaftar.length > 1;
   document.getElementById('fotoJudul').textContent = p.nama;
@@ -1856,6 +1861,14 @@ elKatalog.addEventListener('click', e => {
   if (tombol) bukaFoto(tombol.dataset.foto);
 });
 document.getElementById('fotoTutup').addEventListener('click', () => dialogFoto.close());
+document.getElementById('fotoBagikan').addEventListener('click', async e => {
+  const tombol = e.currentTarget;
+  if (await bagikanProduk(fotoIdProduk) === 'disalin') {
+    // toast tertutup pop-up, jadi kabarnya ditaruh di tombol sendiri
+    tombol.textContent = '✓ Tautan disalin';
+    setTimeout(() => { tombol.textContent = '⤴ Bagikan'; }, 2000);
+  }
+});
 document.getElementById('fotoSebelum').addEventListener('click', () => tampilFoto(fotoNo - 1));
 document.getElementById('fotoBerikut').addEventListener('click', () => tampilFoto(fotoNo + 1));
 document.getElementById('fotoThumb').addEventListener('click', e => {
