@@ -15,6 +15,7 @@ nav a { color: #fff; text-decoration: none; margin-left: 8px; padding: 6px 12px;
 nav a.aktif { background: rgba(255,255,255,.2); }
 main { max-width: 1150px; margin: 0 auto; padding: 16px; }
 h2 { font-size: 1.1rem; margin-top: 0; }
+/* Katalog full width di HP karena keranjang dipindah ke float */
 .grid { align-items: start; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; margin-bottom: 0; }
 #katalog { margin-bottom: 80px; }
 .kategori-lipat { margin-bottom: 12px; }
@@ -92,7 +93,7 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e5e8ec; verti
 .s-Selesai { background: #e3f5e9; }
 .pesanan { border: 1px solid #e5e8ec; border-radius: 8px; padding: 12px; margin-top: 12px; }
 .kepala { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-.lencana { padding: 4px 10px; border-radius: 999px; font-size: .85rem; font-weight: 600; display: inline-block; }
+.lencana { padding: 4px 10px; border-radius: 999px; font-size: .85rem; font-weight: 600; }
 .filter-rekap { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
 .filter-rekap label { margin: 0; flex: 1 1 160px; max-width: 220px; }
 .tabel-rekap { min-width: 640px; }
@@ -103,7 +104,7 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e5e8ec; verti
 .tabel-rekap tbody tr:nth-child(even) { background: #f9fafb; }
 .tabel-rekap tfoot th { border-top: 2px solid #1f3a5f; }
 .angka { text-align: right; white-space: nowrap; }
-.judul-rincian { font-size: .95rem; margin: 12px 0 6px; }
+.judul-rincian { font-size: .95rem; margin: 8px 0 4px; }
 .tabel-stok { background: #f9fafb; }
 .cukup { color: #1f6f43; }
 .matriks { width: auto; }
@@ -116,14 +117,13 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e5e8ec; verti
 .harga small { font-weight: 400; color: #697586; }
 .harga-baris { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .harga-klik { padding: 2px 0; border: 0; border-radius: 6px; color: #1f6f43; font-weight: 700; font-size: 1.05rem; background: transparent; cursor: text; }
-.harga-klik.diubah { background: #fff4d6; padding: 2px 8px; }
-.harga-klik.rendah { color: #b42318; background: #fdecea; padding: 2px 8px; }
-.harga-input { width: 130px; margin: 0; }
 .satuan-harga { color: #697586; }
-.peringatan-harga { color: #b42318; font-size: .85rem; margin: 4px 0; }
 .foto-klik { position: relative; display: block; width: 100%; padding: 0; border: 0; border-radius: 0; background: none; cursor: zoom-in; }
 .lencana-foto { position: absolute; right: 8px; bottom: 8px; background: rgba(0,0,0,.65); color: #fff; font-size: .8rem; padding: 2px 8px; border-radius: 999px; }
 #dialogFoto { width: min(880px, calc(100% - 16px)); }
+.foto-aksi { display: flex; gap: 6px; }
+.foto-aksi button.bagikan { font-size: .85rem; padding: 4px 9px; }
+.foto-aksi button { align-self: stretch; }
 .foto-kepala { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
 .foto-besar { display: flex; align-items: center; gap: 6px; background: #111; border-radius: 8px; padding: 4px; }
 .foto-besar img { flex: 1; min-width: 0; max-height: 65vh; object-fit: contain; }
@@ -183,6 +183,7 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
   th, td { padding: 4px; }
 }
 
+/* --- CSS TAMBAHAN UNTUK FLOATING CART --- */
 #tombolKeranjangFloat {
   position: fixed;
   bottom: 24px;
@@ -220,15 +221,49 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
 .siap-sel { display: flex; align-items: center; gap: 6px; margin: 0 0 4px; white-space: nowrap; }
 .siap-sel input { width: auto; margin: 0; }
 input.siap-jml { display: inline-block; width: 64px; margin: 0 4px 0 0; padding: 4px 6px; text-align: right; }
+.tabel-stok-sheet { border-collapse: collapse; width: 100%; }
+.tabel-stok-sheet th, .tabel-stok-sheet td { border: 1px solid #c9ced6; padding: 5px 10px; vertical-align: middle; }
+.tabel-stok-sheet thead th { text-align: center; background: #f2f4f7; }
+.tabel-stok-sheet td.tengah { text-align: center; }
+.tabel-stok-rapi td { vertical-align: middle; padding: 6px 8px; }
+.tabel-stok-rapi td:first-child { max-width: 180px; }
+.chips-stok { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip-stok { background: #f2f4f7; border-radius: 999px; padding: 2px 10px; font-size: .82rem; white-space: nowrap; }
+.chip-stok.habis-stok { background: #fdecea; color: #912018; }
+.rincian-kecil summary { cursor: pointer; font-size: .85rem; color: #1f3a5f; }
+.rincian-kecil .matriks { margin-top: 6px; }
+.baris-edit > td { background: #f9fafb; padding: 8px; }
+.baris-edit form { max-width: none; margin-top: 0 !important; }
+.item-plg-keu { padding: 6px 0; border-bottom: 1px dashed #e5e8ec; }
+.item-plg-keu:last-child { border-bottom: 0; padding-bottom: 0; }
+.baris-aksi { display: flex; gap: 8px; align-items: stretch; }
+.baris-aksi .utama { flex: 1; }
+button.bagikan { width: auto; padding: 0 12px; margin: 0; white-space: nowrap; background: #fff; border: 1px solid #cdd3dc; border-radius: 8px; cursor: pointer; font: inherit; }
+button.bagikan:hover { background: #f2f4f7; }
+.kotak-bagikan { border: 2px solid #1f3a5f; border-radius: 12px; padding: 10px 12px 12px; margin-bottom: 16px; background: #f5f8fc; }
+.kepala-bagikan { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
 .kotak-persiapan { border: 1px dashed #e0b44c; background: #fff8e1; border-radius: 8px; padding: 8px 10px; margin: 8px 0; }
-.kotak-hutang { border: 1px solid #f0b4ae; background: #fff8f7; border-radius: 8px; padding: 10px 12px; margin: 10px 0; }
-.daftar-plg-keu { margin: 4px 0 0; padding-left: 16px; }
-.daftar-plg-keu li { margin: 2px 0; }
 .s-Hutang { background: #fff4d6; }
 .s-Gagal { background: #fdecea; color: #912018; }
 .s-Lengkap { background: #e3f5e9; }
 .kepala .lencana-kolom { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 #toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); background: #1f3a5f; color: #fff; padding: 10px 16px; border-radius: 999px; font-size: .9rem; z-index: 2000; max-width: calc(100% - 32px); box-shadow: 0 2px 10px rgba(0,0,0,.25); }
+.kotak-stat { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.kartu-stat { border: 1px solid var(--garis, #ddd); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 2px; }
+.kartu-stat strong { font-size: 1.5rem; }
+.tabel-stat { width: 100%; border-collapse: collapse; }
+.tabel-stat th, .tabel-stat td { padding: 6px 8px; border-bottom: 1px solid var(--garis, #ddd); text-align: left; }
+.tabel-stat .angka { text-align: right; }
+.saran-plg { border: 1px solid #cdd3dc; border-radius: 8px; background: #fff; margin: -4px 0 8px; padding: 6px; display: flex; flex-direction: column; gap: 4px; }
+.saran-plg > small { padding: 0 4px; }
+.saran-plg button { width: 100%; text-align: left; margin: 0; background: #f5f8fc; border: 1px solid #dbe3ee; border-radius: 6px; padding: 8px 10px; cursor: pointer; font: inherit; color: inherit; }
+.saran-plg button:hover { background: #e8eff8; }
+.cetak-rekap h2 { margin: 0 0 4px; }
+.cetak-rekap p { margin: 2px 0; font-size: 10pt; }
+.cetak-rekap table { width: 100%; border-collapse: collapse; font-size: 9pt; margin-top: 8px; font-family: Arial, sans-serif; }
+.cetak-rekap th, .cetak-rekap td { border: 1px solid #888; padding: 3px 6px; text-align: left; }
+.cetak-rekap .angka { text-align: right; }
+.cetak-rekap th { background: #eee; }
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -242,6 +277,7 @@ input.siap-jml { display: inline-block; width: 64px; margin: 0 4px 0 0; padding:
   <nav><a id="navKatalog" href="#katalog">Katalog</a><a id="navAdmin" href="#admin">Admin</a></nav>
 </header>
 
+<!-- TAMPILAN KATALOG (Full Width) -->
 <main id="viewKatalog">
     <div class="bar-cari">
       <input type="search" id="cariKatalog" placeholder="Cari produk, warna, atau kategori…" aria-label="Cari produk" autocomplete="off">
@@ -252,8 +288,10 @@ input.siap-jml { display: inline-block; width: 64px; margin: 0 4px 0 0; padding:
     <div id="katalog"></div>
 </main>
 
+<!-- TOMBOL KERANJANG MELAYANG -->
 <button id="tombolKeranjangFloat" hidden>🛒 Keranjang (<span id="angkaKeranjang">0</span>)</button>
 
+<!-- DIALOG KERANJANG (POP-UP) -->
 <dialog id="dialogKeranjang">
   <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
     <h2 style="margin: 0;">Keranjang Pesanan</h2>
@@ -262,14 +300,17 @@ input.siap-jml { display: inline-block; width: 64px; margin: 0 4px 0 0; padding:
   <div id="keranjang" style="margin-bottom: 16px;"></div>
   <form id="formPesanan" novalidate>
     <label>Nama pelanggan *<input name="namaPelanggan" required autocomplete="off"></label>
+    <div id="saranPelanggan" class="saran-plg" hidden></div>
     <div id="pilihPelanggan" class="pilih-plg-wadah" hidden></div>
     <label>Nomor telepon (opsional)<input name="telepon" type="tel"></label>
+    <label>Alamat (opsional)<textarea name="alamat" rows="2" maxlength="200"></textarea></label>
     <label>Catatan (opsional)<textarea name="catatan" rows="2"></textarea></label>
     <button class="utama lebar" style="margin-top: 12px;">Simpan Pesanan</button>
   </form>
   <div id="pesan" role="status"></div>
 </dialog>
 
+<!-- DIALOG PILIH WARNA / JUMLAH -->
 <dialog id="dialogPilih">
   <form id="formPilih" novalidate>
     <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
@@ -284,6 +325,7 @@ input.siap-jml { display: inline-block; width: 64px; margin: 0 4px 0 0; padding:
 <div id="toast" role="status" hidden></div>
 
 <main id="viewAdmin" hidden>
+    <!-- PANEL LOGIN ADMIN -->
     <div id="panelLoginAdmin" class="kartu isi" style="max-width: 400px; margin: 24px auto;">
       <h2>Login Admin</h2>
       <p class="redup">Masuk untuk mengelola toko, stok, produk, dan pesanan.</p>
@@ -295,12 +337,13 @@ input.siap-jml { display: inline-block; width: 64px; margin: 0 4px 0 0; padding:
       <div id="pesanLoginAdmin" class="pesan gagal" hidden></div>
     </div>
 
+    <!-- KONTEN ADMIN (TERBUKA SETELAH LOGIN) -->
     <div id="kontenAdminTerbuka" hidden>
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; flex-wrap: wrap;">
         <small class="redup" id="infoEmailAdmin"></small>
         <button type="button" id="btnLogoutAdmin" class="kecil bahaya">Keluar (Logout)</button>
       </div>
-
+    <!-- PENGATURAN TOKO -->
     <details class="kartu isi" id="detailToko">
       <summary><strong>Pengaturan Toko</strong> <small class="redup">(nama, alamat, telepon, teks nota)</small></summary>
       <p id="infoLisensi" class="redup" style="margin: 12px 0 0;"></p>
@@ -332,13 +375,18 @@ input.siap-jml { display: inline-block; width: 64px; margin: 0 4px 0 0; padding:
       </form>
     </details>
 
-    <!-- REKAP PESANAN & HUTANG ORDERAN -->
+    <!-- REKAP PESANAN -->
     <details class="kartu isi" id="detailRekap">
-      <summary><strong>Rekap Pesanan & Hutang Orderan</strong> <small class="redup">(hutang barang ke siapa saja & rekap produksi)</small></summary>
+      <summary><strong>Rekap Pesanan (Laporan Produksi)</strong></summary>
       <div style="margin-top: 16px;">
         <form id="formRekap" class="filter-rekap" novalidate>
           <label>Tanggal Mulai<input type="date" name="mulai" required></label>
           <label>Tanggal Selesai<input type="date" name="selesai" required></label>
+          <label>Status pesanan<select name="status"><option value="">Semua status</option><option value="Baru">Baru</option><option value="Diproses">Diproses</option><option value="Selesai">Selesai</option><option value="hutang">Ada hutang barang</option></select></label>
+          <label>Pelanggan<input name="pelanggan" list="daftarPlgRekap" autocomplete="off" placeholder="Semua pelanggan"><datalist id="daftarPlgRekap"></datalist></label>
+          <label>Kategori<select name="kategori"><option value="">Semua kategori</option></select></label>
+          <label>Cari produk / warna<input name="cariProduk" autocomplete="off" placeholder="Semua produk"></label>
+          <label>Tampilkan<select name="tampil"><option value="">Semua barang</option><option value="kurang">Hanya yang kurang stok</option><option value="hutang">Hanya hutang barang</option></select></label>
           <button class="utama">Tampilkan Rekap</button>
         </form>
         <div id="rekap" class="gulir" aria-live="polite" style="margin-top: 16px;"></div>
@@ -346,8 +394,16 @@ input.siap-jml { display: inline-block; width: 64px; margin: 0 4px 0 0; padding:
     </details>
 
     <!-- LAPORAN KEUANGAN -->
+    <details class="kartu isi" id="detailStatistik">
+      <summary><strong>Statistik Pengunjung</strong> <small class="redup">(berapa kali katalog dibuka &amp; produk yang diminati)</small></summary>
+      <div style="margin-top: 16px;">
+        <div id="statistik" aria-live="polite"><p class="redup">Buka bagian ini untuk memuat data.</p></div>
+        <p class="redup"><small>Satu kunjungan = satu kali katalog dibuka dalam satu sesi browser. Pengunjung unik dihitung per hari dari ID acak di browser (bukan IP, jadi tidak ada data pribadi). Perangkat yang pernah dipakai login admin tidak dihitung.</small></p>
+      </div>
+    </details>
+
     <details class="kartu isi" id="detailKeuangan">
-      <summary><strong>Laporan Keuangan</strong> <small class="redup">(harian, mingguan, bulanan, tahunan & daftar pelanggan selesai)</small></summary>
+      <summary><strong>Laporan Keuangan</strong> <small class="redup">(omzet, modal, laba &amp; margin per pelanggan)</small></summary>
       <div style="margin-top: 16px;">
         <div class="tab-periode" id="tabPeriode">
           <button type="button" data-periode="harian" class="aktif">Harian</button>
@@ -359,6 +415,7 @@ input.siap-jml { display: inline-block; width: 64px; margin: 0 4px 0 0; padding:
       </div>
     </details>
 
+    <!-- DAFTAR PESANAN -->
     <details class="kartu isi" id="detailPesanan">
       <summary><strong>Daftar Pesanan</strong></summary>
       <div style="margin-top: 16px;">
@@ -371,6 +428,7 @@ input.siap-jml { display: inline-block; width: 64px; margin: 0 4px 0 0; padding:
       </div>
     </details>
 
+    <!-- KATEGORI PRODUK -->
     <details class="kartu isi" id="detailKategori">
       <summary><strong>Kategori Produk</strong> <small class="redup">(pengelompokan di katalog)</small></summary>
       <div style="margin-top: 16px;">
@@ -382,22 +440,25 @@ input.siap-jml { display: inline-block; width: 64px; margin: 0 4px 0 0; padding:
       </div>
     </details>
 
+    <!-- PELANGGAN -->
     <details class="kartu isi" id="detailPelanggan">
       <summary><strong>Pelanggan</strong> <small class="redup">(nomor urut PLG, riwayat order)</small></summary>
       <div style="margin-top: 16px;">
         <form id="formPelanggan" class="filter-rekap" novalidate>
           <label>Nama pelanggan *<input name="nama" maxlength="80" autocomplete="off"></label>
           <label>No. WA / telepon (opsional)<input name="telepon" maxlength="40" inputmode="tel"></label>
+          <label>Alamat (opsional)<input name="alamat" maxlength="200"></label>
           <label>Catatan (opsional)<input name="catatan" maxlength="200"></label>
           <button class="utama" id="btnSimpanPlg">Daftarkan</button>
           <button type="button" id="btnBatalPlg" hidden>Batal edit</button>
         </form>
         <div id="kembarPelanggan" class="kembar-plg" hidden></div>
-        <div class="bar-cari" style="margin-top: 12px;"><input type="search" id="cariPelanggan" placeholder="Cari pelanggan: kode, nama, telepon, catatan…" aria-label="Cari pelanggan" autocomplete="off"><button type="button" class="utama" id="btnCariPelanggan">Cari</button></div>
+        <div class="bar-cari" style="margin-top: 12px;"><input type="search" id="cariPelanggan" placeholder="Cari pelanggan: kode, nama, telepon, alamat…" aria-label="Cari pelanggan" autocomplete="off"><button type="button" class="utama" id="btnCariPelanggan">Cari</button></div>
         <div class="gulir" id="daftarPelanggan"></div>
       </div>
     </details>
 
+    <!-- PRODUK & STOK -->
     <details class="kartu isi" id="detailProduk">
       <summary><strong>Produk</strong> <small class="redup">(deskripsi, harga, warna/ukuran, foto)</small></summary>
       <div style="margin-top: 16px;">
@@ -416,6 +477,7 @@ input.siap-jml { display: inline-block; width: 64px; margin: 0 4px 0 0; padding:
       </div>
     </details>
 
+    <!-- STOK PRODUK -->
     <details class="kartu isi" id="detailStok">
       <summary><strong>Stok Produk</strong> <small class="redup">(atur jumlah stok per warna/ukuran)</small></summary>
       <div style="margin-top: 16px;">
@@ -435,6 +497,7 @@ input.siap-jml { display: inline-block; width: 64px; margin: 0 4px 0 0; padding:
       </div>
     </details>
 
+    <!-- TAMBAH / EDIT PRODUK -->
     <details class="kartu isi" id="detailFormProduk">
       <summary><strong id="judulForm">Tambah Produk Baru</strong></summary>
       <form id="formProduk" style="margin-top: 16px;">
@@ -460,15 +523,13 @@ input.siap-jml { display: inline-block; width: 64px; margin: 0 4px 0 0; padding:
         <label>Ukuran (opsional, pisahkan dengan koma)
           <input name="ukuran" placeholder="S, M, L"></label>
         <label>Warna (satu per baris, atau pisahkan dengan koma; kosongkan jika produk tidak punya warna)
-          <textarea name="warna" rows="5" placeholder="Hitam
-Putih
-Navy"></textarea></label>
+          <textarea name="warna" rows="5" placeholder="Hitam&#10;Putih&#10;Navy"></textarea></label>
         <p class="redup"><small>Jumlah stok tidak diisi di sini. Setelah produk disimpan, isi stoknya di bagian <b>Stok Produk</b>.</small></p>
         <label>Gambar utama (tampil di kartu; kosongkan jika tidak diganti)<input name="gambar" type="file" accept="image/*"></label>
         <label>Foto tambahan untuk galeri: detail, warna, dll. (boleh pilih banyak, maks. 8)<input name="galeri" type="file" accept="image/*" multiple></label>
         <div id="pratinjauGaleri" class="pratinjau-galeri"></div>
         <button class="utama">Simpan Produk</button>
-        <button type="button" id="btnBatal">Kosongkan form</button>
+        <button type="button" id="btnBatal">Batal / kosongkan</button>
       </form>
     </details>
     </div>
@@ -482,6 +543,47 @@ Navy"></textarea></label>
       <div class="aksi">
         <button type="submit" class="utama" id="btnSimpanStok">Simpan Stok</button>
         <button type="button" id="btnBatalStok">Batal</button>
+      </div>
+    </form>
+  </dialog>
+
+<dialog id="dialogEditPesanan">
+    <form id="formEditPesanan" novalidate>
+      <h3 style="margin-top:0">Edit pesanan <span id="nomorEdit"></span></h3>
+      <p id="infoEdit" class="redup"></p>
+      <label>Nama pelanggan *<input name="namaPelanggan" required></label>
+      <label>Telepon<input name="telepon" type="tel"></label>
+      <label>Alamat<textarea name="alamat" rows="2" maxlength="200"></textarea></label>
+      <label>Catatan pesanan<textarea name="catatan" rows="2"></textarea></label>
+      <div class="gulir" id="isiEdit"></div>
+      <fieldset class="bayar-kotak"><legend>Tambah barang</legend>
+        <label>Produk<input id="tambahProduk" list="daftarProdukEdit" placeholder="Ketik nama produk" autocomplete="off"></label>
+        <datalist id="daftarProdukEdit"></datalist>
+        <div id="opsiTambah" hidden>
+          <label>Warna / ukuran<select id="tambahVarian"></select></label>
+          <label>Satuan<select id="tambahKemasan"></select></label>
+          <label>Jumlah<input id="tambahQty" type="number" min="1" step="1" value="1"></label>
+          <button type="button" class="kecil" id="btnTambahBaris">+ Tambah ke pesanan</button>
+        </div>
+      </fieldset>
+      <p class="total" id="totalEdit"></p>
+      <div class="aksi" style="margin-top:12px">
+        <button type="submit" class="utama">Simpan Perubahan</button>
+        <button type="button" id="btnBatalEdit">Batal</button>
+      </div>
+    </form>
+  </dialog>
+
+<dialog id="dialogRetur">
+    <form id="formRetur" method="dialog">
+      <h3 style="margin-top:0">Retur barang</h3>
+      <p id="infoRetur" class="redup"></p>
+      <div id="isiRetur" class="gulir"></div>
+      <label>Alasan retur (opsional)<input name="alasan" maxlength="200" placeholder="mis. rusak, salah warna"></label>
+      <label class="pilih-plg"><input type="checkbox" name="kembaliStok" checked> Barang kembali ke stok</label>
+      <div class="aksi" style="margin-top:12px">
+        <button type="submit" class="utama">Simpan Retur</button>
+        <button type="button" id="btnBatalRetur">Batal</button>
       </div>
     </form>
   </dialog>
@@ -509,11 +611,13 @@ Navy"></textarea></label>
   </dialog>
   <div id="areaCetak" class="nota"></div>
 
+  
 <script>
 /* storage.js — data & logika bisnis, dipakai oleh semua halaman */
 const KUNCI = { produk: 'app_produk', keranjang: 'app_keranjang', pesanan: 'app_pesanan', toko: 'app_toko', pelanggan: 'app_pelanggan' };
 const STATUS = ['Baru', 'Diproses', 'Selesai'];
 
+// Gambar contoh (SVG) supaya aplikasi langsung jalan tanpa file gambar
 function gambarContoh(teks, warna) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300">
     <rect width="400" height="300" fill="${warna}"/>
@@ -531,8 +635,10 @@ const PRODUK_AWAL = [
     warna: [{ nama: 'Putih', stok: 25 }, { nama: 'Merah', stok: 5 }] }
 ];
 
+/* Jika awan.js dimuat, produk/pesanan/pengaturan toko disimpan online; keranjang tetap di browser */
 let awan = null;
 const KUNCI_AWAN = new Set([KUNCI.produk, KUNCI.pesanan, KUNCI.toko, KUNCI.pelanggan]);
+// Beberapa penyimpanan sekaligus (berhasil semua atau gagal semua). Aman dipanggil bersarang.
 const atomik = fn => (awan ? awan.atomik(fn) : fn());
 
 function baca(kunci, bawaan) {
@@ -557,11 +663,24 @@ function tulis(kunci, nilai) {
 }
 
 const KATEGORI_BAWAAN = 'Umum';
+// Tampilan baca-saja yang di-cache (tanpa salinan) agar render ratusan/ribuan produk tetap cepat.
+// JANGAN diubah isinya; untuk mengubah data pakai ambilProduk() lalu simpanProduk().
 const cacheProduk = { versi: -1, data: [], peta: new Map() };
+/* Foto produk di Cloudflare R2 (hemat ruang database). Isi dengan alamat Worker Anda, mis.
+   'https://foto-toko.namaanda.workers.dev'. Kosong = foto tetap disimpan di database seperti biasa. */
+const URL_WORKER_FOTO = 'https://foto-katalog.toko-nan.workers.dev';
+// Foto yang dulu tersimpan dengan alamat Worker lama otomatis diarahkan ke alamat Worker sekarang (data tidak perlu diubah)
+const polaWorkerLama = /^https:\/\/foto-katalog\.[^/]+\.workers\.dev\//;
+const urlFotoBaru = u => (typeof u === 'string' && URL_WORKER_FOTO && polaWorkerLama.test(u) ? URL_WORKER_FOTO + '/' + u.replace(polaWorkerLama, '') : u);
+const perbaikiFoto = p => {
+  const g = urlFotoBaru(p.gambar), gal = (p.galeri || []).map(urlFotoBaru);
+  const sama = g === p.gambar && gal.every((x, n) => x === p.galeri[n]);
+  return { ...p, kategori: p.kategori || KATEGORI_BAWAAN, ...(sama ? {} : { gambar: g, galeri: gal }) };
+};
 function lihatProduk() {
   if (!awan) return ambilProduk();
   if (cacheProduk.versi !== versiData) {
-    cacheProduk.data = awan.lihat('produk').map(p => (p.kategori ? p : { ...p, kategori: KATEGORI_BAWAAN }));
+    cacheProduk.data = awan.lihat('produk').map(perbaikiFoto);
     cacheProduk.peta = new Map(cacheProduk.data.map(p => [p.id, p]));
     cacheProduk.versi = versiData;
   }
@@ -571,14 +690,17 @@ const cariProdukId = id => { const d = lihatProduk(); return awan ? cacheProduk.
 function ambilProduk() {
   let produk = baca(KUNCI.produk, null);
   if (!produk) { produk = JSON.parse(JSON.stringify(PRODUK_AWAL)); tulis(KUNCI.produk, produk); }
-  return produk.map(p => (p.kategori ? p : { ...p, kategori: KATEGORI_BAWAAN }));
+  return produk.map(perbaikiFoto); // kategori kosong = 'Umum'; alamat foto lama diperbarui
 }
-
+/* Pengaturan toko (tampil di header dan nota) */
 const TOKO_AWAL = { nama: 'Toko Saya', alamat: '', telepon: '', catatanNota: 'Terima kasih atas pesanan Anda.', ukuranNota: '58', logo: '', logoBW: '', kategori: [],
-  jenisBatasDefault: 'persen', nilaiBatasDefault: 2,
+  jenisBatasDefault: 'persen', nilaiBatasDefault: 2, // 'persen' (%) atau 'rupiah' (Rp) tambahan di atas modal sebagai bawaan jika produk tidak punya batas khusus
+  // Kesiapan multi-tenant & lisensi. Nilai ini harus ditetapkan/divalidasi di server (lihat aturan Firestore), bukan di browser.
   tenantId: 'toko-utama',
-  lisensi: { statusLisensi: 'trial', trialEndsAt: null } };
+  lisensi: { statusLisensi: 'trial', trialEndsAt: null } }; // statusLisensi: trial | aktif | kedaluwarsa | ditangguhkan
 const ambilToko = () => ({ ...TOKO_AWAL, ...baca(KUNCI.toko, {}) });
+// Daftar kategori: urutan dari pengaturan, lalu kategori yang hanya dipakai produk (mis. dari import CSV)
+// Pencocokan disamakan tanpa membedakan huruf besar/kecil (case-insensitive) & rapikan spasi ganda
 const normKat = k => String(k || '').trim().replace(/\s+/g, ' ');
 const kunciKat = k => normKat(k).toLowerCase();
 
@@ -600,6 +722,7 @@ function daftarKategori() {
 }
 const simpanToko = t => tulis(KUNCI.toko, t);
 const idTenant = () => ambilToko().tenantId || 'toko-utama';
+// Status lisensi untuk tampilan saja. Penegakan sebenarnya harus di sisi server/database.
 function infoLisensi() {
   const l = ambilToko().lisensi || {};
   const status = l.statusLisensi || 'trial';
@@ -608,23 +731,31 @@ function infoLisensi() {
   return { status, trialEndsAt: l.trialEndsAt || null, sisaHari, aktif };
 }
 
+/* ---- Pelanggan: nomor urut otomatis PLG-0001, PLG-0002, ... (maxNomor + 1) ----
+   Nama kembar TIDAK digabung otomatis; pengguna memilih pelanggan lama atau membuat nomor baru. */
 const ambilPelanggan = () => baca(KUNCI.pelanggan, []);
 const simpanPelanggan = d => tulis(KUNCI.pelanggan, d);
 const kodePelanggan = n => 'PLG-' + String(n).padStart(4, '0');
 const normNama = x => String(x || '').trim().replace(/\s+/g, ' ').toLowerCase();
-const nomorPelangganBerikut = (daftar = ambilPelanggan()) =>
-  daftar.reduce((m, c) => Math.max(m, Number(c.nomor) || Number(String(c.kode || '').replace(/\D/g, '')) || 0), 0) + 1;
+const angkaKode = k => Number(String(k || '').replace(/\D/g, '')) || 0;
+// Nomor juga mempertimbangkan kode yang tercatat di pesanan, supaya nomor pelanggan yang dihapus tidak dipakai ulang
+const nomorPelangganBerikut = (daftar = ambilPelanggan()) => {
+  const dariPlg = daftar.reduce((m, c) => Math.max(m, Number(c.nomor) || angkaKode(c.kode)), 0);
+  const dariPesanan = (awan ? awan.lihat('pesanan') : ambilPesanan()).reduce((m, p) => Math.max(m, angkaKode(p.pelangganKode)), 0);
+  return Math.max(dariPlg, dariPesanan) + 1;
+};
 const cariPelangganSama = (nama, kecuali) => ambilPelanggan().filter(c => c.id !== kecuali && normNama(c.nama) === normNama(nama));
-function pelangganBaru({ nama, telepon, catatan }, daftar = ambilPelanggan()) {
+function pelangganBaru({ nama, telepon, alamat, catatan }, daftar = ambilPelanggan()) {
   const nomor = nomorPelangganBerikut(daftar);
   return {
     id: 'c' + Date.now() + '-' + nomor, nomor, kode: kodePelanggan(nomor),
-    nama: String(nama).trim(), telepon: (telepon || '').trim(), catatan: (catatan || '').trim(),
+    nama: String(nama).trim(), telepon: (telepon || '').trim(), alamat: (alamat || '').trim(), catatan: (catatan || '').trim(),   // telepon/WA & alamat opsional
     tenantId: idTenant(), dibuat: new Date().toISOString(),
     ringkasan: { totalOrder: 0, totalBelanja: 0, terakhirOrder: null, produkFavorit: null },
-    externalRef: { posCustomerId: null, statusSync: 'belum' }
+    externalRef: { posCustomerId: null, statusSync: 'belum' } // belum | menunggu | tersinkron | gagal (untuk sinkron POS cloud)
   };
 }
+// Ringkasan riwayat: dihitung ulang dari pesanan milik pelanggan (semua status)
 function ringkasanPelanggan(idPlg, pesanan = ambilPesanan()) {
   const mine = pesanan.filter(p => p.pelangganId === idPlg);
   const hitung = new Map();
@@ -642,10 +773,45 @@ function ringkasanPelanggan(idPlg, pesanan = ambilPesanan()) {
 const simpanProduk = p => tulis(KUNCI.produk, p);
 const ambilKeranjang = () => baca(KUNCI.keranjang, []);
 const simpanKeranjang = k => tulis(KUNCI.keranjang, k);
+/* ---- Statistik pengunjung katalog (tanpa IP; pengunjung dikenali dari ID acak di browser) ---- */
+const hariIni = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+function dataPengunjung() {
+  let v = null;
+  try { v = JSON.parse(localStorage.getItem('app_pengunjung') || 'null'); } catch (e) { /* abaikan */ }
+  if (!v || !v.id) v = { id: 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), buka: 0, terakhir: '' };
+  return v;
+}
+function simpanPengunjung(v) { try { localStorage.setItem('app_pengunjung', JSON.stringify(v)); } catch (e) { /* abaikan */ } }
+function tulisStat(isi) {
+  try {
+    if (typeof dbAwan === 'undefined' || !dbAwan || localStorage.getItem('app_abaikan_stat')) return;
+    const inc = n => firebase.firestore.FieldValue.increment(n);
+    const hari = hariIni();
+    dbAwan.collection('toko').doc('statistik_' + hari).set(isi(inc, hari), { merge: true }).catch(() => {});
+  } catch (e) { /* statistik tidak boleh mengganggu aplikasi */ }
+}
+// Satu kunjungan = satu sesi browser; "unik" = satu pengunjung per hari
+function catatKunjungan() {
+  try {
+    if (location.hash === '#admin' || localStorage.getItem('app_abaikan_stat') || sessionStorage.getItem('app_stat_sesi')) return;
+    sessionStorage.setItem('app_stat_sesi', '1');
+    const v = dataPengunjung(), hari = hariIni(), baruHariIni = v.terakhir !== hari;
+    v.buka += 1; v.terakhir = hari;
+    simpanPengunjung(v);
+    tulisStat(inc => ({ tanggal: hari, kunjungan: inc(1), ...(baruHariIni ? { unik: inc(1) } : {}) }));
+    const idTautan = new URLSearchParams(location.search).get('produk');
+    if (idTautan) tulisStat(inc => ({ tautan: { [idTautan]: inc(1) } }));
+  } catch (e) { /* abaikan */ }
+}
+const catatMinat = idProduk => tulisStat(inc => ({ minat: { [idProduk]: inc(1) } }));
+const infoPengunjung = () => { const v = dataPengunjung(); return { id: v.id, kunjungan: v.buka }; };
+
 const ambilPesanan = () => baca(KUNCI.pesanan, []);
 const simpanSemuaPesanan = p => tulis(KUNCI.pesanan, p);
+// Varian = warna + ukuran. Data lama tanpa ukuran dianggap ukuran kosong.
 const samaUkuran = (a, b) => (a.ukuran || '') === (b.ukuran || '');
 const labelVarian = i => i.ukuran ? (String(i.warna).toLowerCase() === 'universal' ? i.ukuran : `${i.warna}, ${i.ukuran}`) : i.warna;
+/* Satuan jual. Stok selalu dihitung dalam satuan dasar (mis. lembar). */
 const satuanDasar = x => x.satuanDasar || x.satuan || 'pcs';
 function daftarKemasan(p) {
   const dasar = p.satuan || 'pcs';
@@ -654,6 +820,9 @@ function daftarKemasan(p) {
   if (p.dus) daftar.push({ kode: 'dus', satuan: 'dus', ...p.dus });
   return daftar;
 }
+// Batas bawah harga jual:
+// - Jika produk punya batas khusus (p.batasHarga), pakai nilai itu (dikali isi kemasan).
+// - Jika tidak, hitung dari modal + tambahan bawaan toko (persen % atau rupiah Rp).
 function batasHarga(modalOrProduk, isi = 1) {
   if (modalOrProduk && typeof modalOrProduk === 'object') {
     const p = modalOrProduk;
@@ -682,9 +851,11 @@ function teksAturanBatas(p) {
 }
 const samaKemasan = (a, b) => (a.kemasan || 'satuan') === (b.kemasan || 'satuan');
 const jumlahDasar = i => i.qty * (i.isi || 1);
+// item pesanan: "2 pak" atau "5 lembar" (data lama dianggap pcs)
 const teksJumlah = i => `${i.qty} ${i.satuan || 'pcs'}`;
 const cariPesanan = id => ambilPesanan().find(p => String(p.id) === String(id));
 
+// Tambah beberapa item sekaligus. Jumlah TIDAK dibatasi stok (terima pesanan dulu).
 function tambahKeKeranjang(itemBaru) {
   const keranjang = ambilKeranjang();
   for (const item of itemBaru) {
@@ -692,7 +863,7 @@ function tambahKeKeranjang(itemBaru) {
     if (!p) throw new Error('Produk tidak ditemukan.');
     if (!Number.isSafeInteger(item.qty) || item.qty < 1) throw new Error(`Jumlah ${p.nama} harus bilangan bulat minimal 1.`);
     const catatan = (item.catatan || '').trim();
-    const hargaJual = item.hargaJual ?? undefined;
+    const hargaJual = item.hargaJual ?? undefined; // harga yang diubah manual untuk baris ini
     if (hargaJual !== undefined && (!Number.isSafeInteger(hargaJual) || hargaJual < 0)) throw new Error('Harga jual harus bilangan bulat minimal 0.');
     const ada = keranjang.find(k => k.productId === item.productId && k.warna === item.warna && samaUkuran(k, item) && samaKemasan(k, item) && (k.catatan || '') === catatan && (k.hargaJual ?? null) === (hargaJual ?? null));
     if (!daftarKemasan(p).some(x => x.kode === (item.kemasan || 'satuan'))) throw new Error(`Satuan itu tidak tersedia untuk ${p.nama}.`);
@@ -702,22 +873,25 @@ function tambahKeKeranjang(itemBaru) {
   simpanKeranjang(keranjang);
 }
 
-function detailKeranjang() {
-  return ambilKeranjang().map(k => {
+// Keranjang digabung dengan data produk terbaru (nama & harga)
+function itemDariKeranjang(k) {
+  {
     const p = cariProdukId(k.productId);
     const km = p && daftarKemasan(p).find(x => x.kode === (k.kemasan || 'satuan'));
     return km ? { ...k, nama: p.nama, harga: k.hargaJual ?? km.harga, batas: batasHarga(p, km.isi), aturanBatas: teksAturanBatas(p), modal: p.modal ? p.modal * km.isi : 0, satuan: km.satuan, isi: km.isi, satuanDasar: p.satuan || 'pcs' } : null;
-  }).filter(Boolean);
+  }
 }
+const detailKeranjang = () => ambilKeranjang().map(itemDariKeranjang).filter(Boolean);
 
 const hitungTotal = items => items.reduce((t, i) => t + i.harga * i.qty, 0);
 
-function buatPesanan({ namaPelanggan, telepon, catatan, pilihPlg }) {
+function buatPesanan({ namaPelanggan, telepon, alamat, catatan, pilihPlg }) {
   const nama = (namaPelanggan || '').trim();
   if (!nama) throw new Error('Nama pelanggan wajib diisi.');
-  const items = detailKeranjang();
+  const items = detailKeranjang(); // nama & harga disalin, jadi nota lama tidak ikut berubah
   if (!items.length) throw new Error('Keranjang masih kosong.');
   let pesanan;
+  // Pesanan + data pelanggan disimpan bersamaan: berhasil semua atau gagal semua
   atomik(() => {
     const daftarPlg = ambilPelanggan();
     let plg;
@@ -731,24 +905,27 @@ function buatPesanan({ namaPelanggan, telepon, catatan, pilihPlg }) {
         err.kembar = sama;
         throw err;
       }
-      plg = pelangganBaru({ nama, telepon }, daftarPlg);
+      plg = pelangganBaru({ nama, telepon, alamat }, daftarPlg);
       daftarPlg.push(plg);
     }
     const tel = (telepon || '').trim() || plg.telepon || '';
-    if (!plg.telepon && tel) plg.telepon = tel;
+    if (!plg.telepon && tel) plg.telepon = tel; // hanya mengisi yang masih kosong, tidak menimpa
+    const almt = (alamat || '').trim() || plg.alamat || '';
+    if (!plg.alamat && almt) plg.alamat = almt;
     const semua = ambilPesanan();
     const urutan = semua.reduce((m, p) => Math.max(m, p.urutan), 0) + 1;
     pesanan = {
       id: 'o' + Date.now() + '-' + urutan,
       urutan,
       nomor: 'INV-' + String(urutan).padStart(4, '0'),
-      pelangganId: plg.id, pelangganKode: plg.kode,
-      namaPelanggan: plg.nama, telepon: tel,
+      pelangganId: plg.id, pelangganKode: plg.kode,        // referensi pelanggan
+      namaPelanggan: plg.nama, telepon: tel, alamat: almt, // snapshot saat pesanan dibuat
       catatan: (catatan || '').trim(),
       items,
       total: hitungTotal(items),
       status: 'Baru',
       dibuat: new Date().toISOString(),
+      pengunjung: infoPengunjung(),                          // berapa kali pelanggan membuka katalog
       tenantId: idTenant(),
       externalRef: { posOrderId: null, posCustomerId: plg.externalRef?.posCustomerId ?? null, statusSync: 'belum' }
     };
@@ -757,6 +934,7 @@ function buatPesanan({ namaPelanggan, telepon, catatan, pilihPlg }) {
     plg.ringkasan = ringkasanPelanggan(plg.id, semua);
     simpanPelanggan(daftarPlg);
   });
+  // Pastikan benar-benar tersimpan sebelum keranjang dikosongkan
   if (!cariPesanan(pesanan.id)) throw new Error('Pesanan gagal tersimpan. Keranjang tidak dikosongkan.');
   simpanKeranjang([]);
   return pesanan;
@@ -767,6 +945,7 @@ const cariWarna = (produk, item) => {
   return p ? p.warna.find(x => x.nama === item.warna && samaUkuran(x, item)) : undefined;
 };
 
+// Total kebutuhan per varian dalam satuan dasar (pak/dus sudah dikonversi)
 function totalPerVarian(items) {
   const grup = new Map();
   for (const i of items) {
@@ -777,7 +956,10 @@ function totalPerVarian(items) {
   return [...grup.values()];
 }
 
+/* Checklist barang siap. item.siap = jumlah yang sudah siap (satuan pesanan). Sisanya jadi hutang barang
+   selama HARI_HUTANG hari sejak pertama kali tercatat; lewat batas itu, sisa dianggap orderan gagal. */
 const HARI_HUTANG = 7;
+// Bawaan: semua barang tercentang siap (item.siap kosong = siap penuh)
 const siapItem = i => i.siap === undefined || i.siap === null ? i.qty : Math.min(i.qty, Math.max(0, Number(i.siap) || 0));
 function infoSiap(p, sekarang = Date.now()) {
   const kurang = p.items.filter(i => siapItem(i) < i.qty);
@@ -785,6 +967,7 @@ function infoSiap(p, sekarang = Date.now()) {
   const batas = new Date(p.hutangSejak || sekarang).getTime() + HARI_HUTANG * 864e5;
   return { keadaan: sekarang > batas ? 'gagal' : 'hutang', kurang: kurang.length, batas, hariSisa: Math.max(0, Math.ceil((batas - sekarang) / 864e5)) };
 }
+// Barang yang dicentang masuk nota; yang tidak dicentang dipisah sebagai barang persiapan
 function pecahSiap(p) {
   const siap = [], sisa = [];
   for (const i of p.items) {
@@ -795,10 +978,11 @@ function pecahSiap(p) {
   return { siap, sisa };
 }
 const pesananNota = p => { const { siap } = pecahSiap(p); return { ...p, items: siap, total: hitungTotal(siap) }; };
+// Alasan nota belum bisa dibuat: tidak ada yang tercentang, atau barang tercentang stoknya tidak cukup
 function hambatanNota(p) {
   const { siap } = pecahSiap(p);
   if (!siap.length) return ['Belum ada barang yang dicentang siap, jadi belum ada yang bisa dibuatkan nota.'];
-  if (!perluPotongStok(p)) return [];
+  if (!perluPotongStok(p)) return []; // stok pesanan ini sudah dipotong
   const produk = lihatProduk();
   return totalPerVarian(siap).map(i => {
     const w = cariWarna(produk, i);
@@ -820,8 +1004,87 @@ function aturSiap(idPesanan, n, nilai) {
   simpanSemuaPesanan(semua);
 }
 
+/* Pisah sisa: barang yang belum siap dipindah ke orderan baru (nomor INV baru, pelanggan sama).
+   Pesanan asal hanya berisi barang yang sudah siap. Hitungan 7 hari hutang berlanjut di orderan baru. */
+function perbaruiRingkasanPlg(idPlg, semua) {
+  if (!idPlg) return;
+  const daftar = ambilPelanggan();
+  const c = daftar.find(x => x.id === idPlg);
+  if (c) { c.ringkasan = ringkasanPelanggan(c.id, semua); simpanPelanggan(daftar); }
+}
+function pisahSisa(semua, p) {
+  const sisa = [], tetap = [], peta = new Map();
+  p.items.forEach((i, n) => {
+    const s = siapItem(i);
+    if (s < i.qty) sisa.push({ ...i, qty: i.qty - s, siap: 0 });
+    if (s > 0) { peta.set(n, tetap.length); const k = { ...i, qty: s }; delete k.siap; tetap.push(k); }
+  });
+  if (!sisa.length) return null;
+  if (!tetap.length) throw new Error('Belum ada barang yang dicentang siap, jadi tidak ada yang bisa dipisah.');
+  (p.retur || []).forEach(r => r.items.forEach(x => { if (peta.has(x.n)) x.n = peta.get(x.n); })); // nomor baris ikut bergeser
+  const urutan = semua.reduce((m, x) => Math.max(m, x.urutan), 0) + 1;
+  const baru = {
+    id: 'o' + Date.now() + '-' + urutan, urutan, nomor: 'INV-' + String(urutan).padStart(4, '0'),
+    pelangganId: p.pelangganId, pelangganKode: p.pelangganKode, namaPelanggan: p.namaPelanggan, telepon: p.telepon, alamat: p.alamat,
+    catatan: p.catatan || '', items: sisa, total: hitungTotal(sisa),
+    status: p.status === 'Baru' ? 'Baru' : 'Diproses',
+    dibuat: p.dibuat, hutangSejak: p.hutangSejak || new Date().toISOString(),
+    lanjutanDari: { id: p.id, nomor: p.nomor }, tenantId: p.tenantId,
+    externalRef: { posOrderId: null, posCustomerId: p.externalRef?.posCustomerId ?? null, statusSync: 'belum' }
+  };
+  if (p.stokDipotong) baru.stokDipotong = true; // stok barang sisa ini sudah terpotong di pesanan asal
+  if (p.pembayaran) baru.pembayaran = { ...p.pembayaran };
+  if (p.pengunjung) baru.pengunjung = p.pengunjung;
+  p.items = tetap;
+  p.total = hitungTotal(tetap);
+  delete p.hutangSejak;
+  p.sisaKe = [...(p.sisaKe || []), { id: baru.id, nomor: baru.nomor }];
+  semua.push(baru);
+  return baru;
+}
+function pisahSisaId(idPesanan) {
+  const semua = ambilPesanan();
+  const p = semua.find(x => x.id === idPesanan);
+  if (!p) throw new Error('Pesanan tidak ditemukan.');
+  if (infoSiap(p).keadaan !== 'hutang') throw new Error('Tidak ada barang hutang yang bisa dipisah.');
+  const baru = pisahSisa(semua, p);
+  simpanSemuaPesanan(semua);
+  perbaruiRingkasanPlg(p.pelangganId, semua);
+  return baru;
+}
+
+/* Retur: p.retur = [{ id, tanggal, alasan, kembaliStok, items: [{ n, nama, warna, ukuran, productId, kemasan, satuan, isi, qty, harga, modal }] }] */
+const nilaiRetur = p => (p.retur || []).reduce((t, r) => t + r.items.reduce((u, i) => u + i.qty * i.harga, 0), 0);
+const qtyDiretur = (p, n) => (p.retur || []).reduce((t, r) => t + r.items.filter(i => i.n === n).reduce((u, i) => u + i.qty, 0), 0);
+const maksRetur = (p, n) => Math.max(0, siapItem(p.items[n]) - qtyDiretur(p, n));
+function buatRetur(idPesanan, daftar, alasan, kembaliStok) {
+  const semua = ambilPesanan();
+  const p = semua.find(x => x.id === idPesanan);
+  if (!p) throw new Error('Pesanan tidak ditemukan.');
+  if (p.status === 'Baru') throw new Error('Retur hanya untuk pesanan yang sudah diproses.');
+  const items = [];
+  for (const { n, qty } of daftar) {
+    const i = p.items[n];
+    if (!i || !(qty > 0)) continue;
+    if (!Number.isSafeInteger(qty)) throw new Error('Jumlah retur harus bilangan bulat.');
+    if (qty > maksRetur(p, n)) throw new Error(`Retur ${i.nama} (${labelVarian(i)}) melebihi jumlah yang sudah dikirim (maks. ${maksRetur(p, n)}).`);
+    items.push({ n, nama: i.nama, warna: i.warna, ukuran: i.ukuran || '', productId: i.productId, kemasan: i.kemasan || 'satuan', satuan: i.satuan, isi: i.isi || 1, qty, harga: i.harga, modal: i.modal || 0 });
+  }
+  if (!items.length) throw new Error('Isi jumlah retur minimal pada satu barang.');
+  atomik(() => {
+    if (kembaliStok && p.stokDipotong) {
+      const produk = ambilProduk();
+      for (const i of items) { const w = cariWarna(produk, i); if (w) w.stok += i.qty * i.isi; }
+      simpanProduk(produk);
+    }
+    (p.retur = p.retur || []).push({ id: 'r' + Date.now(), tanggal: new Date().toISOString(), alasan: (alasan || '').trim(), kembaliStok: Boolean(kembaliStok && p.stokDipotong), items });
+    simpanSemuaPesanan(semua);
+  });
+}
+
 const perluPotongStok = p => !p.stokDipotong && p.status !== 'Selesai';
 
+// Daftar item yang stoknya tidak cukup (hanya untuk peringatan, tidak memblokir)
 function cekKekurangan(pesanan) {
   if (!perluPotongStok(pesanan)) return [];
   const produk = lihatProduk();
@@ -833,6 +1096,9 @@ function cekKekurangan(pesanan) {
   }).filter(Boolean);
 }
 
+/* Status hanya bergerak maju: Baru -> Diproses -> Selesai.
+   Stok dipotong satu kali, saat pertama kali masuk Diproses atau Selesai.
+   Stok boleh menjadi minus (barang menyusul dibeli/di-restock). */
 function ubahStatus(idPesanan, statusBaru) {
   if (!STATUS.includes(statusBaru)) throw new Error('Status tidak dikenal.');
   const semua = ambilPesanan();
@@ -840,6 +1106,9 @@ function ubahStatus(idPesanan, statusBaru) {
   if (!pesanan) throw new Error('Pesanan tidak ditemukan.');
   if (STATUS.indexOf(statusBaru) <= STATUS.indexOf(pesanan.status)) throw new Error(`Status pesanan sudah ${pesanan.status}.`);
 
+  // Pesanan diselesaikan sebagian: barang yang belum siap menjadi orderan lain
+  let pecahan = null;
+  if (statusBaru === 'Selesai' && infoSiap(pesanan).keadaan === 'hutang' && pecahSiap(pesanan).siap.length) pecahan = pisahSisa(semua, pesanan);
   if (perluPotongStok(pesanan)) {
     const produk = ambilProduk();
     for (const i of pesanan.items) {
@@ -852,6 +1121,7 @@ function ubahStatus(idPesanan, statusBaru) {
   if (statusBaru === 'Selesai') pesanan.selesaiPada = new Date().toISOString();
   pesanan.status = statusBaru;
   simpanSemuaPesanan(semua);
+  if (pecahan) perbaruiRingkasanPlg(pesanan.pelangganId, semua);
 }
 
 function hapusPesanan(id) {
@@ -860,7 +1130,7 @@ function hapusPesanan(id) {
     const p = semua.find(x => x.id === id);
     const sisa = semua.filter(x => x.id !== id);
     simpanSemuaPesanan(sisa);
-    if (p && p.pelangganId) {
+    if (p && p.pelangganId) { // ringkasan pelanggan ikut diperbarui
       const daftar = ambilPelanggan();
       const c = daftar.find(x => x.id === p.pelangganId);
       if (c) { c.ringkasan = ringkasanPelanggan(c.id, sisa); simpanPelanggan(daftar); }
@@ -868,85 +1138,70 @@ function hapusPesanan(id) {
   });
 }
 
-/* Rekap produksi & daftar hutang orderan */
+/* Rekap produksi */
 const URUTAN_UKURAN = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '2XL', 'XXXL', '3XL', '4XL', '5XL'];
 function urutUkuran(a, b) {
   const posisi = u => { const n = URUTAN_UKURAN.indexOf(u.toUpperCase()); return n < 0 ? 99 : n; };
   return posisi(a) - posisi(b) || a.localeCompare(b, 'id', { numeric: true });
 }
+// Tanggal lokal (YYYY-MM-DD), supaya pesanan dini hari tidak masuk ke hari sebelumnya (UTC)
 function tanggalLokal(waktu) {
   const d = new Date(waktu);
   const dua = n => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${dua(d.getMonth() + 1)}-${dua(d.getDate())}`;
 }
 
-function buatRekap(mulai, selesai, sekarang = Date.now()) {
+// Semua status dihitung. Rentang tanggal termasuk tanggal mulai dan selesai.
+function buatRekap(mulai, selesai, f = {}) {
+  const ada = (teks, kata) => normNama(teks).includes(normNama(kata));
   const pesanan = ambilPesanan().filter(p => {
     const t = tanggalLokal(p.dibuat);
-    return t >= mulai && t <= selesai;
+    if (!(t >= mulai && t <= selesai)) return false;
+    if (f.status === 'hutang') { if (infoSiap(p).keadaan === 'lengkap') return false; }
+    else if (f.status && p.status !== f.status) return false;
+    if (f.pelanggan && !(ada(p.namaPelanggan, f.pelanggan) || ada(p.pelangganKode, f.pelanggan))) return false;
+    return true;
   });
   const grup = new Map();
-  const hutangDetail = [];
   const produk = lihatProduk();
-
+  const ikut = new Set(); // pesanan yang punya barang lolos filter
   for (const p of pesanan) {
-    const belum = perluPotongStok(p);
-    const si = infoSiap(p, sekarang);
+    const belum = perluPotongStok(p); // stok pesanan ini belum dipotong
+    const gagal = infoSiap(p).keadaan === 'gagal';
     for (const i of p.items) {
+      if (f.kategori) { const pr = cariProdukId(i.productId); if (kunciKat((pr && pr.kategori) || 'Umum') !== kunciKat(f.kategori)) continue; }
+      if (f.cariProduk && !ada(`${i.nama} ${i.warna} ${i.ukuran || ''}`, f.cariProduk)) continue;
+      ikut.add(p.id);
       const dasar = satuanDasar(i);
       const kunci = JSON.stringify([i.nama, i.warna, i.ukuran || '', dasar]);
-      if (!grup.has(kunci)) grup.set(kunci, { nama: i.nama, warna: i.warna, ukuran: i.ukuran || '', dasar, qty: 0, belum: 0, item: i, rinci: new Map() });
+      if (!grup.has(kunci)) grup.set(kunci, { nama: i.nama, warna: i.warna, ukuran: i.ukuran || '', dasar, qty: 0, belum: 0, hutang: 0, item: i, rinci: new Map() });
       const g = grup.get(kunci);
       g.qty += jumlahDasar(i);
-      if (belum) g.belum += jumlahDasar(i);
+      const isi = i.isi || 1, siap = siapItem(i);
+      if (belum) g.belum += siap * isi;                         // yang sudah tercentang siap tapi stoknya belum dipotong
+      if (siap < i.qty && !gagal) g.hutang += (i.qty - siap) * isi; // belum terpenuhi = hutang barang (belum terkonfirmasi)
       const satuan = i.satuan || 'pcs';
       g.rinci.set(satuan, (g.rinci.get(satuan) || 0) + i.qty);
-
-      const siap = siapItem(i);
-      const sisaQty = i.qty - siap;
-      if (sisaQty > 0) {
-        hutangDetail.push({
-          pesananId: p.id,
-          nomor: p.nomor,
-          dibuat: p.dibuat,
-          statusPesanan: p.status,
-          pelangganNama: p.namaPelanggan || 'Tanpa Nama',
-          pelangganKode: p.pelangganKode || '',
-          telepon: p.telepon || '',
-          nama: i.nama,
-          warna: i.warna,
-          ukuran: i.ukuran || '',
-          satuan,
-          dipesan: i.qty,
-          siap,
-          sisaQty,
-          sisaDasar: sisaQty * (i.isi || 1),
-          dasar,
-          keadaan: si.keadaan,
-          hariSisa: si.hariSisa ?? null
-        });
-      }
     }
   }
-
   const baris = [...grup.values()].sort((a, b) =>
     a.nama.localeCompare(b.nama, 'id') || a.warna.localeCompare(b.warna, 'id') || urutUkuran(a.ukuran, b.ukuran));
+  let hasil = baris.map(b => {
+    const w = cariWarna(produk, b.item);
+    const stok = w ? w.stok : null;
+    const kurang = b.belum > 0 && stok !== null ? Math.max(b.belum - stok, 0) : 0;
+    const status = b.belum === 0 ? (b.hutang > 0 ? 'hutang' : 'sudah') : stok === null ? 'hilang' : kurang > 0 ? 'kurang' : 'cukup';
+    return { ...b, stok, kurang, status, pesanan: [...b.rinci].map(([s, n]) => `${n} ${s}`).join(' + ') };
+  });
+  if (f.tampil === 'kurang') hasil = hasil.filter(b => b.status === 'kurang' || b.status === 'hilang');
+  else if (f.tampil === 'hutang') hasil = hasil.filter(b => b.hutang > 0);
   const total = new Map();
-  baris.forEach(b => total.set(b.dasar, (total.get(b.dasar) || 0) + b.qty));
-  hutangDetail.sort((a, b) =>
-    a.pelangganNama.localeCompare(b.pelangganNama, 'id') || a.nama.localeCompare(b.nama, 'id') || b.nomor.localeCompare(a.nomor, 'id'));
-
+  hasil.forEach(b => total.set(b.dasar, (total.get(b.dasar) || 0) + b.qty));
   return {
-    baris: baris.map(b => {
-      const w = cariWarna(produk, b.item);
-      const stok = w ? w.stok : null;
-      const kurang = b.belum > 0 && stok !== null ? Math.max(b.belum - stok, 0) : 0;
-      const status = b.belum === 0 ? 'sudah' : stok === null ? 'hilang' : kurang > 0 ? 'kurang' : 'cukup';
-      return { ...b, stok, kurang, status, pesanan: [...b.rinci].map(([s, n]) => `${n} ${s}`).join(' + ') };
-    }),
-    hutangDetail,
-    jumlahPesanan: pesanan.length,
-    total: [...total].map(([s, n]) => `${n} ${s}`).join(' + ')
+    baris: hasil,
+    jumlahPesanan: ikut.size,
+    total: [...total].map(([s, n]) => `${n} ${s}`).join(' + '),
+    ada: pesanan.length > 0
   };
 }
 
@@ -954,12 +1209,15 @@ function buatRekap(mulai, selesai, sekarang = Date.now()) {
 const rupiah = n => 'Rp ' + Number(n).toLocaleString('id-ID');
 const tanggal = iso => new Date(iso).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
 const tanggalSaja = iso => new Date(iso).toLocaleDateString('id-ID', { dateStyle: 'medium' });
+// Pembayaran ditentukan admin saat pesanan diproses; sebelum itu belum tampil di nota
 const teksBayar = p => !p.pembayaran ? 'Belum ditentukan' : p.pembayaran.metode === 'Tempo'
   ? `Tempo ${p.pembayaran.hari} hari (jatuh tempo ${tanggalSaja(p.pembayaran.jatuhTempo)})` : 'Cash';
+// Wajib dipakai untuk semua teks input sebelum dimasukkan ke HTML
 const aman = s => String(s ?? '').replace(/[&<>"']/g, c =>
-  ({ '&': '\x26amp;', '<': '\x26lt;', '>': '\x26gt;', '"': '\x26quot;', "'": '\x26#39;' }[c]));
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-/* struk.js */
+/* struk.js — tampilan nota, dipakai halaman Katalog, Admin, dan Nota */
+
 function htmlNotaBiasa(p, toko) {
   return `
     ${toko.logo ? `<img class="logo-nota" src="${aman(toko.logo)}" alt="Logo ${aman(toko.nama)}">` : ''}
@@ -969,6 +1227,7 @@ function htmlNotaBiasa(p, toko) {
     <p>No: ${aman(p.nomor)}<br>Tanggal: ${tanggal(p.dibuat)}<br>Status: ${aman(p.status)}${p.pembayaran ? `<br>Pembayaran: <strong>${aman(teksBayar(p))}</strong>` : ''}</p>
     <p>Nama pelanggan: <strong>${aman(p.namaPelanggan)}</strong>${p.pelangganKode ? ` (${aman(p.pelangganKode)})` : ''}
       ${p.telepon ? `<br>Telepon: ${aman(p.telepon)}` : ''}
+      ${p.alamat ? `<br>Alamat: ${aman(p.alamat).replace(/\n/g, '<br>')}` : ''}
       ${p.catatan ? `<br>Catatan: ${aman(p.catatan)}` : ''}</p>
     <table>
       <thead><tr><th>Produk</th><th>Warna</th><th>Ukuran</th><th>Jml</th><th>Harga</th><th>Subtotal</th></tr></thead>
@@ -976,11 +1235,13 @@ function htmlNotaBiasa(p, toko) {
         <td>${rupiah(i.harga)}</td><td>${rupiah(i.harga * i.qty)}</td></tr>`).join('')}</tbody>
     </table>
     <p class="total">Total: ${rupiah(p.total)}</p>
+    ${(p.retur || []).length ? `<p>Retur:<br>${p.retur.flatMap(r => r.items).map(i => `${aman(i.nama)} ${aman(labelVarian(i))} × ${i.qty} = −${rupiah(i.qty * i.harga)}`).join('<br>')}</p><p class="total">Total setelah retur: ${rupiah(p.total - nilaiRetur(p))}</p>` : ''}
     ${toko.catatanNota ? `<p class="redup">${aman(toko.catatanNota).replace(/\n/g, '<br>')}</p>` : ''}`;
 }
 
+/* Ukuran nota: a4, a5, 80 (struk 80 mm), 58 (struk 58 mm) */
 function htmlStruk(p, toko) {
-  const rp = n => rupiah(n).replace(' ', '\u00a0');
+  const rp = n => rupiah(n).replace(' ', '\u00a0'); // 'Rp 75.000' tidak boleh terpotong
   const baris = p.items.map(i => `<div class="s-item">
       <div>${aman(i.nama)}${labelVarian(i) ? ` (${aman(labelVarian(i))})` : ''}</div>
       ${i.catatan ? `<div class="s-cat">* ${aman(i.catatan)}</div>` : ''}
@@ -996,9 +1257,11 @@ function htmlStruk(p, toko) {
     ${p.pembayaran ? `<div>Bayar: ${aman(teksBayar(p))}</div>` : ''}
     <div>Plg: ${aman(p.namaPelanggan)}${p.pelangganKode ? ' (' + aman(p.pelangganKode) + ')' : ''}</div>
     ${p.telepon ? `<div>Telp: ${aman(p.telepon)}</div>` : ''}
+    ${p.alamat ? `<div>Almt: ${aman(p.alamat).replace(/\n/g, '<br>')}</div>` : ''}
     ${p.catatan ? `<div>Cat : ${aman(p.catatan)}</div>` : ''}
     <hr>${baris}<hr>
     <div class="s-baris s-total"><span>TOTAL</span><span>${rp(p.total)}</span></div>
+    ${(p.retur || []).length ? `<hr><div>Retur:</div>${p.retur.flatMap(r => r.items).map(i => `<div class="s-baris"><span>${aman(i.nama)} x${i.qty}</span><span>-${rp(i.qty * i.harga)}</span></div>`).join('')}<div class="s-baris s-total"><span>SETELAH RETUR</span><span>${rp(p.total - nilaiRetur(p))}</span></div>` : ''}
     ${toko.catatanNota ? `<hr><div class="tengah">${aman(toko.catatanNota).replace(/\n/g, '<br>')}</div>` : ''}`;
 }
 
@@ -1009,7 +1272,9 @@ function htmlNota(p) {
   return `<div class="nota-${u === 'a5' ? 'a5' : 'a4'}">${htmlNotaBiasa(p, toko)}</div>`;
 }
 
+// Ukuran kertas cetak mengikuti pilihan di Pengaturan Toko
 const HALAMAN = { a4: 'size: A4; margin: 12mm', a5: 'size: A5; margin: 10mm' };
+// Struk: lebar tetap, tinggi dihitung dari isi nota (browser tidak mendukung tinggi "auto")
 function aturHalamanCetak(elStruk) {
   let s = document.getElementById('gayaHalaman');
   if (!s) { s = document.createElement('style'); s.id = 'gayaHalaman'; document.head.appendChild(s); }
@@ -1022,7 +1287,7 @@ function aturHalamanCetak(elStruk) {
   s.textContent = `@page { ${aturan} }`;
 }
 
-/* awan.js */
+/* awan.js — penyimpanan online (Firebase Firestore) */
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyBRmXyhhXOcTfHcnstFDFvISsYLS6R__nY",
   authDomain: "frelance-47962.firebaseapp.com",
@@ -1033,9 +1298,9 @@ const FIREBASE_CONFIG = {
   measurementId: "G-VPH685B6S1"
 };
 
-const URL_WORKER_FOTO = 'https://foto-katalog.miraflorist320.workers.dev';
 
 const adalahFotoLokal = g => typeof g === 'string' && /^data:image\/(jpeg|png|webp)/.test(g);
+// Unggah gambar (data URL) ke R2, kembalikan alamatnya. Tanpa R2: dikembalikan apa adanya.
 async function simpanGambar(dataUrl) {
   if (!URL_WORKER_FOTO || !adalahFotoLokal(dataUrl)) return dataUrl;
   const user = firebase.auth().currentUser;
@@ -1049,18 +1314,25 @@ async function simpanGambar(dataUrl) {
 }
 
 const awanData = { produk: [], pesanan: [], toko: {}, pelanggan: [] };
-let versiData = 0;
+let versiData = 0; // naik setiap data berubah; dipakai untuk menyimpan tampilan yang sudah dihitung (cache)
 const setData = (nama, nilai) => { awanData[nama] = nilai; versiData++; };
 const NAMA_AWAN = { [KUNCI.produk]: 'produk', [KUNCI.pesanan]: 'pesanan', [KUNCI.toko]: 'toko', [KUNCI.pelanggan]: 'pelanggan' };
+/* Tata letak data di Firestore (semua di koleksi "toko", jadi aturan keamanan lama tetap berlaku):
+     toko/pengaturan        pengaturan toko
+     toko/produk_<id>       satu dokumen per produk      (batas 1 MB per produk, bukan per seluruh toko)
+     toko/pesanan_<id>      satu dokumen per pesanan
+     toko/pelanggan_<id>    satu dokumen per pelanggan
+   Format lama (toko/produk, toko/pesanan, toko/pelanggan berisi {items:[…]}) dipindahkan SEKALI oleh admin
+   dan tidak dihapus. */
 const AWALAN = { produk: 'produk_', pesanan: 'pesanan_', pelanggan: 'pelanggan_' };
 const DOK_LAMA = { produk: 'produk', pesanan: 'pesanan', pelanggan: 'pelanggan' };
-const BATAS_DOKUMEN = 900000;
+const BATAS_DOKUMEN = 900000; // karakter; batas Firestore 1 MiB per dokumen
 let dbAwan = null;
 let awanSiapPakai = false;
-let modeBaca = false;
-const dataLama = {};
-const snapTerakhir = {};
-let awanUbah = () => {};
+let modeBaca = false;         // true selama data lama belum dipindahkan: hanya baca, belum boleh menulis
+const dataLama = {};          // isi format lama (dipakai selama modeBaca dan saat pemindahan)
+const snapTerakhir = {};      // snapshot koleksi terbaru dari server
+let awanUbah = () => {};      // diisi aplikasi: dipanggil saat data berubah dari perangkat lain
 const tertunda = new Set();
 const antrean = { ops: null, pulih: null };
 let galatTerakhir = null;
@@ -1092,6 +1364,7 @@ function infoAwan(teks) {
   el.hidden = !teks;
 }
 
+// Kirim perubahan (batch atomik, maks. 400 operasi per batch); jika gagal, data lokal dikembalikan
 function kirim(ops, pulih) {
   if (antrean.ops) { antrean.ops.push(...ops); antrean.pulih.push(pulih); return; }
   galatTerakhir = null;
@@ -1112,7 +1385,7 @@ function kirim(ops, pulih) {
 
 awan = {
   ambil(kunci) { return klon(awanData[NAMA_AWAN[kunci]]); },
-  lihat(nama) { return awanData[nama]; },
+  lihat(nama) { return awanData[nama]; }, // hanya baca (tanpa salinan): jangan diubah
   get modeBaca() { return modeBaca; },
 
   simpan(kunci, nilai) {
@@ -1142,19 +1415,21 @@ awan = {
       () => { setData(nama, lama); awanUbah(nama); });
   },
 
+  // Beberapa penyimpanan sekaligus: berhasil semua atau gagal semua
   atomik(fn) {
-    if (antrean.ops) return fn();
+    if (antrean.ops) return fn(); // sudah di dalam kiriman atomik
     antrean.ops = []; antrean.pulih = [];
     let hasil;
     try { hasil = fn(); }
     catch (err) { const p = antrean.pulih; antrean.ops = antrean.pulih = null; p.reverse().forEach(f => f()); throw err; }
     const { ops, pulih } = antrean;
     antrean.ops = antrean.pulih = null;
-    const akhir = new Map(ops.map(o => [o.id, o]));
+    const akhir = new Map(ops.map(o => [o.id, o])); // dokumen yang sama diubah dua kali: ambil yang terakhir
     if (ops.length) kirim([...akhir.values()], () => pulih.slice().reverse().forEach(f => f()));
     return hasil;
   },
 
+  // Tunggu penyimpanan selesai: 'ok', 'tertunda' (koneksi lambat), atau error jika server menolak
   async tunggu(ms = 10000) {
     const selesai = Promise.allSettled([...tertunda]).then(() => {
       if (galatTerakhir) { const e = galatTerakhir; galatTerakhir = null; throw e; }
@@ -1164,13 +1439,14 @@ awan = {
     return Promise.race([selesai, batas]);
   },
 
+  // Pindahkan data format lama ke satu-dokumen-per-item. Dijalankan admin yang sudah login; aman diulang.
   async migrasi() {
     if (!modeBaca) return false;
     infoAwan('Memindahkan data toko ke format baru… jangan tutup halaman ini.');
     try {
       for (const nama of ['produk', 'pesanan', 'pelanggan']) {
         let items = dataLama[nama];
-        if (items === null) items = nama === 'produk' ? klon(PRODUK_AWAL) : [];
+        if (items === null) items = nama === 'produk' ? klon(PRODUK_AWAL) : []; // toko baru: contoh produk
         for (const x of items) if (kanon(x).length > BATAS_DOKUMEN) throw new Error(`Data "${x.nama || x.id}" terlalu besar (maks. sekitar 1 MB).`);
         const awalan = AWALAN[nama];
         kirim(items.map(x => ({ t: 'set', id: awalan + x.id, data: klon(x) })), () => {});
@@ -1194,7 +1470,8 @@ function muatAwan() {
   if (!dbAwan) {
     firebase.initializeApp(FIREBASE_CONFIG);
     dbAwan = firebase.firestore();
-    try { dbAwan.enablePersistence({ synchronizeTabs: true }).catch(() => {}); } catch (e) {}
+    // Simpan salinan data di perangkat: buka berikutnya cepat dan hanya mengunduh perubahan (hemat kuota baca)
+    try { dbAwan.enablePersistence({ synchronizeTabs: true }).catch(() => {}); } catch (e) { /* tidak didukung: abaikan */ }
   }
   const dok = (id) => dbAwan.collection('toko').doc(id);
 
@@ -1222,7 +1499,7 @@ function muatAwan() {
   const muat = async () => {
     modeBaca = !(await dok('migrasi_v2').get()).exists;
     await Promise.all([koleksi('produk'), koleksi('pesanan'), koleksi('pelanggan'), toko()]);
-    if (modeBaca) {
+    if (modeBaca) { // belum dipindahkan: tampilkan data format lama (hanya baca)
       for (const nama of ['produk', 'pesanan', 'pelanggan']) {
         const d = await dok(DOK_LAMA[nama]).get();
         dataLama[nama] = d.exists ? (d.data().items || []) : null;
@@ -1239,12 +1516,12 @@ let perbaruiJudul, segarkanToko;
 const bukaNota = id => bukaNotaAdmin(id);
 
 (() => {
-/* katalog.js */
+/* katalog.js — halaman pelanggan */
 const elKatalog = document.getElementById('katalog');
 const elCari = document.getElementById('cariKatalog');
 const elChip = document.getElementById('chipKategori');
-let cariKat = '';
-let filterKat = '';
+let cariKat = '';   // kata kunci pencarian
+let filterKat = ''; // '' = semua kategori
 const elKeranjang = document.getElementById('keranjang');
 const elPesan = document.getElementById('pesan');
 const form = document.getElementById('formPesanan');
@@ -1257,7 +1534,13 @@ function tampilPesan(html, jenis) {
   elPesan.innerHTML = html;
 }
 
-const katBuka = new Set();
+function pilihan(label, kelas, nilai) {
+  const unik = [...new Set(nilai.filter(Boolean))];
+  return unik.length ? `<label>${label}<select class="${kelas}">${unik.map(v =>
+    `<option value="${aman(v)}">${aman(v)}</option>`).join('')}</select></label>` : '';
+}
+
+const katBuka = new Set(); // kelompok yang sedang dibuka (tetap terbuka saat tampilan diperbarui)
 const SEMUA = '__semua';
 function produkKelompok(k) {
   const produk = lihatProduk();
@@ -1266,8 +1549,9 @@ function produkKelompok(k) {
   const posisi = p => { const n = urut.findIndex(u => kunciKat(u) === kunciKat(p.kategori || '')); return n < 0 ? urut.length : n; };
   return produk.map((p, n) => [p, n]).sort((x, y) => posisi(x[0]) - posisi(y[0]) || x[1] - y[1]).map(x => x[0]);
 }
+/* Kartu ditampilkan bertahap (24 sekali muat) supaya ribuan produk tidak membuat halaman berat */
 const KARTU_PER_MUAT = 24;
-const sisaKartu = new WeakMap();
+const sisaKartu = new WeakMap(); // grid -> {daftar, n}
 function isiGrid(grid, daftar) {
   sisaKartu.set(grid, { daftar, n: 0 });
   grid.innerHTML = '';
@@ -1288,7 +1572,7 @@ elKatalog.addEventListener('click', e => {
   if (!e.target.matches('.muat-lebih')) return;
   muatLagi(e.target.parentElement.previousElementSibling);
 });
-function isiKelompok(d) {
+function isiKelompok(d) { // isi kartu hanya saat dibuka, supaya tidak berat dan tidak ada kartu ganda
   const grid = d.querySelector('.grid');
   if (sisaKartu.has(grid)) return;
   isiGrid(grid, produkKelompok(d.dataset.kat));
@@ -1299,6 +1583,7 @@ elKatalog.addEventListener('toggle', e => {
   const k = d.dataset.kat;
   if (!d.open) { katBuka.delete(k); return; }
   katBuka.add(k);
+  // "Semua Produk" dan kategori tidak dibuka bersamaan (menghindari kartu yang sama tampil dua kali)
   elKatalog.querySelectorAll('details[data-kat][open]').forEach(x => {
     if (x !== d && (k === SEMUA || x.dataset.kat === SEMUA)) x.open = false;
   });
@@ -1308,17 +1593,19 @@ elKatalog.addEventListener('toggle', e => {
 const warnaUnik = p => [...new Set(p.warna.map(w => w.nama).filter(Boolean))];
 const adaUniversal = p => warnaUnik(p).length <= 1 && (warnaUnik(p)[0] || 'Universal').toLowerCase() === 'universal';
 const ukuranUnik = p => urutkanUkuranDaftar([...new Set(p.warna.map(w => w.ukuran).filter(Boolean))]);
-const urutkanUkuranDaftar = d => d;
+const urutkanUkuranDaftar = d => d; // urutan sesuai input admin
+// Panel isian jumlah dipakai bila ada warna atau ukuran. Hanya produk tanpa warna dan tanpa ukuran memakai kolom Jumlah biasa.
 const banyakWarna = p => !adaUniversal(p) || ukuranUnik(p).length > 0;
 const namaVarian = (w, u) => [adaUniversal({ warna: [{ nama: w }] }) ? '' : w, u].filter(Boolean).join(' ');
 const sel = (w, u, label, g) => `<input type="number" class="qty-warna" data-g="${g}" data-warna="${aman(w)}" data-ukuran="${aman(u)}" min="0" step="1" placeholder="0" inputmode="numeric" aria-label="Jumlah ${aman(label)}">`;
 const tombolCat = g => `<button type="button" class="kecil plus-cat" data-g="${g}" aria-expanded="false" aria-label="Tambah catatan" title="Tambah catatan">+</button>`;
 const inputCat = g => `<input class="catatan-baris" data-g="${g}" maxlength="200" placeholder="Catatan untuk pilihan ini" aria-label="Catatan">`;
 const grupBaris = (g, nama, isian) => `<div class="warna-grup"><div class="warna-baris"><span>${aman(nama)}</span><span class="aksi-baris">${isian}${tombolCat(g)}</span></div><div class="cat-slot" data-g="${g}" hidden>${inputCat(g)}</div></div>`;
+// Isi pop-up pilihan: tiap baris punya kolom jumlah dan tombol + untuk catatan
 const panelWarna = p => {
   if (!banyakWarna(p)) return grupBaris(0, 'Jumlah', sel(warnaUnik(p)[0] || 'Universal', '', 'Jumlah', 0));
   const warna = warnaUnik(p), ukuran = ukuranUnik(p);
-  const polos = adaUniversal(p);
+  const polos = adaUniversal(p); // tanpa warna: baris = ukuran
   if (!ukuran.length) return warna.map((w, g) => grupBaris(g, w, sel(w, '', w, g))).join('');
   if (polos) return ukuran.map((u, g) => grupBaris(g, u, sel(warna[0] || 'Universal', u, u, g))).join('');
   return `<table class="matriks-pesan"><thead><tr><th></th>${ukuran.map(u => `<th>${aman(u)}</th>`).join('')}<th></th></tr></thead><tbody>${
@@ -1335,14 +1622,12 @@ const kartuProduk = p => `
       <form class="isi" data-id="${aman(p.id)}" novalidate>
         <h3>${aman(p.nama)}</h3>
         <div class="harga-baris">
-          <button type="button" class="harga-klik" title="Klik untuk mengubah harga jual"></button>
-          <input type="number" class="harga-input" min="0" step="1" inputmode="numeric" aria-label="Harga jual ${aman(p.nama)}" hidden>
+          <span class="harga-klik"></span>
           <small class="satuan-harga"></small>
         </div>
-        <div class="peringatan-harga" role="alert" hidden></div>
         ${p.pak || p.dus ? `<label>Satuan<select class="kemasan">${daftarKemasan(p).map(k =>
           `<option value="${k.kode}">${aman(k.satuan)}</option>`).join('')}</select></label>` : ''}
-        <button class="utama lebar">+ Tambah</button>
+        <div class="baris-aksi"><button class="utama lebar">+ Tambah</button></div>
       </form>
     </article>`;
 
@@ -1351,8 +1636,9 @@ const cocokCari = (p, kata) => {
   return kata.every(k => teks.includes(k));
 };
 
-function tampilKatalog() {
+function tampilKatalogInti() {
   const semuaProduk = lihatProduk();
+  // Tab kategori (hanya jika ada 2 kategori atau lebih)
   const kategori = daftarKategori().filter(k => semuaProduk.some(p => kunciKat(p.kategori || '') === kunciKat(k)));
   if (filterKat && !kategori.includes(filterKat)) filterKat = '';
   elChip.hidden = kategori.length < 2;
@@ -1363,7 +1649,7 @@ function tampilKatalog() {
   if (!semuaProduk.length) { elKatalog.innerHTML = '<p>Belum ada produk. Tambahkan di halaman Admin.</p>'; return; }
 
   const kata = cariKat.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  if (kata.length) {
+  if (kata.length) { // hasil pencarian: satu daftar datar
     const hasil = produk.filter(p => cocokCari(p, kata));
     elKatalog.innerHTML = `<p class="redup">Hasil pencarian "<strong>${aman(cariKat.trim())}</strong>": ${hasil.length} produk</p>` +
       (hasil.length ? '<div class="grid"></div><div class="muat-wadah"></div>' : '');
@@ -1372,7 +1658,7 @@ function tampilKatalog() {
   }
 
   const grup = daftarKategori().map(k => [k, produk.filter(p => kunciKat(p.kategori || '') === kunciKat(k)).length]).filter(([, n]) => n);
-  const satu = Boolean(filterKat) || (grup.length === 1 && grup[0][0] === KATEGORI_BAWAAN);
+  const satu = Boolean(filterKat) || (grup.length === 1 && grup[0][0] === KATEGORI_BAWAAN); // belum ada kategori selain Umum
   const baris = filterKat ? [[filterKat, produk.length]] : satu ? [[SEMUA, produk.length]] : [[SEMUA, produk.length], ...grup];
   elKatalog.innerHTML = baris.map(([k, n]) => `
     <details class="kartu isi kategori-lipat" data-kat="${aman(k)}"${satu || katBuka.has(k) ? ' open' : ''}>
@@ -1382,6 +1668,41 @@ function tampilKatalog() {
   elKatalog.querySelectorAll('details[open]').forEach(isiKelompok);
 }
 
+/* ---- Bagikan produk: tautan langsung ke satu produk (untuk dikirim ke pelanggan lewat WhatsApp dll) ---- */
+let idBagikan = new URLSearchParams(location.search).get('produk') || '';
+const tautanProduk = id => `${location.href.split(/[?#]/)[0]}?produk=${encodeURIComponent(id)}#katalog`;
+function tampilKatalog() {
+  tampilKatalogInti();
+  const pb = idBagikan && cariProdukId(idBagikan);
+  if (!pb) return;
+  elKatalog.insertAdjacentHTML('afterbegin', `<div class="kotak-bagikan">
+    <div class="kepala-bagikan"><strong>Produk yang dibagikan</strong> <button type="button" class="kecil" id="btnLihatSemuaProduk">Lihat semua produk</button></div>
+    <div class="grid">${kartuProduk(pb)}</div></div>`);
+  segarkanHarga(elKatalog.querySelector('.kotak-bagikan form[data-id]'));
+}
+elKatalog.addEventListener('click', async e => {
+  if (e.target.closest('#btnLihatSemuaProduk')) {
+    idBagikan = '';
+    history.replaceState(null, '', location.href.split(/[?#]/)[0] + '#katalog');
+    return tampilKatalog();
+  }
+});
+// Dipanggil dari tombol Bagikan di pop-up foto
+async function bagikanProduk(idProduk) {
+  const pr = cariProdukId(idProduk);
+  if (!pr) return;
+  const km = daftarKemasan(pr)[0];
+  const teks = `${pr.nama}\nHarga: ${rupiah(km.harga)} / ${km.satuan}`;
+  const url = tautanProduk(pr.id);
+  try {
+    if (navigator.share) { await navigator.share({ title: pr.nama, text: teks, url }); return; }
+  } catch (err) { if (err && err.name === 'AbortError') return; }
+  const lengkap = `${teks}\n${url}`;
+  try { await navigator.clipboard.writeText(lengkap); return 'disalin'; }
+  catch { prompt('Salin tautan produk ini:', lengkap); }
+}
+
+// Pencarian & tab kategori
 let waktuCari;
 const jalankanCari = () => { cariKat = elCari.value; tampilKatalog(); };
 elCari.addEventListener('input', () => { clearTimeout(waktuCari); waktuCari = setTimeout(jalankanCari, 200); });
@@ -1395,86 +1716,68 @@ elChip.addEventListener('click', e => {
   tampilKatalog();
 });
 
-function infoHarga(kartu, nilai) {
+// Harga di katalog hanya ditampilkan. Mengubah harga dilakukan admin lewat "Edit pesanan".
+function infoHarga(kartu) {
   const p = cariProdukId(kartu.dataset.id);
   const kode = kartu.querySelector('.kemasan')?.value || 'satuan';
   const km = daftarKemasan(p).find(x => x.kode === kode);
-  const ubah = kartu.dataset.hargaJual;
-  const aktif = nilai ?? (ubah !== undefined ? Number(ubah) : km.harga);
-  return { p, km, def: km.harga, aktif, batas: batasHarga(p, km.isi), aturanBatas: teksAturanBatas(p) };
+  return { p, km, def: km.harga, aktif: km.harga };
 }
 
-function segarkanHarga(kartu, nilai) {
-  const { p, km, def, aktif, batas } = infoHarga(kartu, nilai);
-  const tombol = kartu.querySelector('.harga-klik');
-  const rendah = batas > 0 && aktif < batas;
-  tombol.textContent = rupiah(aktif);
-  tombol.classList.toggle('diubah', aktif !== def);
-  tombol.classList.toggle('rendah', rendah);
-  kartu.querySelector('.satuan-harga').textContent = `/ ${km.satuan}${km.isi > 1 ? ` (isi ${km.isi} ${p.satuan || 'pcs'})` : ''}${aktif !== def ? ` · standar ${rupiah(def)}` : ''}`;
-  const w = kartu.querySelector('.peringatan-harga');
-  w.hidden = !rendah;
-  w.textContent = rendah ? `⚠ Di bawah batas minimal ${rupiah(batas)} (${infoHarga(kartu).aturanBatas})` : '';
+function segarkanHarga(kartu) {
+  const { p, km, aktif } = infoHarga(kartu);
+  kartu.querySelector('.harga-klik').textContent = rupiah(aktif);
+  kartu.querySelector('.satuan-harga').textContent = `/ ${km.satuan}${km.isi > 1 ? ` (isi ${km.isi} ${p.satuan || 'pcs'})` : ''}`;
 }
 
-function terapkanHarga(kartu) {
-  const input = kartu.querySelector('.harga-input');
-  if (input.hidden) return;
-  input.hidden = true;
-  kartu.querySelector('.harga-klik').hidden = false;
-  const v = input.value.trim();
-  if (v === '') delete kartu.dataset.hargaJual;
-  else {
-    const n = Number(v);
-    if (!Number.isSafeInteger(n) || n < 0) alert('Harga harus berupa angka bulat, minimal 0.');
-    else kartu.dataset.hargaJual = n;
-  }
-  segarkanHarga(kartu);
-}
-
-elKatalog.addEventListener('click', e => {
-  if (!e.target.matches('.harga-klik')) return;
-  const kartu = e.target.closest('form');
-  const input = kartu.querySelector('.harga-input');
-  input.value = infoHarga(kartu).aktif;
-  e.target.hidden = true;
-  input.hidden = false;
-  input.focus();
-  input.select();
-});
-elKatalog.addEventListener('input', e => {
-  if (e.target.matches('.harga-input') && e.target.value !== '') segarkanHarga(e.target.closest('form'), Number(e.target.value));
-});
-elKatalog.addEventListener('keydown', e => {
-  if (!e.target.matches('.harga-input')) return;
-  const kartu = e.target.closest('form');
-  if (e.key === 'Enter') { e.preventDefault(); terapkanHarga(kartu); }
-  if (e.key === 'Escape') { e.target.value = ''; e.target.hidden = true; kartu.querySelector('.harga-klik').hidden = false; segarkanHarga(kartu); }
-});
-elKatalog.addEventListener('focusout', e => { if (e.target.matches('.harga-input')) terapkanHarga(e.target.closest('form')); });
 elKatalog.addEventListener('change', e => {
   if (!e.target.matches('.kemasan')) return;
-  const kartu = e.target.closest('form');
-  delete kartu.dataset.hargaJual;
-  segarkanHarga(kartu);
+  segarkanHarga(e.target.closest('form'));
 });
 
 function tampilKeranjang() {
-  const items = detailKeranjang();
+  // Baris memakai nomor asli di keranjang, supaya jumlah/catatan/hapus mengenai baris yang benar
+  const baris = ambilKeranjang().map((k, n) => ({ n, i: itemDariKeranjang(k) })).filter(x => x.i);
+  const items = baris.map(x => x.i);
+
+  // Update tombol float
   const totalQty = items.reduce((t, i) => t + i.qty, 0);
   btnFloat.hidden = totalQty === 0;
   angkaFloat.textContent = totalQty;
 
   if (!items.length) { elKeranjang.innerHTML = '<p class="redup">Keranjang masih kosong.</p>'; return; }
   elKeranjang.innerHTML = `
-    <ul class="daftar">${items.map((i, n) => `
-      <li><span><strong>${aman(i.nama)}</strong> — ${aman(labelVarian(i))}<br>
-        ${i.catatan ? `<small>Catatan: ${aman(i.catatan)}</small><br>` : ''}
-        <small>${aman(teksJumlah(i))} × ${rupiah(i.harga)} = ${rupiah(i.qty * i.harga)}${i.hargaJual !== undefined ? ' · harga diubah' : ''}</small>${i.batas && i.harga < i.batas ? '<br><small class="habis">⚠ Di bawah batas minimal</small>' : ''}</span>
+    <ul class="daftar">${baris.map(({ n, i }) => `
+      <li style="align-items:flex-start;"><span style="flex:1;min-width:0;"><strong>${aman(i.nama)}</strong> — ${aman(labelVarian(i))}<br>
+        <span class="aksi-baris" style="margin:6px 0 4px;"><input type="number" class="k-qty" data-n="${n}" min="1" step="1" value="${i.qty}" inputmode="numeric" style="width:80px;margin:0;" aria-label="Jumlah ${aman(i.nama)} ${aman(labelVarian(i))}"> <small>${aman(i.satuan || 'pcs')} × ${rupiah(i.harga)}</small></span>
+        <input class="k-cat" data-n="${n}" maxlength="200" value="${aman(i.catatan || '')}" placeholder="Catatan (opsional)" style="margin:0 0 4px;" aria-label="Catatan ${aman(i.nama)}"><br>
+        <small>= ${rupiah(i.qty * i.harga)}</small></span>
         <button type="button" class="kecil bahaya" data-hapus="${n}">Hapus</button></li>`).join('')}
     </ul>
     <p class="total">Total: ${rupiah(hitungTotal(items))}</p>`;
 }
+
+elKeranjang.addEventListener('change', e => {
+  const t = e.target;
+  if (!t.matches('.k-qty, .k-cat')) return;
+  const daftar = ambilKeranjang();
+  const k = daftar[Number(t.dataset.n)];
+  if (!k) return tampilKeranjang();
+  if (t.matches('.k-qty')) {
+    const q = Number(t.value);
+    if (!Number.isSafeInteger(q) || q < 1) { alert('Jumlah harus bilangan bulat minimal 1. Untuk membuang barang, tekan Hapus.'); return tampilKeranjang(); }
+    k.qty = q;
+  } else k.catatan = t.value.trim();
+  simpanKeranjang(daftar);
+  tampilKeranjang();
+});
+
+elKeranjang.addEventListener('click', e => {
+  const n = e.target.dataset.hapus;
+  if (n === undefined) return;
+  simpanKeranjang(ambilKeranjang().filter((_, idx) => idx !== Number(n)));
+  tampilKeranjang();
+});
 
 const dialogPilih = document.getElementById('dialogPilih');
 const formPilih = document.getElementById('formPilih');
@@ -1488,6 +1791,7 @@ function toast(teks) {
   waktuToast = setTimeout(() => { elToast.hidden = true; }, 2500);
 }
 
+// Klik "+ Tambah" pada kartu: pop-up pilihan warna/ukuran dan jumlah muncul otomatis
 function bukaPilihan(kartu) {
   const p = cariProdukId(kartu.dataset.id);
   if (!p) return;
@@ -1496,11 +1800,13 @@ function bukaPilihan(kartu) {
   document.getElementById('ringkasPilih').textContent = `${kartu.querySelector('.harga-klik').textContent} ${kartu.querySelector('.satuan-harga').textContent}`;
   document.getElementById('isiPilih').innerHTML = panelWarna(p);
   dialogPilih.showModal();
+  catatMinat(p.id);
   formPilih.querySelector('.qty-warna')?.focus();
 }
 elKatalog.addEventListener('submit', e => { e.preventDefault(); bukaPilihan(e.target); });
 document.getElementById('btnTutupPilih').addEventListener('click', () => dialogPilih.close());
 
+// Tombol + di sebelah kanan baris: buka/tutup kolom catatan untuk baris itu
 formPilih.addEventListener('click', e => {
   const t = e.target.closest('.plus-cat');
   if (!t) return;
@@ -1530,26 +1836,14 @@ formPilih.addEventListener('submit', e => {
   }
   const catatanBaris = g => (formPilih.querySelector(`.catatan-baris[data-g="${g}"]`)?.value || '').trim();
   const pilihanItem = isi.map(i => ({ warna: i.dataset.warna, ukuran: i.dataset.ukuran || '', qty: Number(i.value), catatan: catatanBaris(i.dataset.g) }));
-  const h = infoHarga(kartu);
-  if (h.batas > 0 && h.aktif < h.batas &&
-      !confirm(`PERINGATAN: harga ${rupiah(h.aktif)} di bawah batas minimal ${rupiah(h.batas)} (${h.aturanBatas}).\n\nTetap tambahkan ke keranjang?`)) return;
-  const hargaJual = h.aktif !== h.def ? h.aktif : undefined;
   try {
-    tambahKeKeranjang(pilihanItem.map(x => ({ productId: kartu.dataset.id, warna: x.warna, ukuran: x.ukuran, kemasan, qty: x.qty, hargaJual, catatan: x.catatan })));
+    tambahKeKeranjang(pilihanItem.map(x => ({ productId: kartu.dataset.id, warna: x.warna, ukuran: x.ukuran, kemasan, qty: x.qty, catatan: x.catatan })));
   } catch (err) { return alert(err.message); }
-  delete kartu.dataset.hargaJual; segarkanHarga(kartu);
   dialogPilih.close();
   tampilKeranjang();
   toast(`Ditambahkan: ${kartu.querySelector('h3').textContent} — ${pilihanItem.map(x => `${namaVarian(x.warna, x.ukuran) || x.warna} × ${x.qty}`).join(', ')} ${namaSatuan}`);
 });
 
-elKeranjang.addEventListener('click', e => {
-  const n = e.target.dataset.hapus;
-  if (n === undefined) return;
-  const item = detailKeranjang()[Number(n)];
-  simpanKeranjang(ambilKeranjang().filter(k => !(k.productId === item.productId && k.warna === item.warna && samaUkuran(k, item) && samaKemasan(k, item) && (k.catatan || '') === (item.catatan || '') && (k.hargaJual ?? null) === (item.hargaJual ?? null))));
-  tampilKeranjang();
-});
 
 const elPilihPlg = document.getElementById('pilihPelanggan');
 function tampilPilihanPelanggan(kembar) {
@@ -1564,7 +1858,58 @@ function tampilPilihanPelanggan(kembar) {
   if (lama) lama.checked = true;
   elPilihPlg.hidden = false;
 }
-form.namaPelanggan.addEventListener('input', () => tampilPilihanPelanggan());
+/* Saran nama: cocok di awal nama / kata / bagian nama, dan salah ketik ringan (selisih 1-2 huruf) */
+const elSaran = document.getElementById('saranPelanggan');
+function jarakEdit(a, b) {
+  if (Math.abs(a.length - b.length) > 2) return 9;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+function cariSaranPelanggan(teks) {
+  const k = normNama(teks);
+  if (k.length < 2) return [];
+  const hasil = [];
+  for (const c of ambilPelanggan()) {
+    const n = normNama(c.nama);
+    let skor = null;
+    if (n === k) return []; // sudah sama persis: pilihan nomor pelanggan yang menangani
+    if (n.startsWith(k)) skor = 0;
+    else if (n.split(' ').some(w => w.startsWith(k))) skor = 1;
+    else if (n.includes(k)) skor = 2;
+    else if (k.length >= 3) {
+      const batas = k.length >= 6 ? 2 : 1;
+      if ([n.slice(0, k.length), ...n.split(' ')].some(x => jarakEdit(x, k) <= batas)) skor = 3;
+    }
+    if (skor !== null) hasil.push({ c, skor });
+  }
+  return hasil.sort((a, b) => a.skor - b.skor || a.c.nama.localeCompare(b.c.nama, 'id')).slice(0, 5).map(x => x.c);
+}
+function tampilSaran() {
+  const daftar = cariSaranPelanggan(form.namaPelanggan.value);
+  if (!daftar.length) { elSaran.hidden = true; elSaran.innerHTML = ''; return; }
+  elSaran.innerHTML = '<small class="redup">Maksudnya pelanggan ini? Ketuk untuk memilih:</small>' + daftar.map(c =>
+    `<button type="button" data-plg="${aman(c.id)}"><strong>${aman(c.nama)}</strong> <small class="redup">${aman(c.kode)}</small></button>`).join('');
+  elSaran.hidden = false;
+}
+elSaran.addEventListener('click', e => {
+  const b = e.target.closest('button[data-plg]');
+  if (!b) return;
+  const c = ambilPelanggan().find(x => x.id === b.dataset.plg);
+  if (!c) return;
+  form.namaPelanggan.value = c.nama;
+  if (!form.telepon.value && c.telepon) form.telepon.value = c.telepon;
+  if (!form.alamat.value && c.alamat) form.alamat.value = c.alamat;
+  elSaran.hidden = true; elSaran.innerHTML = '';
+  tampilPilihanPelanggan();
+  const r = [...elPilihPlg.querySelectorAll('input')].find(i => i.value === c.id);
+  if (r) r.checked = true;
+});
+form.namaPelanggan.addEventListener('input', () => { tampilPilihanPelanggan(); tampilSaran(); });
 
 form.addEventListener('submit', async e => {
   e.preventDefault();
@@ -1592,10 +1937,12 @@ form.addEventListener('submit', async e => {
   tombol.disabled = false;
   form.reset();
   tampilPilihanPelanggan();
+  tampilSaran();
   tampilKeranjang();
   tampilPesan(`Pesanan <strong>${p.nomor}</strong> tersimpan untuk ${aman(p.namaPelanggan)} (${aman(p.pelangganKode)}). <button type="button" class="kecil" data-lihat="${aman(p.id)}">Lihat nota</button>`, 'sukses');
 });
 
+// Event buka dialog keranjang
 btnFloat.addEventListener('click', () => {
   dialogKeranjang.showModal();
 });
@@ -1608,7 +1955,7 @@ tampilKeranjang();
 const dialogFoto = document.createElement('dialog');
 dialogFoto.id = 'dialogFoto';
 dialogFoto.innerHTML = `
-  <div class="foto-kepala"><strong id="fotoJudul"></strong><button type="button" id="fotoTutup" class="kecil">Tutup ✕</button></div>
+  <div class="foto-kepala"><strong id="fotoJudul"></strong><span class="foto-aksi"><button type="button" id="fotoBagikan" class="kecil bagikan" title="Bagikan produk ini ke pelanggan">⤴ Bagikan</button> <button type="button" id="fotoTutup" class="kecil">Tutup ✕</button></span></div>
   <div class="foto-besar">
     <button type="button" id="fotoSebelum" aria-label="Foto sebelumnya">‹</button>
     <img id="fotoUtama" alt="">
@@ -1618,6 +1965,7 @@ dialogFoto.innerHTML = `
   <div class="foto-thumb" id="fotoThumb"></div>`;
 document.body.appendChild(dialogFoto);
 let fotoDaftar = [];
+let fotoIdProduk = '';
 let fotoNo = 0;
 
 function tampilFoto(n) {
@@ -1630,6 +1978,7 @@ function tampilFoto(n) {
 function bukaFoto(idProduk) {
   const p = cariProdukId(idProduk);
   if (!p) return;
+  fotoIdProduk = p.id;
   fotoDaftar = [p.gambar, ...(p.galeri || [])];
   const banyak = fotoDaftar.length > 1;
   document.getElementById('fotoJudul').textContent = p.nama;
@@ -1646,6 +1995,14 @@ elKatalog.addEventListener('click', e => {
   if (tombol) bukaFoto(tombol.dataset.foto);
 });
 document.getElementById('fotoTutup').addEventListener('click', () => dialogFoto.close());
+document.getElementById('fotoBagikan').addEventListener('click', async e => {
+  const tombol = e.currentTarget;
+  if (await bagikanProduk(fotoIdProduk) === 'disalin') {
+    // toast tertutup pop-up, jadi kabarnya ditaruh di tombol sendiri
+    tombol.textContent = '✓ Tautan disalin';
+    setTimeout(() => { tombol.textContent = '⤴ Bagikan'; }, 2000);
+  }
+});
 document.getElementById('fotoSebelum').addEventListener('click', () => tampilFoto(fotoNo - 1));
 document.getElementById('fotoBerikut').addEventListener('click', () => tampilFoto(fotoNo + 1));
 document.getElementById('fotoThumb').addEventListener('click', e => {
@@ -1682,10 +2039,13 @@ let idEdit = null;
 const formRekap = document.getElementById('formRekap');
 const elRekap = document.getElementById('rekap');
 let rentangRekap = null;
+let rekapTerakhir = null;
 
+// --- FITUR IMPORT / RESTOCK CSV ---
 const fileImportCsv = document.getElementById('fileImportCsv');
+// Baca CSV: pemisah koma / titik koma / tab (Excel Indonesia memakai titik koma), tanda kutip, dan BOM
 function bacaCsv(teks) {
-  teks = teks.replace(/^\uFEFF/, '');
+  teks = teks.replace(/^﻿/, '');
   const baris0 = teks.split(/\r?\n/).find(b => b.trim()) || '';
   const pemisah = [',', ';', '\t'].map(c => [c, baris0.split(c).length]).sort((a, b) => b[1] - a[1])[0][0];
   const hasil = [];
@@ -1712,6 +2072,7 @@ if (fileImportCsv) {
       try {
         const baris = bacaCsv(String(reader.result));
         if (baris.length < 2) return alert('File CSV kosong atau format salah.');
+        // Kolom dicari berdasarkan NAMA header (urutan bebas). Kolom foto/gambar sengaja diabaikan.
         const header = baris[0].map(h => h.trim().toLowerCase());
         const kolom = (...nama) => header.findIndex(h => nama.includes(h));
         const k = {
@@ -1757,6 +2118,7 @@ if (fileImportCsv) {
           const lama = produkGlobal.find(p => p.nama.toLowerCase() === nama.toLowerCase());
 
           if (lama) {
+            // Produk sudah ada: stok DITAMBAHKAN per varian (warna + ukuran); varian baru dibuat bila belum ada
             for (const v of varianBaru) {
               const ada = lama.warna.find(x => x.nama.toLowerCase() === v.nama.toLowerCase() && (x.ukuran || '') === v.ukuran);
               if (ada) ada.stok = (ada.stok || 0) + v.stok; else lama.warna.push(v);
@@ -1812,6 +2174,7 @@ if (fileImportCsv) {
     reader.readAsText(file);
   });
 }
+// --- AKHIR FITUR IMPORT / RESTOCK CSV ---
 
 function infoBelumAdaPesanan() {
   const pcs = ambilKeranjang().length;
@@ -1823,87 +2186,77 @@ function infoBelumAdaPesanan() {
 
 function tampilRekap() {
   if (!rentangRekap) return;
-  const { mulai, selesai } = rentangRekap;
-  const r = buatRekap(mulai, selesai);
+  const { mulai, selesai, filter } = rentangRekap;
+  const r = buatRekap(mulai, selesai, filter);
   const hari = t => new Date(t + 'T00:00:00').toLocaleDateString('id-ID', { dateStyle: 'medium' });
-  const judul = `<p><strong>${hari(mulai)} – ${hari(selesai)}</strong> · ${r.jumlahPesanan} pesanan (semua status)</p>`;
+  const filterTeks = [filter.status && `Status: ${filter.status === 'hutang' ? 'ada hutang barang' : filter.status}`, filter.pelanggan && `Pelanggan: ${filter.pelanggan}`,
+    filter.kategori && `Kategori: ${filter.kategori}`, filter.cariProduk && `Produk: "${filter.cariProduk}"`,
+    filter.tampil && (filter.tampil === 'kurang' ? 'Hanya yang kurang stok' : 'Hanya hutang barang')].filter(Boolean).join(' · ');
+  const judulTeks = `${hari(mulai)} – ${hari(selesai)} · ${r.jumlahPesanan} pesanan (${filter.status && filter.status !== 'hutang' ? 'status ' + filter.status : 'semua status'})`;
+  const judul = `<p><strong>${hari(mulai)} – ${hari(selesai)}</strong> · ${r.jumlahPesanan} pesanan (${filter.status && filter.status !== 'hutang' ? 'status ' + aman(filter.status) : 'semua status'})${filterTeks ? `<br><small class="redup">Filter: ${aman(filterTeks)}</small>` : ''}</p>`;
+  rekapTerakhir = null;
   if (!r.baris.length) {
     const semua = ambilPesanan();
-    elRekap.innerHTML = judul + (semua.length
+    elRekap.innerHTML = judul + (filterTeks ? '<p class="redup">Tidak ada barang yang cocok dengan filter ini. Coba longgarkan filter.</p>' : semua.length
       ? `<p class="redup">Tidak ada pesanan pada rentang tanggal ini. Total pesanan tersimpan: ${semua.length}, tanggal: ${
           [...new Set(semua.map(p => hari(tanggalLokal(p.dibuat))))].join(', ')}.</p>`
       : infoBelumAdaPesanan());
     return;
   }
-
-  // Ringkasan hutang orderan barang (apa saja & ke siapa saja)
-  const hutangAktif = r.hutangDetail.filter(h => h.keadaan === 'hutang');
-  const hutangGagal = r.hutangDetail.filter(h => h.keadaan === 'gagal');
-  const pelangganHutang = [...new Map(r.hutangDetail.map(h => [
-    `${h.pelangganKode || ''}||${h.pelangganNama}`,
-    `${h.pelangganNama}${h.pelangganKode ? ` (${h.pelangganKode})` : ''}`
-  ])).values()];
-
-  const hutangPerSatuan = new Map();
-  for (const h of r.hutangDetail) {
-    hutangPerSatuan.set(h.satuan, (hutangPerSatuan.get(h.satuan) || 0) + h.sisaQty);
-  }
-
-  const blokHutang = `
-    <div class="kotak-hutang">
-      <h3 class="judul-rincian" style="margin-top:0;">Hutang Orderan Barang (Apa Saja & Ke Siapa Saja)</h3>
-      ${r.hutangDetail.length ? `
-        <p class="ringkas-rekap">
-          <span class="lencana s-Hutang">Hutang aktif: ${hutangAktif.length} item</span>
-          <span class="lencana s-Gagal">Lewat batas (${HARI_HUTANG} hr): ${hutangGagal.length} item</span>
-          <span class="lencana" style="background:#eef1f5;color:#1f2933;">Total sisa hutang: ${aman([...hutangPerSatuan].map(([s, n]) => `${n} ${s}`).join(' + '))}</span>
-          <span class="lencana" style="background:#eef1f5;color:#1f2933;">Pelanggan terdampak (${pelangganHutang.length}): ${aman(pelangganHutang.join(', '))}</span>
-        </p>
-        <div class="gulir"><table class="tabel-rekap">
-          <thead><tr><th>Pelanggan</th><th>No. Pesanan</th><th>Barang</th><th>Warna</th><th>Ukuran</th><th class="angka">Dipesan</th><th class="angka">Siap</th><th class="angka">Hutang</th><th>Status</th></tr></thead>
-          <tbody>${r.hutangDetail.map(h => {
-            const ketStatus = h.keadaan === 'gagal'
-              ? `<span class="lencana s-Gagal">Gagal (lewat ${HARI_HUTANG} hr)</span>`
-              : `<span class="lencana s-Hutang">Hutang${h.hariSisa !== null ? ` · sisa ${h.hariSisa} hr` : ''}</span>`;
-            return `<tr class="baris-kurang">
-              <td><strong>${aman(h.pelangganNama)}</strong>${h.pelangganKode ? `<br><small class="redup">${aman(h.pelangganKode)}</small>` : ''}${h.telepon ? `<br><small class="redup">${aman(h.telepon)}</small>` : ''}</td>
-              <td>${aman(h.nomor)}<br><small class="redup">${aman(h.statusPesanan)}</small></td>
-              <td><strong>${aman(h.nama)}</strong></td>
-              <td>${aman(h.warna)}</td>
-              <td>${aman(h.ukuran || '–')}</td>
-              <td class="angka">${h.dipesan} ${aman(h.satuan)}</td>
-              <td class="angka">${h.siap} ${aman(h.satuan)}</td>
-              <td class="angka"><strong class="habis">${h.sisaQty} ${aman(h.satuan)}</strong></td>
-              <td>${ketStatus}</td>
-            </tr>`;
-          }).join('')}</tbody>
-        </table></div>
-      ` : '<p class="cukup" style="margin:4px 0 0;"><strong>✓ Tidak ada hutang orderan barang</strong> pada pesanan di rentang tanggal ini (semua item sudah tercentang siap).</p>'}
-    </div>`;
-
+  const lencanaHutang = b => b.hutang > 0 ? ` <span class="lencana s-Hutang">Hutang ${b.hutang} ${aman(b.dasar)} · belum terkonfirmasi</span>` : '';
   const status = b => ({
+    hutang: '',
     sudah: '<span class="lencana s-Selesai">Sudah disiapkan</span>',
     cukup: '<span class="lencana s-Selesai">✓ Terpenuhi</span>',
     kurang: `<span class="lencana s-kurang">✕ Kurang ${b.kurang} ${aman(b.dasar)}</span>`,
     hilang: '<span class="lencana s-kurang">Produk/warna tidak ditemukan</span>'
-  }[b.status]);
+  }[b.status]) + lencanaHutang(b);
   const hitung = k => r.baris.filter(b => b.status === k).length;
+  const hutangPerSatuan = new Map();
+  r.baris.filter(b => b.hutang > 0).forEach(b => hutangPerSatuan.set(b.dasar, (hutangPerSatuan.get(b.dasar) || 0) + b.hutang));
   const kurangPerSatuan = new Map();
   r.baris.filter(b => b.status === 'kurang').forEach(b => kurangPerSatuan.set(b.dasar, (kurangPerSatuan.get(b.dasar) || 0) + b.kurang));
   const ringkas = `<p class="ringkas-rekap">
     <span class="lencana s-Selesai">✓ ${hitung('cukup') + hitung('sudah')} item aman</span>
+    ${hutangPerSatuan.size ? `<span class="lencana s-Hutang">Hutang barang (belum terkonfirmasi): ${[...hutangPerSatuan].map(([s, n]) => `${n} ${aman(s)}`).join(' + ')}</span>` : ''}
     ${hitung('kurang') + hitung('hilang') ? `<span class="lencana s-kurang">✕ ${hitung('kurang') + hitung('hilang')} item kurang${
       kurangPerSatuan.size ? ': total ' + [...kurangPerSatuan].map(([s, n]) => `${n} ${aman(s)}`).join(' + ') + ' harus dibeli' : ''}</span>` : ''}</p>`;
-
-  elRekap.innerHTML = judul + blokHutang +
-    `<h3 class="judul-rincian">Rekap Produksi & Kesiapan Stok</h3>` + ringkas +
-    `<table class="tabel-rekap">
-    <thead><tr><th>Nama Produk</th><th>Warna</th><th>Ukuran</th><th>Dipesan</th><th class="angka">Total</th><th class="angka">Belum disiapkan</th><th class="angka">Stok</th><th>Status</th></tr></thead>
-    <tbody>${r.baris.map(b => `<tr class="${b.status === 'kurang' || b.status === 'hilang' ? 'baris-kurang' : ''}"><td>${aman(b.nama)}</td><td>${aman(b.warna)}</td><td>${aman(b.ukuran || '–')}</td><td>${aman(b.pesanan)}</td><td class="angka">${b.qty} ${aman(b.dasar)}</td><td class="angka">${b.belum} ${aman(b.dasar)}</td><td class="angka">${b.stok === null ? '–' : b.stok}</td><td>${status(b)}</td></tr>`).join('')}</tbody>
-    <tfoot><tr><th colspan="4">Total</th><th class="angka">${aman(r.total)}</th><th colspan="3"></th></tr></tfoot>
+  rekapTerakhir = { r, judulTeks, filterTeks };
+  elRekap.innerHTML = judul + `<div class="aksi tanpa-cetak" style="margin: 0 0 8px;"><button type="button" class="utama" id="btnCetakRekap">Cetak / Simpan PDF</button></div>` + ringkas + `<table class="tabel-rekap">
+    <thead><tr><th>Nama Produk</th><th>Warna</th><th>Ukuran</th><th>Dipesan</th><th class="angka">Total</th><th class="angka">Belum disiapkan</th><th class="angka">Hutang</th><th class="angka">Stok</th><th>Status</th></tr></thead>
+    <tbody>${r.baris.map(b => `<tr class="${b.status === 'kurang' || b.status === 'hilang' ? 'baris-kurang' : ''}"><td>${aman(b.nama)}</td><td>${aman(b.warna)}</td><td>${aman(b.ukuran || '–')}</td><td>${aman(b.pesanan)}</td><td class="angka">${b.qty} ${aman(b.dasar)}</td><td class="angka">${b.belum} ${aman(b.dasar)}</td><td class="angka">${b.hutang ? `<strong class="habis">${b.hutang} ${aman(b.dasar)}</strong>` : '–'}</td><td class="angka">${b.stok === null ? '–' : b.stok}</td><td>${status(b)}</td></tr>`).join('')}</tbody>
+    <tfoot><tr><th colspan="4">Total</th><th class="angka">${aman(r.total)}</th><th colspan="4"></th></tr></tfoot>
   </table>
-  <p class="redup"><small>Hutang orderan dihitung dari selisih jumlah dipesan vs jumlah yang sudah dicentang <strong>Siap</strong>. Status stok membandingkan pesanan yang <strong>belum disiapkan</strong> (status Baru) dengan stok sekarang.</small></p>`;
+  <p class="redup"><small>Status membandingkan pesanan yang <strong>belum disiapkan</strong> (status Baru) dengan stok sekarang. Pesanan Diproses/Selesai dianggap sudah disiapkan. Barang yang tidak dicentang siap di daftar pesanan <strong>bukan</strong> dianggap disiapkan: ditampilkan sebagai <strong>Hutang (belum terkonfirmasi)</strong> sampai dicentang, atau menjadi orderan gagal setelah 7 hari. Stok minus berarti masih ada utang barang dan ikut dihitung.</small></p>`;
 }
+
+function isiFilterRekap() {
+  document.getElementById('daftarPlgRekap').innerHTML = ambilPelanggan().map(c => `<option value="${aman(c.nama)}">${aman(c.kode)}</option>`).join('');
+  const sel = formRekap.elements.kategori, lama = sel.value;
+  sel.innerHTML = '<option value="">Semua kategori</option>' + daftarKategori().map(k => `<option value="${aman(k)}">${aman(k)}</option>`).join('');
+  sel.value = lama;
+}
+document.getElementById('detailRekap').addEventListener('toggle', e => { if (e.target.open) isiFilterRekap(); });
+formRekap.elements.pelanggan.addEventListener('focus', isiFilterRekap);
+
+// Cetak / simpan PDF: halaman lanskap A4 berisi tabel sesuai filter yang sedang tampil
+function cetakRekap() {
+  if (!rekapTerakhir) return alert('Tampilkan rekap dulu.');
+  const { r, judulTeks, filterTeks } = rekapTerakhir;
+  const teksStatus = b => ({ hutang: '', sudah: 'Sudah disiapkan', cukup: 'Terpenuhi', kurang: `Kurang ${b.kurang} ${b.dasar}`, hilang: 'Produk/warna tidak ditemukan' }[b.status])
+    + (b.hutang > 0 ? `${b.status === 'hutang' ? '' : '; '}Hutang ${b.hutang} ${b.dasar} (belum terkonfirmasi)` : '');
+  areaCetak.innerHTML = `<div class="cetak-rekap"><h2>${aman(ambilToko().nama || 'Toko')} — Rekap Pesanan</h2>
+    <p>${aman(judulTeks)}</p>${filterTeks ? `<p>Filter: ${aman(filterTeks)}</p>` : ''}<p>Dicetak: ${aman(tanggal(new Date().toISOString()))}</p>
+    <table><thead><tr><th>Nama Produk</th><th>Warna</th><th>Ukuran</th><th>Dipesan</th><th class="angka">Total</th><th class="angka">Belum disiapkan</th><th class="angka">Hutang</th><th class="angka">Stok</th><th>Status</th></tr></thead>
+    <tbody>${r.baris.map(b => `<tr><td>${aman(b.nama)}</td><td>${aman(b.warna)}</td><td>${aman(b.ukuran || '–')}</td><td>${aman(b.pesanan)}</td><td class="angka">${b.qty} ${aman(b.dasar)}</td><td class="angka">${b.belum} ${aman(b.dasar)}</td><td class="angka">${b.hutang || 0}</td><td class="angka">${b.stok === null ? '–' : b.stok}</td><td>${aman(teksStatus(b))}</td></tr>`).join('')}</tbody>
+    <tfoot><tr><th colspan="4">Total</th><th class="angka">${aman(r.total)}</th><th colspan="4"></th></tr></tfoot></table></div>`;
+  let st = document.getElementById('gayaHalaman');
+  if (!st) { st = document.createElement('style'); st.id = 'gayaHalaman'; document.head.appendChild(st); }
+  st.textContent = '@page { size: A4 landscape; margin: 10mm }';
+  document.body.classList.add('cetak-nota');
+  window.print();
+}
+elRekap.addEventListener('click', e => { if (e.target.closest('#btnCetakRekap')) cetakRekap(); });
 
 formRekap.addEventListener('submit', e => {
   e.preventDefault();
@@ -1911,7 +2264,8 @@ formRekap.addEventListener('submit', e => {
   const selesai = formRekap.elements.selesai.value;
   if (!mulai || !selesai) return alert('Isi Tanggal Mulai dan Tanggal Selesai.');
   if (mulai > selesai) return alert('Tanggal Mulai tidak boleh setelah Tanggal Selesai.');
-  rentangRekap = { mulai, selesai };
+  const f = formRekap.elements;
+  rentangRekap = { mulai, selesai, filter: { status: f.status.value, pelanggan: f.pelanggan.value.trim(), kategori: f.kategori.value, cariProduk: f.cariProduk.value.trim(), tampil: f.tampil.value } };
   tampilRekap();
 });
 
@@ -1963,26 +2317,33 @@ function kartuPesanan(p) {
   return `
     <article class="pesanan">
       <div class="kepala">
-        <div><strong>${aman(p.namaPelanggan)}</strong>${p.pelangganKode ? ` <small class="redup">${aman(p.pelangganKode)}</small>` : ''}<br><small class="redup">${p.nomor} · ${tanggal(p.dibuat)}</small></div>
+        <div><strong>${aman(p.namaPelanggan)}</strong>${p.pelangganKode ? ` <small class="redup">${aman(p.pelangganKode)}</small>` : ''}<br><small class="redup">${p.nomor} · ${tanggal(p.dibuat)}${p.pengunjung ? ` · membuka katalog ${p.pengunjung.kunjungan}×` : ''}</small></div>
         <div class="lencana-kolom"><span class="lencana s-${p.status}">${p.status}</span>${lencanaSiap}</div>
       </div>
       <div><small>Pembayaran: <strong>${aman(teksBayar(p))}</strong></small> <button type="button" class="kecil" data-bayar="${id}">${p.pembayaran ? 'Ubah' : 'Atur'} pembayaran</button></div>
+      ${p.lanjutanDari ? `<div><small class="redup">↪ Lanjutan dari <strong>${aman(p.lanjutanDari.nomor)}</strong> (barang yang waktu itu belum siap)</small></div>` : ''}
+      ${(p.sisaKe || []).length ? `<div><small class="redup">Barang yang belum siap dipindah ke <strong>${p.sisaKe.map(x => aman(x.nomor)).join(', ')}</strong></small></div>` : ''}
       ${p.telepon ? `<div><small>Telepon: ${aman(p.telepon)}</small></div>` : ''}
+      ${p.alamat ? `<div><small>Alamat: ${aman(p.alamat)}</small></div>` : ''}
       ${p.catatan ? `<div><small>Catatan: ${aman(p.catatan)}</small></div>` : ''}
       <div class="gulir"><table>
         <thead><tr><th>Barang</th><th>Warna</th><th>Ukuran</th><th class="angka">Jumlah</th><th>Siap kirim</th></tr></thead>
         <tbody>${baris}</tbody></table></div>
+      ${(p.retur || []).length ? `<div class="kotak-persiapan"><strong>Retur</strong> <small class="redup">(−${rupiah(nilaiRetur(p))})</small><br>${p.retur.map(r => r.items.map(i => `<small>${tanggal(r.tanggal)} · ${aman(i.nama)} — ${aman(labelVarian(i))}: ${i.qty} ${aman(i.satuan || 'pcs')}${r.kembaliStok ? ' (kembali ke stok)' : ''}${r.alasan ? ' · ' + aman(r.alasan) : ''}</small>`).join('<br>')).join('<br>')}</div>` : ''}
       ${persiapan.length ? `<div class="kotak-persiapan"><strong>Barang persiapan</strong> <small class="redup">(tidak masuk nota)</small><br>${persiapan.map(i => `<small>${aman(i.nama)} — ${aman(labelVarian(i))}: ${aman(teksJumlah(i))}</small>`).join('<br>')}</div>` : ''}
       <p class="total">Total: ${rupiah(p.total)}</p>
       ${rincianStok(p)}
       <div class="aksi">${tombol}
+        ${si.keadaan === 'hutang' && pecahSiap(p).siap.length ? `<button data-pisah="${id}" title="Barang yang belum siap dijadikan orderan baru">Pisahkan sisa jadi orderan baru</button>` : ''}
+        <button data-edit="${id}">Edit pesanan</button>
         <button data-nota="${id}">Detail / Nota</button>
+        ${p.status !== 'Baru' ? `<button data-retur="${id}">Retur barang</button>` : ''}
         <button class="bahaya" data-hapus="${id}">Hapus</button></div>
     </article>`;
 }
 
 const elCariPesanan = document.getElementById('cariPesanan');
-let batasPesanan = 30;
+let batasPesanan = 30; // pesanan terbaru lebih dulu; sisanya lewat tombol "Tampilkan lagi"
 function tampilDaftarPesanan() {
   const kata = elCariPesanan.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const teksPesanan = p => [p.nomor, p.namaPelanggan, p.pelangganKode, p.telepon, p.catatan, ...p.items.map(i => `${i.nama} ${i.warna} ${i.ukuran || ''}`)].join(' ').toLowerCase();
@@ -1998,7 +2359,7 @@ function tampilPesanan() {
   tampilRekap();
   tampilKeuangan();
   tampilDaftarPesanan();
-  if (typeof tampilPelanggan === 'function') tampilPelanggan();
+  if (typeof tampilPelanggan === 'function') tampilPelanggan(); // ringkasan pelanggan ikut diperbarui
 }
 elCariPesanan.addEventListener('input', () => { batasPesanan = 30; tampilDaftarPesanan(); });
 document.getElementById('btnCariPesanan').addEventListener('click', tampilDaftarPesanan);
@@ -2022,7 +2383,7 @@ function cocokProduk(p) {
   const t = [p.nama, p.kategori, ...p.warna.map(w => w.nama)].join(' ').toLowerCase();
   return kata.every(k => t.includes(k));
 }
-let batasProduk = 50;
+let batasProduk = 50; // jumlah baris produk yang ditampilkan (bertambah saat "Tampilkan lagi")
 const cariProduk = () => { batasProduk = 50; tampilProduk(); };
 elCariProduk.addEventListener('input', cariProduk);
 document.getElementById('btnCariProduk').addEventListener('click', cariProduk);
@@ -2032,24 +2393,33 @@ const ringkasVarian = p => {
   const teksW = tanpaWarna(p) ? 'Tanpa warna' : (w.length > 6 ? w.slice(0, 6).join(', ') + ` … (${w.length} warna)` : w.join(', '));
   return teksW + (u.length ? ` · Ukuran: ${u.join(', ')}` : '');
 };
+const wadahFormAsal = document.getElementById('detailFormProduk');
 function tampilProduk() {
   tampilStok();
-  const cocok = lihatProduk().filter(cocokProduk);
+  if (elProduk.contains(formProduk)) wadahFormAsal.appendChild(formProduk); // kembalikan form sebelum daftar digambar ulang
+  const semua = lihatProduk();
+  const nomorProduk = new Map(semua.map((x, n) => [x.id, n + 1])); // nomor tetap, tidak berubah saat dicari
+  const cocok = semua.filter(cocokProduk);
   const tampil = cocok.slice(0, batasProduk);
   elProduk.innerHTML = `<p class="redup"><small>${cocok.length} produk${cocok.length > tampil.length ? `, ditampilkan ${tampil.length}` : ''}</small></p><table>
-    <thead><tr><th>Gambar</th><th>Produk</th><th>Harga</th><th>Warna / ukuran</th><th>Aksi</th></tr></thead>
+    <thead><tr><th>No</th><th>Gambar</th><th>Produk</th><th>Harga</th><th>Warna / ukuran</th><th>Aksi</th></tr></thead>
     <tbody>${tampil.map(p => `
       <tr>
+        <td class="angka"><strong>${nomorProduk.get(p.id)}</strong></td>
         <td><img class="mini" src="${aman(p.gambar)}" alt="" loading="lazy" decoding="async">${p.galeri?.length ? `<br><small class="redup">+${p.galeri.length} foto</small>` : ''}</td>
         <td>${aman(p.nama)}${p.kategori ? `<br><small class="redup">${aman(p.kategori)}</small>` : ''}</td>
         <td>${daftarKemasan(p).map(k => `${rupiah(k.harga)} / ${aman(k.satuan)}${k.isi > 1 ? ` <small>(isi ${k.isi})</small>` : ''}`).join('<br>')}${p.modal || p.batasHarga ? `<br><small class="redup">${p.modal ? `Modal ${rupiah(p.modal)} · ` : ''}batas ${rupiah(batasHarga(p))} (${aman(teksAturanBatas(p))})</small>` : '<br><small class="habis">Modal belum diisi</small>'}</td>
         <td><small>${aman(ringkasVarian(p))}</small></td>
         <td><button class="kecil" data-edit="${aman(p.id)}">Edit</button>
           <button class="kecil bahaya" data-buang="${aman(p.id)}">Hapus</button></td>
-      </tr>`).join('')}</tbody></table>${cocok.length > tampil.length
+      </tr>${idEdit === p.id ? `<tr class="baris-edit"><td colspan="6"><div class="slot-form"><strong>Edit produk: ${aman(p.nama)}</strong></div></td></tr>` : ''}`).join('')}</tbody></table>${cocok.length > tampil.length
         ? `<button type="button" class="lebar" data-lagi="produk">Tampilkan 50 lagi (sisa ${cocok.length - tampil.length})</button>` : ''}`;
+  const slot = idEdit && elProduk.querySelector('.slot-form');
+  if (slot) slot.appendChild(formProduk);   // form edit muncul tepat di bawah baris produk
+  else if (idEdit) wadahFormAsal.open = true; // produk tidak sedang tampil di daftar: pakai form di "Tambah Produk"
 }
 
+/* ---- Stok produk (terpisah dari deskripsi produk) ---- */
 const elDaftarStok = document.getElementById('daftarStok');
 const elCariStok = document.getElementById('cariStok');
 const dialogStok = document.getElementById('dialogStok');
@@ -2066,15 +2436,19 @@ function tampilStok() {
     return kata.every(k => t.includes(k));
   });
   const tampil = cocok.slice(0, batasStok);
-  elDaftarStok.innerHTML = `<p class="redup"><small>${cocok.length} produk${cocok.length > tampil.length ? `, ditampilkan ${tampil.length}` : ''}</small></p><table>
-    <thead><tr><th>Produk</th><th>Rincian stok</th><th>Total</th><th>Aksi</th></tr></thead>
-    <tbody>${tampil.map(p => `
-      <tr>
-        <td>${aman(p.nama)}${p.kategori ? `<br><small class="redup">${aman(p.kategori)}</small>` : ''}</td>
-        <td>${rincianProduk(p)}</td>
-        <td>${angkaStok(totalStok(p))} <small class="redup">${aman(p.satuan || 'pcs')}</small></td>
-        <td><button class="kecil" data-stok="${aman(p.id)}">Atur stok</button></td>
-      </tr>`).join('')}</tbody></table>${cocok.length > tampil.length
+  const nomorProduk = new Map(lihatProduk().map((x, n) => [x.id, n + 1]));
+  // Satu baris per varian; Nomor, Produk, Total stok, dan tombol digabung per produk (seperti di Excel)
+  const baris = tampil.map((p, n) => {
+    const v = p.warna.length ? p.warna : [{ nama: '', ukuran: '', stok: 0 }];
+    return v.map((w, k) => `<tr>${k === 0 ? `<td rowspan="${v.length}" class="tengah">${nomorProduk.get(p.id)}</td><td rowspan="${v.length}"><strong>${aman(p.nama)}</strong>${p.kategori ? `<br><small class="redup">${aman(p.kategori)}</small>` : ''}</td>` : ''}
+      <td>${aman(w.ukuran || '')}</td><td>${aman(tanpaWarna(p) ? '' : w.nama)}</td><td class="angka">${angkaStok(Number(w.stok) || 0)}</td>
+      ${k === 0 ? `<td rowspan="${v.length}" class="tengah"><strong>${angkaStok(totalStok(p))}</strong><br><small class="redup">${aman(p.satuan || 'pcs')}</small></td><td rowspan="${v.length}" class="tengah"><button class="kecil" data-stok="${aman(p.id)}">Isi stok</button></td>` : ''}</tr>`).join('');
+  }).join('');
+  elDaftarStok.innerHTML = `<p class="redup"><small>${cocok.length} produk${cocok.length > tampil.length ? `, ditampilkan ${tampil.length}` : ''}</small></p>
+    <table class="tabel-stok-sheet">
+      <thead><tr><th rowspan="2">Nomor</th><th rowspan="2">Produk</th><th colspan="2">Rincian</th><th rowspan="2">Stok</th><th rowspan="2">Total stok</th><th rowspan="2"></th></tr>
+        <tr><th>Ukuran</th><th>Warna</th></tr></thead>
+      <tbody>${baris || '<tr><td colspan="7" class="tengah redup">Tidak ada produk.</td></tr>'}</tbody></table>${cocok.length > tampil.length
         ? `<button type="button" class="lebar" data-lagi="stok">Tampilkan 50 lagi (sisa ${cocok.length - tampil.length})</button>` : ''}`;
 }
 elDaftarStok.addEventListener('click', e => {
@@ -2138,7 +2512,7 @@ document.getElementById('fileImportStok').addEventListener('change', e => {
       let cocok = 0;
       const dipakai = new Set();
       baris.slice(1).forEach((r, n) => {
-        const baris1 = n + 2;
+        const baris1 = n + 2; // nomor baris di file (header = baris 1)
         const nama = ambil(r, k.nama);
         if (!nama) return gagal.push(`Baris ${baris1}: nama kosong`);
         const teks = ambil(r, k.stok).replace(/\s/g, '');
@@ -2175,7 +2549,7 @@ const areaCetak = document.getElementById('areaCetak');
 function bukaNota(id, dariAdmin = false) {
   const p = cariPesanan(id);
   if (!p) { alert('Pesanan sudah tidak ada. Daftar akan dimuat ulang.'); return tampilPesanan(); }
-  if (dariAdmin) {
+  if (dariAdmin) { // admin: barang tercentang yang stoknya kosong/kurang menghentikan pembuatan nota
     const hambatan = hambatanNota(p);
     if (hambatan.length) return alert('Nota belum bisa dibuat:\n\n' + hambatan.join('\n') + (hambatan[0].startsWith('Belum ada') ? '' : '\n\nTambah stok, atau kurangi jumlah yang dicentang siap.'));
   }
@@ -2196,6 +2570,155 @@ document.getElementById('btnCetakNota').addEventListener('click', () => {
 });
 window.addEventListener('afterprint', () => document.body.classList.remove('cetak-nota'));
 
+
+/* ---- Edit pesanan: jumlah, harga, catatan, tambah/hapus barang, data pelanggan ---- */
+const dialogEdit = document.getElementById('dialogEditPesanan');
+const formEdit = document.getElementById('formEditPesanan');
+let draf = null; // { id, items: [{ ...item, __asal: indeks lama | null }] }
+const kunciItem = i => [i.productId, i.warna, i.ukuran || '', i.kemasan || 'satuan'].join('|');
+function sinkronEdit() {
+  if (!draf) return;
+  formEdit.querySelectorAll('tr[data-k]').forEach(tr => {
+    const it = draf.items[Number(tr.dataset.k)];
+    if (!it) return;
+    it.qty = tr.querySelector('.e-qty').value === '' ? NaN : Number(tr.querySelector('.e-qty').value);
+    it.harga = tr.querySelector('.e-harga').value === '' ? NaN : Number(tr.querySelector('.e-harga').value);
+    it.catatan = tr.querySelector('.e-cat').value.trim();
+  });
+}
+function hitungTotalEdit() {
+  sinkronEdit();
+  const total = draf.items.reduce((t, i) => t + (Number.isFinite(i.qty) && Number.isFinite(i.harga) ? i.qty * i.harga : 0), 0);
+  document.getElementById('totalEdit').textContent = 'Total: ' + rupiah(total);
+}
+function gambarEdit() {
+  document.getElementById('isiEdit').innerHTML = `<table><thead><tr><th>Barang</th><th>Jumlah</th><th>Harga / satuan</th><th>Catatan</th><th></th></tr></thead><tbody>${
+    draf.items.map((i, k) => `<tr data-k="${k}"><td>${aman(i.nama)}<br><small class="redup">${aman(labelVarian(i))} · ${aman(i.satuan || 'pcs')}${i.__asal === null ? ' · <b>baru</b>' : ''}</small></td>
+      <td><input type="number" class="e-qty" min="1" step="1" value="${Number.isFinite(i.qty) ? i.qty : ''}" style="width:80px;margin:0" aria-label="Jumlah ${aman(i.nama)}"></td>
+      <td><input type="number" class="e-harga" min="0" step="1" value="${Number.isFinite(i.harga) ? i.harga : ''}" style="width:110px;margin:0" aria-label="Harga ${aman(i.nama)}"></td>
+      <td><input class="e-cat" maxlength="200" value="${aman(i.catatan || '')}" style="margin:0" aria-label="Catatan ${aman(i.nama)}"></td>
+      <td><button type="button" class="kecil bahaya" data-hapus-baris="${k}" aria-label="Hapus baris">✕</button></td></tr>`).join('')}</tbody></table>`;
+  hitungTotalEdit();
+}
+function bukaEditPesanan(p) {
+  draf = { id: p.id, items: p.items.map((i, n) => ({ ...klon(i), __asal: n })) };
+  document.getElementById('nomorEdit').textContent = p.nomor;
+  document.getElementById('infoEdit').textContent = p.stokDipotong
+    ? 'Stok sudah terpotong untuk pesanan ini: perubahan jumlah akan menyesuaikan stok otomatis.' : 'Stok belum terpotong; perubahan hanya mengubah isi pesanan.';
+  formEdit.elements.namaPelanggan.value = p.namaPelanggan || '';
+  formEdit.elements.telepon.value = p.telepon || '';
+  formEdit.elements.alamat.value = p.alamat || '';
+  formEdit.elements.catatan.value = p.catatan || '';
+  document.getElementById('tambahProduk').value = '';
+  document.getElementById('opsiTambah').hidden = true;
+  document.getElementById('daftarProdukEdit').innerHTML = lihatProduk().slice(0, 2000).map(x => `<option value="${aman(x.nama)}"></option>`).join('');
+  gambarEdit();
+  dialogEdit.showModal();
+}
+function pilihProdukTambah() {
+  const nama = document.getElementById('tambahProduk').value.trim().toLowerCase();
+  const pr = lihatProduk().find(x => x.nama.toLowerCase() === nama);
+  const wadah = document.getElementById('opsiTambah');
+  wadah.hidden = !pr;
+  if (!pr) return;
+  document.getElementById('tambahVarian').innerHTML = pr.warna.map((w, n) => `<option value="${n}">${aman(labelVarian({ warna: w.nama, ukuran: w.ukuran }))} (stok ${w.stok})</option>`).join('');
+  document.getElementById('tambahKemasan').innerHTML = daftarKemasan(pr).map(k => `<option value="${k.kode}">${aman(k.satuan)} — ${rupiah(k.harga)}</option>`).join('');
+}
+document.getElementById('tambahProduk').addEventListener('input', pilihProdukTambah);
+document.getElementById('btnTambahBaris').addEventListener('click', () => {
+  const pr = lihatProduk().find(x => x.nama.toLowerCase() === document.getElementById('tambahProduk').value.trim().toLowerCase());
+  const qty = Number(document.getElementById('tambahQty').value);
+  if (!pr) return;
+  if (!Number.isSafeInteger(qty) || qty < 1) return alert('Jumlah harus bilangan bulat minimal 1.');
+  const w = pr.warna[Number(document.getElementById('tambahVarian').value)];
+  const item = itemDariKeranjang({ productId: pr.id, warna: w.nama, ukuran: w.ukuran || '', kemasan: document.getElementById('tambahKemasan').value, qty, catatan: '' });
+  if (!item) return alert('Satuan produk tidak ditemukan.');
+  sinkronEdit();
+  const ada = draf.items.find(x => x.__asal === null && kunciItem(x) === kunciItem(item));
+  if (ada) ada.qty += qty; else draf.items.push({ ...item, __asal: null });
+  gambarEdit();
+});
+formEdit.addEventListener('click', e => {
+  const k = e.target.dataset.hapusBaris;
+  if (k === undefined) return;
+  sinkronEdit();
+  draf.items.splice(Number(k), 1);
+  gambarEdit();
+});
+formEdit.addEventListener('input', e => { if (e.target.matches('.e-qty, .e-harga')) hitungTotalEdit(); });
+document.getElementById('btnBatalEdit').addEventListener('click', () => { draf = null; dialogEdit.close(); });
+
+function simpanEditPesanan() {
+  sinkronEdit();
+  const nama = formEdit.elements.namaPelanggan.value.trim();
+  if (!nama) throw new Error('Nama pelanggan wajib diisi.');
+  if (!draf.items.length) throw new Error('Pesanan harus punya minimal satu barang. Untuk membatalkan pesanan, gunakan tombol Hapus.');
+  for (const i of draf.items) {
+    if (!Number.isSafeInteger(i.qty) || i.qty < 1) throw new Error(`Jumlah ${i.nama} (${labelVarian(i)}) harus bilangan bulat minimal 1.`);
+    if (!Number.isSafeInteger(i.harga) || i.harga < 0) throw new Error(`Harga ${i.nama} (${labelVarian(i)}) harus bilangan bulat minimal 0.`);
+  }
+  const rendah = draf.items.filter(i => i.batas > 0 && i.harga < i.batas).map(i => `${i.nama} (${labelVarian(i)}): ${rupiah(i.harga)}, batas ${rupiah(i.batas)}`);
+  if (rendah.length && !confirm('PERINGATAN: harga di bawah batas minimal.\n\n' + rendah.join('\n') + '\n\nTetap simpan?')) return false;
+  atomik(() => {
+    const semua = ambilPesanan();
+    const p = semua.find(x => x.id === draf.id);
+    if (!p) throw new Error('Pesanan sudah tidak ada.');
+    const lama = p.items;
+    for (let n = 0; n < lama.length; n++) { // barang yang sudah diretur tidak boleh dihapus / dikurangi di bawah jumlah retur
+      const q = qtyDiretur(p, n);
+      if (!q) continue;
+      const baru = draf.items.find(x => x.__asal === n);
+      if (!baru) throw new Error(`${lama[n].nama} (${labelVarian(lama[n])}) sudah diretur ${q}, jadi barisnya tidak bisa dihapus.`);
+      if (baru.qty < q) throw new Error(`${lama[n].nama} (${labelVarian(lama[n])}) sudah diretur ${q}, jumlah tidak boleh kurang dari itu.`);
+    }
+    if (p.stokDipotong) { // stok mengikuti perubahan: kembalikan isi lama, potong isi baru
+      const produk = ambilProduk();
+      for (const i of lama) { const w = cariWarna(produk, i); if (w) w.stok += jumlahDasar(i); }
+      for (const i of draf.items) { const w = cariWarna(produk, i); if (w) w.stok -= jumlahDasar(i); }
+      simpanProduk(produk);
+    }
+    const peta = new Map();
+    const baruItems = draf.items.map((d, n) => {
+      const { __asal, ...isi } = d;
+      if (__asal !== null) {
+        peta.set(__asal, n);
+        const sebelumnya = lama[__asal];
+        const hasil = { ...sebelumnya, qty: isi.qty, harga: isi.harga, catatan: isi.catatan };
+        if (!hasil.catatan) delete hasil.catatan;
+        if (sebelumnya.siap !== undefined && sebelumnya.siap !== null) hasil.siap = Math.min(sebelumnya.siap, isi.qty);
+        return hasil;
+      }
+      if (!isi.catatan) delete isi.catatan;
+      return isi;
+    });
+    for (const r of p.retur || []) for (const it of r.items) it.n = peta.get(it.n);
+    p.items = baruItems;
+    p.total = hitungTotal(baruItems);
+    p.namaPelanggan = nama;
+    p.telepon = formEdit.elements.telepon.value.trim();
+    p.alamat = formEdit.elements.alamat.value.trim();
+    p.catatan = formEdit.elements.catatan.value.trim();
+    p.diubahPada = new Date().toISOString();
+    simpanSemuaPesanan(semua);
+    if (p.pelangganId) {
+      const daftar = ambilPelanggan();
+      const c = daftar.find(x => x.id === p.pelangganId);
+      if (c) { c.ringkasan = ringkasanPelanggan(c.id, semua); simpanPelanggan(daftar); }
+    }
+  });
+  return true;
+}
+formEdit.addEventListener('submit', e => {
+  e.preventDefault();
+  if (!draf) return dialogEdit.close();
+  try { if (simpanEditPesanan() === false) return; }
+  catch (err) { return alert(err.message); }
+  draf = null;
+  dialogEdit.close();
+  tampilPesanan();
+  tampilProduk();
+});
+
 elPesanan.addEventListener('change', e => {
   const t = e.target;
   if (!t.matches('.siap-cek, .siap-jml')) return;
@@ -2204,9 +2727,10 @@ elPesanan.addEventListener('change', e => {
   tampilDaftarPesanan();
 });
 
+/* Pembayaran (Cash/Tempo) ditentukan admin saat memproses pesanan, atau lewat tombol "Atur pembayaran" */
 const dialogBayar = document.getElementById('dialogBayar');
 const formBayar = document.getElementById('formBayar');
-let bayarTunda = null;
+let bayarTunda = null; // { id, status } status = perubahan status yang menunggu pilihan pembayaran
 const aturTampilTempo = () => { document.getElementById('wadahTempo').hidden = formBayar.elements.metodeBayar.value !== 'Tempo'; };
 formBayar.addEventListener('change', e => { if (e.target.name === 'metodeBayar') aturTampilTempo(); });
 function bukaBayar(pesanan, status) {
@@ -2244,19 +2768,64 @@ formBayar.addEventListener('submit', e => {
   tampilProduk();
 });
 
+const dialogRetur = document.getElementById('dialogRetur');
+const formRetur = document.getElementById('formRetur');
+let idRetur = null;
+function bukaRetur(p) {
+  const baris = p.items.map((i, n) => ({ i, n, maks: maksRetur(p, n) })).filter(x => x.maks > 0);
+  if (!baris.length) return alert('Tidak ada barang yang bisa diretur (belum ada yang dikirim, atau sudah diretur semua).');
+  idRetur = p.id;
+  document.getElementById('infoRetur').textContent = `${p.nomor} · ${p.namaPelanggan}. Isi jumlah barang yang dikembalikan pelanggan.`;
+  document.getElementById('isiRetur').innerHTML = `<table><thead><tr><th>Barang</th><th class="angka">Maks.</th><th>Retur</th></tr></thead><tbody>${baris.map(({ i, n, maks }) =>
+    `<tr><td>${aman(i.nama)}<br><small class="redup">${aman(labelVarian(i))} · ${rupiah(i.harga)}/${aman(i.satuan || 'pcs')}</small></td><td class="angka">${maks} ${aman(i.satuan || 'pcs')}</td>
+     <td><input type="number" class="qty-retur" data-n="${n}" min="0" max="${maks}" step="1" placeholder="0" style="width:80px;margin:0"></td></tr>`).join('')}</tbody></table>`;
+  formRetur.elements.alasan.value = '';
+  formRetur.elements.kembaliStok.checked = true;
+  dialogRetur.showModal();
+}
+document.getElementById('btnBatalRetur').addEventListener('click', () => dialogRetur.close());
+formRetur.addEventListener('submit', e => {
+  e.preventDefault();
+  const inputs = [...formRetur.querySelectorAll('.qty-retur')];
+  if (inputs.some(x => x.validity.badInput)) return alert('Jumlah retur harus angka.');
+  const daftar = inputs.map(x => ({ n: Number(x.dataset.n), qty: Number(x.value || 0) })).filter(x => x.qty !== 0);
+  if (daftar.some(x => !Number.isSafeInteger(x.qty) || x.qty < 0)) return alert('Jumlah retur harus bilangan bulat positif.');
+  try { buatRetur(idRetur, daftar, formRetur.elements.alasan.value, formRetur.elements.kembaliStok.checked); }
+  catch (err) { return alert(err.message); }
+  dialogRetur.close();
+  tampilPesanan();
+  tampilProduk();
+});
+
 elPesanan.addEventListener('click', e => {
-  const { id, status, hapus, nota, lagi, bayar } = e.target.dataset;
+  const { id, status, hapus, nota, lagi, bayar, retur, edit, pisah } = e.target.dataset;
+  if (pisah) {
+    const ps = cariPesanan(pisah);
+    if (!ps) return tampilPesanan();
+    const { sisa } = pecahSiap(ps);
+    if (!confirm(`Barang yang belum siap akan dipisah menjadi orderan baru:\n\n${sisa.map(i => `• ${i.nama} (${labelVarian(i)}): ${teksJumlah(i)}`).join('\n')}\n\nPesanan ${ps.nomor} hanya berisi barang yang sudah siap. Lanjutkan?`)) return;
+    try { if (awan) awan.atomik(() => pisahSisaId(pisah)); else pisahSisaId(pisah); }
+    catch (err) { alert(err.message); }
+    tampilPesanan(); tampilProduk();
+    return;
+  }
+  if (edit) { const ps = cariPesanan(edit); return ps && bukaEditPesanan(ps); }
+  if (retur) { const ps = cariPesanan(retur); return ps && bukaRetur(ps); }
   if (bayar) { const ps = cariPesanan(bayar); return ps && bukaBayar(ps); }
   if (lagi) { batasPesanan += 30; return tampilDaftarPesanan(); }
   if (nota) return bukaNota(nota, true);
   if (status) {
     const pesanan = ambilPesanan().find(p => p.id === id);
     if (!pesanan) return tampilPesanan();
-    if (status === 'Selesai' && infoSiap(pesanan).keadaan === 'hutang' && !confirm('Masih ada barang yang belum siap (hutang barang).\n\nTetap tandai Selesai?')) return;
-    const kurang = cekKekurangan(pesanan);
+    const rencanaPisah = status === 'Selesai' && infoSiap(pesanan).keadaan === 'hutang' && pecahSiap(pesanan).siap.length > 0;
+    if (rencanaPisah) {
+      const { sisa } = pecahSiap(pesanan);
+      if (!confirm(`Ada ${sisa.length} barang yang belum siap:\n\n${sisa.map(i => `• ${i.nama} (${labelVarian(i)}): ${teksJumlah(i)}`).join('\n')}\n\nBarang itu akan dipisah menjadi orderan baru, dan pesanan ini diselesaikan hanya dengan barang yang sudah siap. Lanjutkan?`)) return;
+    } else if (status === 'Selesai' && infoSiap(pesanan).keadaan === 'hutang' && !confirm('Masih ada barang yang belum siap (hutang barang).\n\nTetap tandai Selesai?')) return;
+    const kurang = cekKekurangan(rencanaPisah ? { ...pesanan, items: pecahSiap(pesanan).siap } : pesanan);
     if (kurang.length && !confirm('PERINGATAN: stok tidak cukup.\n\n' + kurang.join('\n') +
       `\n\nTetap ubah status menjadi ${status}?`)) return;
-    if (!pesanan.pembayaran) return bukaBayar(pesanan, status);
+    if (!pesanan.pembayaran) return bukaBayar(pesanan, status); // pembayaran dipilih dulu, status berubah setelah disimpan
     try { if (awan) awan.atomik(() => ubahStatus(id, status)); else ubahStatus(id, status); }
     catch (err) { alert(err.message); }
   } else if (hapus && confirm('Hapus pesanan ini? Stok yang sudah terpotong tidak dikembalikan.')) {
@@ -2286,10 +2855,11 @@ function bacaKemasan(nama) {
 
 function susunVarian(lama) {
   let warna = pecah(formProduk.elements.warna.value);
-  if (!warna.length) warna = ['Universal'];
+  if (!warna.length) warna = ['Universal']; // tanpa warna: satu varian "Universal"
   const ukuran = pecah(formProduk.elements.ukuran.value);
   if (adaGanda(warna)) throw new Error('Nama warna tidak boleh ganda.');
   if (adaGanda(ukuran)) throw new Error('Ukuran tidak boleh ganda.');
+  // Stok tidak diisi di form produk: stok lama dipertahankan, varian baru mulai dari 0
   const stokLama = new Map((lama?.warna || []).map(w => [kunciStok(w.nama, w.ukuran || ''), Number(w.stok) || 0]));
   return warna.flatMap(nama => (ukuran.length ? ukuran : ['']).map(u => ({ nama, ukuran: u, stok: stokLama.get(kunciStok(nama, u)) || 0 })));
 }
@@ -2359,7 +2929,7 @@ elProduk.addEventListener('click', e => {
     kosongkanForm();
     idEdit = edit;
     formProduk.elements.nama.value = p.nama;
-    formProduk.elements.kategori.value = p.kategori || '';
+    pilihKategoriForm(p.kategori);
     formProduk.elements.harga.value = p.harga;
     formProduk.elements.modal.value = p.modal ?? '';
     formProduk.elements.batasHarga.value = p.batasHarga ?? '';
@@ -2374,8 +2944,9 @@ elProduk.addEventListener('click', e => {
     galeriEdit = [...(p.galeri || [])];
     gambarPratinjau();
     document.getElementById('judulForm').textContent = 'Edit Produk: ' + p.nama;
-    document.getElementById('detailFormProduk').open = true;
-    formProduk.scrollIntoView({ behavior: 'smooth' });
+    
+    tampilProduk(); // form edit dipindah ke bawah baris produk ini
+    formProduk.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
   if (buang && confirm('Hapus produk ini? Stok untuk pesanan yang belum diproses dan memuat produk ini tidak akan bisa dipotong.')) {
     simpanProduk(ambilProduk().filter(x => x.id !== buang));
@@ -2453,12 +3024,22 @@ formProduk.addEventListener('submit', async e => {
   } catch (err) { alert(err.message); }
 });
 
-document.getElementById('btnBatal').addEventListener('click', kosongkanForm);
+document.getElementById('btnBatal').addEventListener('click', () => { kosongkanForm(); tampilProduk(); });
 elSaring.addEventListener('change', () => { batasPesanan = 30; tampilDaftarPesanan(); });
 window.addEventListener('storage', () => { tampilPesanan(); tampilProduk(); tampilKategori(); tampilLisensi(); });
 
+/* ---- Kategori produk ---- */
 const formKategori = document.getElementById('formKategori');
 const elDaftarKategori = document.getElementById('daftarKategori');
+
+// Pilih kategori di form tanpa membedakan huruf besar/kecil; kategori yang belum ada di daftar ditambahkan sebagai pilihan
+function pilihKategoriForm(nilai) {
+  const sel = formProduk.elements.kategori;
+  const teks = (nilai || '').trim() || KATEGORI_BAWAAN;
+  let opsi = [...sel.options].find(o => kunciKat(o.value) === kunciKat(teks));
+  if (!opsi) { opsi = new Option(teks, teks); sel.add(opsi); }
+  sel.value = opsi.value;
+}
 
 function isiPilihanKategori() {
   const sel = formProduk.elements.kategori;
@@ -2466,7 +3047,8 @@ function isiPilihanKategori() {
   const opsi = daftarKategori();
   if (!opsi.includes(KATEGORI_BAWAAN)) opsi.unshift(KATEGORI_BAWAAN);
   sel.innerHTML = opsi.map(k => `<option value="${aman(k)}">${aman(k)}</option>`).join('');
-  sel.value = opsi.includes(dipilih) ? dipilih : KATEGORI_BAWAAN;
+  const cocok = opsi.find(k => kunciKat(k) === kunciKat(dipilih));
+  sel.value = cocok || KATEGORI_BAWAAN;
 }
 
 function tampilKategori() {
@@ -2483,6 +3065,7 @@ function tampilKategori() {
   isiPilihanKategori();
 }
 
+// Daftar kategori dan produk disimpan bersamaan: berhasil semua atau gagal semua
 function simpanKategori(daftar, produkBaru) {
   const t = ambilToko();
   const simpan = () => { simpanToko({ ...t, kategori: daftar }); if (produkBaru) simpanProduk(produkBaru); };
@@ -2523,7 +3106,9 @@ elDaftarKategori.addEventListener('click', e => {
   }
 });
 
-/* ---- Laporan keuangan (dengan rincian dari siapa saja pesanan selesai) ---- */
+/* ---- Laporan keuangan ----
+   Omzet = total pesanan berstatus Selesai, dihitung pada tanggal selesainya.
+   Modal = modal per kemasan x jumlah tiap barang. Laba = omzet - modal. */
 const elKeuangan = document.getElementById('keuangan');
 let periodeKeuangan = 'harian';
 const BANYAK_PERIODE = { harian: 14, mingguan: 12, bulanan: 12, tahunan: 5 };
@@ -2539,7 +3124,7 @@ function daftarPeriode(jenis) {
       a = b = new Date(y, m, d - i);
       label = a.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
     } else if (jenis === 'mingguan') {
-      a = new Date(y, m, d - ((sekarang.getDay() + 6) % 7) - 7 * i);
+      a = new Date(y, m, d - ((sekarang.getDay() + 6) % 7) - 7 * i); // minggu mulai Senin
       b = new Date(a.getFullYear(), a.getMonth(), a.getDate() + 6);
       label = `${tglPendek(a)} – ${tglPendek(b)} ${b.getFullYear()}`;
     } else if (jenis === 'bulanan') {
@@ -2555,45 +3140,35 @@ function daftarPeriode(jenis) {
 }
 
 function hitungKeuangan(jenis) {
-  const periode = daftarPeriode(jenis).map(p => ({
-    ...p,
-    pesanan: 0,
-    omzet: 0,
-    modal: 0,
-    tanpaModal: 0,
-    berjalan: 0,
-    nBerjalan: 0,
-    pelangganSelesai: new Map()
-  }));
+  const petaPlg = new Map(ambilPelanggan().map(c => [c.id, c]));
+  const periode = daftarPeriode(jenis).map(p => ({ ...p, pesanan: 0, omzet: 0, modal: 0, tanpaModal: 0, berjalan: 0, nBerjalan: 0, retur: 0, plg: new Map() }));
   const cari = tgl => periode.find(p => tgl >= p.mulai && tgl <= p.akhir);
-
+  // Rincian per pelanggan pada tiap periode (omzet, modal, laba, margin)
+  const entriPlg = (per, o) => {
+    const kunci = o.pelangganId || o.pelangganKode || o.namaPelanggan || '-';
+    if (!per.plg.has(kunci)) per.plg.set(kunci, { nama: o.namaPelanggan || 'Tanpa Nama', kode: o.pelangganKode || '', alamat: o.alamat || petaPlg.get(o.pelangganId)?.alamat || '', order: 0, omzet: 0, modal: 0, tanpaModal: 0, retur: 0, nomor: [] });
+    const c = per.plg.get(kunci);
+    if (!c.alamat) c.alamat = o.alamat || petaPlg.get(o.pelangganId)?.alamat || '';
+    return c;
+  };
   for (const p of ambilPesanan()) {
+    for (const r of p.retur || []) { // retur mengurangi omzet pada tanggal retur; modal ikut berkurang bila barang kembali ke stok
+      const per = cari(tanggalLokal(r.tanggal));
+      if (!per) continue;
+      const c = entriPlg(per, p);
+      for (const i of r.items) { const nilai = i.qty * i.harga, modal = r.kembaliStok ? i.qty * i.modal : 0; per.omzet -= nilai; per.retur += nilai; per.modal -= modal; c.omzet -= nilai; c.retur += nilai; c.modal -= modal; }
+    }
     if (p.status === 'Selesai') {
+      // Hanya barang yang sudah selesai (tercentang siap) yang dihitung; barang persiapan/hutang tidak ikut omzet
       const { siap, sisa } = pecahSiap(p);
       const per = cari(tanggalLokal(p.selesaiPada || p.dibuat));
       if (per && siap.length) {
-        const nilaiSiap = hitungTotal(siap);
-        per.pesanan++;
-        per.omzet += nilaiSiap;
-        for (const i of siap) {
-          per.modal += (i.modal || 0) * i.qty;
-          if (!i.modal) per.tanpaModal++;
-        }
-        const kunciPlg = `${p.pelangganId || ''}||${p.namaPelanggan || 'Tanpa Nama'}||${p.pelangganKode || ''}`;
-        if (!per.pelangganSelesai.has(kunciPlg)) {
-          per.pelangganSelesai.set(kunciPlg, {
-            nama: p.namaPelanggan || 'Tanpa Nama',
-            kode: p.pelangganKode || '',
-            order: 0,
-            nominal: 0,
-            nomorOrder: []
-          });
-        }
-        const itemPlg = per.pelangganSelesai.get(kunciPlg);
-        itemPlg.order++;
-        itemPlg.nominal += nilaiSiap;
-        if (p.nomor && !itemPlg.nomorOrder.includes(p.nomor)) itemPlg.nomorOrder.push(p.nomor);
+        const c = entriPlg(per, p), nilai = hitungTotal(siap);
+        per.pesanan++; per.omzet += nilai; c.order++; c.omzet += nilai;
+        if (p.nomor && !c.nomor.includes(p.nomor)) c.nomor.push(p.nomor);
+        for (const i of siap) { const m = (i.modal || 0) * i.qty; per.modal += m; c.modal += m; if (!i.modal) { per.tanpaModal++; c.tanpaModal++; } }
       }
+      // sisa yang masih hutang barang (belum gagal) tetap terlihat sebagai "belum selesai"
       if (sisa.length && infoSiap(p).keadaan !== 'gagal') {
         const pd = cari(tanggalLokal(p.dibuat));
         if (pd) { pd.nBerjalan++; pd.berjalan += hitungTotal(sisa); }
@@ -2603,11 +3178,8 @@ function hitungKeuangan(jenis) {
       if (per) { per.nBerjalan++; per.berjalan += p.total; }
     }
   }
-
-  return periode.map(p => ({
-    ...p,
-    daftarPelangganSelesai: [...p.pelangganSelesai.values()].sort((a, b) => b.nominal - a.nominal || a.nama.localeCompare(b.nama, 'id'))
-  }));
+  for (const per of periode) per.daftarPlg = [...per.plg.values()].sort((a, b) => b.omzet - a.omzet || a.nama.localeCompare(b.nama, 'id'));
+  return periode;
 }
 
 function tampilKeuangan() {
@@ -2617,46 +3189,52 @@ function tampilKeuangan() {
   const margin = p => p.omzet ? (laba(p) / p.omzet * 100).toFixed(1).replace('.', ',') + '%' : '–';
   const ini = per[0];
   const judulIni = { harian: 'Hari ini', mingguan: 'Minggu ini', bulanan: 'Bulan ini', tahunan: 'Tahun ini' }[periodeKeuangan];
-  const tot = per.reduce((t, p) => ({ pesanan: t.pesanan + p.pesanan, omzet: t.omzet + p.omzet, modal: t.modal + p.modal, tanpaModal: t.tanpaModal + p.tanpaModal, berjalan: t.berjalan + p.berjalan }), { pesanan: 0, omzet: 0, modal: 0, tanpaModal: 0, berjalan: 0 });
+  const tot = per.reduce((t, p) => ({ retur: t.retur + p.retur, pesanan: t.pesanan + p.pesanan, omzet: t.omzet + p.omzet, modal: t.modal + p.modal, tanpaModal: t.tanpaModal + p.tanpaModal, berjalan: t.berjalan + p.berjalan }), { retur: 0, pesanan: 0, omzet: 0, modal: 0, tanpaModal: 0, berjalan: 0 });
   document.querySelectorAll('#tabPeriode button').forEach(b => b.classList.toggle('aktif', b.dataset.periode === periodeKeuangan));
-
-  const htmlPlgIni = ini.daftarPelangganSelesai.length
-    ? `<ul class="daftar-plg-keu">${ini.daftarPelangganSelesai.map(c =>
-        `<li><strong>${aman(c.nama)}</strong>${c.kode ? ` <small class="redup">(${aman(c.kode)})</small>` : ''} — ${c.order} pesanan · <strong>${rupiah(c.nominal)}</strong>${c.nomorOrder.length ? ` <small class="redup">[${aman(c.nomorOrder.join(', '))}]</small>` : ''}</li>`
-      ).join('')}</ul>`
+  const marginPlg = c => c.omzet > 0 ? ((c.omzet - c.modal) / c.omzet * 100).toFixed(1).replace('.', ',') + '%' : '–';
+  const htmlPlg = ini.daftarPlg.length
+    ? `<div class="gulir" style="margin-top:8px;"><table class="tabel-rekap">
+        <thead><tr><th>Pelanggan</th><th>Alamat</th><th class="angka">Order</th><th class="angka">Omzet</th><th class="angka">Modal</th><th class="angka">Laba</th><th class="angka">Margin</th></tr></thead>
+        <tbody>${ini.daftarPlg.map(c => `<tr>
+          <td><strong>${aman(c.nama)}</strong>${c.kode ? ` <small class="redup">(${aman(c.kode)})</small>` : ''}${c.nomor.length ? `<br><small class="redup">${aman(c.nomor.join(', '))}</small>` : ''}</td>
+          <td>${c.alamat ? aman(c.alamat) : '<span class="redup">–</span>'}</td>
+          <td class="angka">${c.order}</td><td class="angka"><strong>${rupiah(c.omzet)}</strong>${c.retur ? `<br><small class="habis">retur −${rupiah(c.retur)}</small>` : ''}</td>
+          <td class="angka">${rupiah(c.modal)}${c.tanpaModal ? ' <small class="habis" title="Ada barang tanpa data modal">*</small>' : ''}</td>
+          <td class="angka ${kelas(c.omzet - c.modal)}"><strong>${rupiah(c.omzet - c.modal)}</strong></td><td class="angka">${marginPlg(c)}</td></tr>`).join('')}</tbody>
+        <tfoot><tr><th colspan="2">Total (${ini.daftarPlg.length} pelanggan)</th><th class="angka">${ini.pesanan}</th><th class="angka">${rupiah(ini.omzet)}</th><th class="angka">${rupiah(ini.modal)}</th><th class="angka ${kelas(laba(ini))}">${rupiah(laba(ini))}</th><th class="angka">${margin(ini)}</th></tr></tfoot>
+      </table></div>`
     : '<p class="redup" style="margin:4px 0 0;">Belum ada pesanan selesai pada periode ini.</p>';
-
+  const ringkasPlgPeriode = p => p.daftarPlg.length
+    ? p.daftarPlg.map(c => `<div class="item-plg-keu"><strong>${aman(c.nama)}</strong>${c.kode ? ` <small class="redup">(${aman(c.kode)})</small>` : ''}<br><small>Omzet <strong>${rupiah(c.omzet)}</strong> · Laba ${rupiah(c.omzet - c.modal)} · Margin ${marginPlg(c)}</small></div>`).join('')
+    : '<span class="redup">–</span>';
   elKeuangan.innerHTML = `
     <h3 class="judul-rincian">${judulIni} <small class="redup">(${aman(ini.label)})</small></h3>
     <div class="kartu-keu">
       <div><small>Pesanan selesai</small><strong>${ini.pesanan}</strong></div>
-      <div><small>Omzet</small><strong>${rupiah(ini.omzet)}</strong></div>
+      <div><small>Omzet${ini.retur ? ' (setelah retur)' : ''}</small><strong>${rupiah(ini.omzet)}</strong></div>
+      ${ini.retur ? `<div><small>Retur</small><strong class="laba-minus">−${rupiah(ini.retur)}</strong></div>` : ''}
       <div><small>Modal</small><strong>${rupiah(ini.modal)}</strong></div>
       <div><small>Laba</small><strong class="${kelas(laba(ini))}">${rupiah(laba(ini))}</strong></div>
       <div><small>Belum selesai (${ini.nBerjalan} pesanan)</small><strong>${rupiah(ini.berjalan)}</strong></div>
     </div>
     <div class="kartu" style="padding:10px 12px;margin:10px 0;background:#f9fafb;">
-      <strong>Pesanan Selesai dari Siapa Saja (${aman(judulIni)})</strong>
-      ${htmlPlgIni}
+      <strong>Rincian Omzet, Modal, Laba &amp; Margin per Pelanggan (${aman(judulIni)})</strong>
+      ${htmlPlg}
     </div>
     <div class="gulir"><table class="tabel-rekap">
-      <thead><tr><th>Periode</th><th>Pesanan selesai dari siapa saja</th><th class="angka">Order</th><th class="angka">Omzet</th><th class="angka">Modal</th><th class="angka">Laba</th><th class="angka">Margin</th><th class="angka">Belum selesai</th></tr></thead>
-      <tbody>${per.map(p => {
-        const ringkasPlg = p.daftarPelangganSelesai.length
-          ? p.daftarPelangganSelesai.map(c => `${aman(c.nama)}${c.kode ? ` (${aman(c.kode)})` : ''} · ${rupiah(c.nominal)}`).join('<br>')
-          : '<span class="redup">–</span>';
-        return `<tr>
+      <thead><tr><th>Periode</th><th>Per pelanggan</th><th class="angka">Pesanan selesai</th><th class="angka">Omzet</th><th class="angka">Modal</th><th class="angka">Laba</th><th class="angka">Margin</th><th class="angka">Belum selesai</th></tr></thead>
+      <tbody>${per.map(p => `<tr>
         <td>${aman(p.label)}${p.ini ? ' <small class="redup">(sekarang)</small>' : ''}</td>
-        <td>${ringkasPlg}</td>
+        <td>${ringkasPlgPeriode(p)}</td>
         <td class="angka">${p.pesanan}</td><td class="angka">${rupiah(p.omzet)}</td>
         <td class="angka">${rupiah(p.modal)}${p.tanpaModal ? ' <small class="habis" title="Ada barang tanpa data modal">*</small>' : ''}</td>
         <td class="angka ${kelas(laba(p))}"><strong>${rupiah(laba(p))}</strong></td><td class="angka">${margin(p)}</td>
-        <td class="angka">${p.nBerjalan ? rupiah(p.berjalan) : '–'}</td></tr>`;
-      }).join('')}</tbody>
+        <td class="angka">${p.nBerjalan ? rupiah(p.berjalan) : '–'}</td></tr>`).join('')}</tbody>
       <tfoot><tr><th colspan="2">Total ${per.length} periode</th><th class="angka">${tot.pesanan}</th><th class="angka">${rupiah(tot.omzet)}</th><th class="angka">${rupiah(tot.modal)}</th>
         <th class="angka ${kelas(tot.omzet - tot.modal)}">${rupiah(tot.omzet - tot.modal)}</th><th class="angka">${tot.omzet ? ((tot.omzet - tot.modal) / tot.omzet * 100).toFixed(1).replace('.', ',') + '%' : '–'}</th><th class="angka">${rupiah(tot.berjalan)}</th></tr></tfoot>
     </table></div>
-    <p class="redup"><small>Omzet dihitung dari <strong>barang yang sudah selesai</strong> (pesanan berstatus Selesai dan barangnya tercentang siap), pada tanggal selesainya, beserta rincian pelanggan pemilik pesanan selesai tersebut.</small></p>`;
+    <p class="redup"><small>Omzet dihitung dari <strong>barang yang sudah selesai</strong> (pesanan berstatus Selesai dan barangnya tercentang siap), pada tanggal selesainya. Barang persiapan/hutang tidak dihitung. Retur mengurangi omzet pada tanggal retur. Laba = omzet − modal (modal diambil dari data produk saat pesanan dibuat).
+    "Belum selesai" = pesanan Baru/Diproses yang dibuat pada periode itu, ditambah barang persiapan/hutang yang belum gagal; belum dihitung sebagai omzet.${tot.tanpaModal ? '<br><span class="habis">* Ada barang tanpa data modal, laba periode itu bisa lebih kecil dari yang tertulis.</span>' : ''}</small></p>`;
 }
 
 document.getElementById('tabPeriode').addEventListener('click', e => {
@@ -2665,6 +3243,7 @@ document.getElementById('tabPeriode').addEventListener('click', e => {
   tampilKeuangan();
 });
 
+/* ---- Pelanggan ---- */
 const formPlg = document.getElementById('formPelanggan');
 const elKembarPlg = document.getElementById('kembarPelanggan');
 const elDaftarPlg = document.getElementById('daftarPelanggan');
@@ -2676,19 +3255,27 @@ const tglRingkas = iso => iso ? tanggal(iso) : '–';
 function tampilPelanggan() {
   const kata = elCariPlg.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const daftar = ambilPelanggan()
-    .filter(c => { const t = [c.kode, c.nama, c.telepon, c.catatan].join(' ').toLowerCase(); return kata.every(x => t.includes(x)); })
+    .filter(c => { const t = [c.kode, c.nama, c.telepon, c.alamat, c.catatan].join(' ').toLowerCase(); return kata.every(x => t.includes(x)); })
     .sort((a, b) => a.nomor - b.nomor);
   const semuaPlg = daftar.length;
   daftar.splice(batasPlg);
+  // Total belanja dihitung per bulan kalender (tanggal 1 sampai akhir bulan ini), dikurangi retur
+  const skrg = new Date(), awalBulan = tanggalLokal(new Date(skrg.getFullYear(), skrg.getMonth(), 1)), akhirBulan = tanggalLokal(new Date(skrg.getFullYear(), skrg.getMonth() + 1, 0));
+  const labelBulan = skrg.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+  const belanjaBulan = new Map();
+  for (const o of awan ? awan.lihat('pesanan') : ambilPesanan()) {
+    const t = tanggalLokal(o.dibuat);
+    if (o.pelangganId && t >= awalBulan && t <= akhirBulan) belanjaBulan.set(o.pelangganId, (belanjaBulan.get(o.pelangganId) || 0) + o.total - nilaiRetur(o));
+  }
   elDaftarPlg.innerHTML = daftar.length ? `<table>
-    <thead><tr><th>Kode</th><th>Nama</th><th>WA / Telepon</th><th class="angka">Order</th><th class="angka">Total belanja</th><th>Order terakhir</th><th>Favorit</th><th></th></tr></thead>
+    <thead><tr><th>Kode</th><th>Nama</th><th>WA / Telepon</th><th class="angka">Order</th><th class="angka">Belanja ${aman(labelBulan)}</th><th>Order terakhir</th><th>Favorit</th><th></th></tr></thead>
     <tbody>${daftar.map(c => { const r = c.ringkasan || ringkasanPelanggan(c.id); return `<tr>
       <td><strong>${aman(c.kode)}</strong></td>
-      <td>${aman(c.nama)}${c.catatan ? `<br><small class="redup">${aman(c.catatan)}</small>` : ''}</td>
+      <td>${aman(c.nama)}${c.alamat ? `<br><small class="redup">${aman(c.alamat)}</small>` : ''}${c.catatan ? `<br><small class="redup">${aman(c.catatan)}</small>` : ''}</td>
       <td>${aman(c.telepon) || '<span class="redup">–</span>'}</td>
-      <td class="angka">${r.totalOrder}</td><td class="angka">${rupiah(r.totalBelanja)}</td>
+      <td class="angka">${r.totalOrder}</td><td class="angka">${rupiah(belanjaBulan.get(c.id) || 0)}</td>
       <td>${tglRingkas(r.terakhirOrder)}</td><td>${aman(r.produkFavorit || '–')}</td>
-      <td><button class="kecil" data-editplg="${aman(c.id)}">Edit</button></td></tr>`; }).join('')}</tbody></table>${semuaPlg > daftar.length
+      <td><button class="kecil" data-editplg="${aman(c.id)}">Edit</button> <button class="kecil bahaya" data-hapusplg="${aman(c.id)}">Hapus</button></td></tr>`; }).join('')}</tbody></table>${semuaPlg > daftar.length
       ? `<button type="button" class="lebar" data-lagiplg="1">Tampilkan 50 lagi (sisa ${semuaPlg - daftar.length})</button>` : ''}`
     : `<p class="redup">${kata.length ? 'Tidak ada pelanggan yang cocok.' : 'Belum ada pelanggan. Pelanggan otomatis terdaftar saat pesanan dibuat, atau daftarkan manual di atas.'}</p>`;
 }
@@ -2704,7 +3291,7 @@ function mulaiEditPlg(id) {
   const c = ambilPelanggan().find(x => x.id === id);
   if (!c) return;
   idEditPlg = id;
-  formPlg.elements.nama.value = c.nama; formPlg.elements.telepon.value = c.telepon || ''; formPlg.elements.catatan.value = c.catatan || '';
+  formPlg.elements.nama.value = c.nama; formPlg.elements.telepon.value = c.telepon || ''; formPlg.elements.alamat.value = c.alamat || ''; formPlg.elements.catatan.value = c.catatan || '';
   document.getElementById('btnSimpanPlg').textContent = `Simpan ${c.kode}`;
   document.getElementById('btnBatalPlg').hidden = false;
   elKembarPlg.hidden = true;
@@ -2714,16 +3301,16 @@ function mulaiEditPlg(id) {
 function simpanPlg(paksaBaru) {
   const nama = formPlg.elements.nama.value.trim();
   if (!nama) return alert('Isi nama pelanggan.');
-  const data = { nama, telepon: formPlg.elements.telepon.value.trim(), catatan: formPlg.elements.catatan.value.trim() };
+  const data = { nama, telepon: formPlg.elements.telepon.value.trim(), alamat: formPlg.elements.alamat.value.trim(), catatan: formPlg.elements.catatan.value.trim() };
   try {
     const daftar = ambilPelanggan();
     if (idEditPlg) {
       const c = daftar.find(x => x.id === idEditPlg);
-      Object.assign(c, data);
+      Object.assign(c, data); // kode & nomor tidak pernah berubah; pesanan lama menyimpan snapshot sendiri
       simpanPelanggan(daftar);
     } else {
       const kembar = cariPelangganSama(nama);
-      if (kembar.length && !paksaBaru) {
+      if (kembar.length && !paksaBaru) { // jangan timpa/gabung otomatis: minta pilihan
         elKembarPlg.innerHTML = `<p style="margin:0 0 4px"><strong>Nama "${aman(nama)}" sudah terdaftar.</strong> Pakai pelanggan lama, atau buat nomor baru:</p>` +
           kembar.map(c => `<div><span><strong>${aman(c.kode)}</strong> · ${aman(c.nama)}${c.telepon ? ' · WA ' + aman(c.telepon) : ''}${c.catatan ? ' · <small>' + aman(c.catatan) + '</small>' : ''}</span>
             <button type="button" class="kecil" data-editplg="${aman(c.id)}">Pakai / edit ini</button></div>`).join('') +
@@ -2741,6 +3328,16 @@ function simpanPlg(paksaBaru) {
 formPlg.addEventListener('submit', e => { e.preventDefault(); simpanPlg(false); });
 document.getElementById('btnBatalPlg').addEventListener('click', keluarModeEditPlg);
 for (const el of [elDaftarPlg, elKembarPlg]) el.addEventListener('click', e => {
+  const hapusId = e.target.dataset.hapusplg;
+  if (hapusId) {
+    const c = ambilPelanggan().find(x => x.id === hapusId);
+    if (!c) return tampilPelanggan();
+    const jml = (awan ? awan.lihat('pesanan') : ambilPesanan()).filter(o => o.pelangganId === hapusId).length;
+    if (!confirm(`Hapus pelanggan ${c.kode} · ${c.nama}?${jml ? `\n\n${jml} pesanan milik pelanggan ini tetap tersimpan (nama dan kode di nota tidak berubah).` : ''}\nNomor ${c.kode} tidak akan dipakai ulang.`)) return;
+    simpanPelanggan(ambilPelanggan().filter(x => x.id !== hapusId));
+    if (idEditPlg === hapusId) keluarModeEditPlg();
+    return tampilPelanggan();
+  }
   const id = e.target.dataset.editplg;
   if (e.target.dataset.lagiplg) { batasPlg += 50; return tampilPelanggan(); }
   if (id) mulaiEditPlg(id);
@@ -2749,6 +3346,7 @@ for (const el of [elDaftarPlg, elKembarPlg]) el.addEventListener('click', e => {
 elCariPlg.addEventListener('input', () => { batasPlg = 50; tampilPelanggan(); });
 document.getElementById('btnCariPelanggan').addEventListener('click', tampilPelanggan);
 
+/* ---- Info lisensi & tenant (hanya tampilan; penegakan di server) ---- */
 function tampilLisensi() {
   const t = ambilToko(), l = infoLisensi();
   const teks = l.status === 'trial'
@@ -2758,6 +3356,7 @@ function tampilLisensi() {
   el.innerHTML = `<small>ID toko (tenant): <strong>${aman(t.tenantId)}</strong> · Lisensi: <strong class="${l.aktif ? '' : 'habis'}">${aman(teks)}</strong></small>`;
 }
 
+/* ---- Pemindahan foto lama (di database) ke R2 ---- */
 const elBarisR2 = document.getElementById('barisR2');
 const elInfoR2 = document.getElementById('infoR2');
 const hitungFotoLokal = () => lihatProduk().reduce((n, p) => n + [p.gambar, ...(p.galeri || [])].filter(adalahFotoLokal).length, 0);
@@ -2776,7 +3375,7 @@ document.getElementById('btnPindahR2').addEventListener('click', async e => {
       if (adalahFotoLokal(p.gambar)) { baru.gambar = await simpanGambar(p.gambar); ok++; }
       if ((p.galeri || []).some(adalahFotoLokal)) { baru.galeri = await Promise.all(p.galeri.map(async g => { const u = await simpanGambar(g); if (u !== g) ok++; return u; })); }
       if (baru.gambar !== p.gambar || baru.galeri !== p.galeri) {
-        const sekarang = ambilProduk();
+        const sekarang = ambilProduk(); // simpan per produk, supaya yang sudah berhasil tidak hilang jika berhenti di tengah
         const n = sekarang.findIndex(x => x.id === p.id);
         if (n >= 0) { sekarang[n] = { ...sekarang[n], gambar: baru.gambar, galeri: baru.galeri }; simpanProduk(sekarang); await awan.tunggu(20000); }
       }
@@ -2895,6 +3494,7 @@ perbaruiJudul = () => {
   const logo = document.getElementById('logoHeader');
   logo.hidden = !ambilToko().logo;
   if (ambilToko().logo) logo.src = ambilToko().logo;
+  // Logo toko juga dipakai sebagai ikon di tab browser
   const ikon = document.getElementById('ikonTab');
   const sumber = ambilToko().logo || ambilToko().logoBW;
   if (ikon) {
@@ -2948,11 +3548,51 @@ btnLogout.addEventListener('click', async () => {
   await firebase.auth().signOut();
 });
 
+/* ---- Admin: tampilan statistik pengunjung ---- */
+async function muatStatistik() {
+  const el = document.getElementById('statistik');
+  el.innerHTML = '<p class="redup">Memuat…</p>';
+  try {
+    const FP = firebase.firestore.FieldPath.documentId();
+    const dari = new Date(); dari.setDate(dari.getDate() - 89);
+    const awal = 'statistik_' + dari.getFullYear() + '-' + String(dari.getMonth() + 1).padStart(2, '0') + '-' + String(dari.getDate()).padStart(2, '0');
+    const snap = await dbAwan.collection('toko').where(FP, '>=', awal).where(FP, '<', 'statistik`').get();
+    const hari = snap.docs.map(d => ({ ...d.data(), tgl: d.id.slice(10) })).sort((a, b) => b.tgl.localeCompare(a.tgl));
+    tampilStatistik(el, hari);
+  } catch (err) {
+    el.innerHTML = `<p class="galat">Gagal memuat statistik: ${aman(err.code || err.message || err)}</p>`;
+  }
+}
+function tampilStatistik(el, hari) {
+  const hariIniStr = hariIni();
+  const batas = n => { const d = new Date(); d.setDate(d.getDate() - (n - 1)); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const jumlah = (dari, f) => hari.filter(h => h.tgl >= dari).reduce((t, h) => t + (h[f] || 0), 0);
+  const kartu = [['Hari ini', hariIniStr], ['7 hari', batas(7)], ['30 hari', batas(30)], ['90 hari', '0000']];
+  const gabung = f => { const m = {}; hari.forEach(h => Object.entries(h[f] || {}).forEach(([id, n]) => { m[id] = (m[id] || 0) + n; })); return m; };
+  const peringkat = (f, judul, satuan) => {
+    const baris = Object.entries(gabung(f)).sort((a, b) => b[1] - a[1]).slice(0, 10);
+    return `<h3 style="margin: 16px 0 6px;">${judul}</h3>` + (baris.length ? `<table class="tabel-stat"><thead><tr><th>#</th><th>Produk</th><th class="angka">${satuan}</th></tr></thead><tbody>${baris.map(([id, n], i) => {
+      const p = cariProdukId(id);
+      return `<tr><td>${i + 1}</td><td>${p ? aman(p.nama) : '<span class="redup">(produk dihapus)</span>'}</td><td class="angka">${n}</td></tr>`;
+    }).join('')}</tbody></table>` : '<p class="redup"><small>Belum ada data.</small></p>');
+  };
+  el.innerHTML = `
+    <div class="kotak-stat">${kartu.map(([nm, dr]) => `<div class="kartu-stat"><small class="redup">${nm}</small><strong>${jumlah(dr, 'kunjungan')}</strong><small>kunjungan · ${jumlah(dr, 'unik')} unik</small></div>`).join('')}</div>
+    <div style="margin: 10px 0;"><button type="button" class="kecil" id="btnMuatStat">Muat ulang</button></div>
+    <h3 style="margin: 16px 0 6px;">Per hari (30 terakhir)</h3>
+    ${hari.length ? `<table class="tabel-stat"><thead><tr><th>Tanggal</th><th class="angka">Kunjungan</th><th class="angka">Pengunjung unik</th></tr></thead><tbody>${hari.slice(0, 30).map(h => `<tr><td>${aman(h.tgl)}</td><td class="angka">${h.kunjungan || 0}</td><td class="angka">${h.unik || 0}</td></tr>`).join('')}</tbody></table>` : '<p class="redup"><small>Belum ada kunjungan tercatat.</small></p>'}
+    ${peringkat('minat', 'Produk paling diminati (dibuka pilihannya)', 'Dibuka')}
+    ${peringkat('tautan', 'Produk dari tautan Bagikan', 'Dibuka')}`;
+}
+document.getElementById('detailStatistik').addEventListener('toggle', e => { if (e.target.open) muatStatistik(); });
+document.getElementById('statistik').addEventListener('click', e => { if (e.target.closest('#btnMuatStat')) muatStatistik(); });
+
 function pasangStatusAuth() {
   if (typeof firebase === 'undefined' || !firebase.apps.length) return;
   firebase.auth().onAuthStateChanged(user => {
     userAdmin = user;
-    if (user && awan.modeBaca) awan.migrasi();
+    if (user) { try { localStorage.setItem('app_abaikan_stat', '1'); } catch (e) { /* abaikan */ } } // perangkat admin tidak dihitung
+    if (user && awan.modeBaca) awan.migrasi(); // admin login: pindahkan data format lama sekali
     perbaruiTampilanAdmin();
   });
 }
@@ -2988,11 +3628,13 @@ async function mulaiAplikasi() {
     return;
   }
   pasangStatusAuth();
+  catatKunjungan();
   el.hidden = true;
   segarkanToko();
   tampilkanHalaman();
 }
 mulaiAplikasi();
+
 </script>
 </body>
 </html>
