@@ -233,6 +233,12 @@ input.siap-jml { display: inline-block; width: 64px; margin: 0 4px 0 0; padding:
 .baris-edit form { max-width: none; margin-top: 0 !important; }
 .item-plg-keu { padding: 6px 0; border-bottom: 1px dashed #e5e8ec; }
 .item-plg-keu:last-child { border-bottom: 0; padding-bottom: 0; }
+.baris-aksi { display: flex; gap: 8px; align-items: stretch; }
+.baris-aksi .utama { flex: 1; }
+button.bagikan { width: auto; padding: 0 12px; margin: 0; white-space: nowrap; background: #fff; border: 1px solid #cdd3dc; border-radius: 8px; cursor: pointer; font: inherit; }
+button.bagikan:hover { background: #f2f4f7; }
+.kotak-bagikan { border: 2px solid #1f3a5f; border-radius: 12px; padding: 10px 12px 12px; margin-bottom: 16px; background: #f5f8fc; }
+.kepala-bagikan { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
 .kotak-persiapan { border: 1px dashed #e0b44c; background: #fff8e1; border-radius: 8px; padding: 8px 10px; margin: 8px 0; }
 .s-Hutang { background: #fff4d6; }
 .s-Gagal { background: #fdecea; color: #912018; }
@@ -1488,7 +1494,8 @@ const kartuProduk = p => `
         </div>
         ${p.pak || p.dus ? `<label>Satuan<select class="kemasan">${daftarKemasan(p).map(k =>
           `<option value="${k.kode}">${aman(k.satuan)}</option>`).join('')}</select></label>` : ''}
-        <button class="utama lebar">+ Tambah</button>
+        <div class="baris-aksi"><button class="utama lebar">+ Tambah</button>
+          <button type="button" class="bagikan" data-bagikan="${aman(p.id)}" aria-label="Bagikan ${aman(p.nama)}" title="Bagikan produk ini">⤴ Bagikan</button></div>
       </form>
     </article>`;
 
@@ -1497,7 +1504,7 @@ const cocokCari = (p, kata) => {
   return kata.every(k => teks.includes(k));
 };
 
-function tampilKatalog() {
+function tampilKatalogInti() {
   const semuaProduk = lihatProduk();
   // Tab kategori (hanya jika ada 2 kategori atau lebih)
   const kategori = daftarKategori().filter(k => semuaProduk.some(p => kunciKat(p.kategori || '') === kunciKat(k)));
@@ -1528,6 +1535,39 @@ function tampilKatalog() {
     </details>`).join('');
   elKatalog.querySelectorAll('details[open]').forEach(isiKelompok);
 }
+
+/* ---- Bagikan produk: tautan langsung ke satu produk (untuk dikirim ke pelanggan lewat WhatsApp dll) ---- */
+let idBagikan = new URLSearchParams(location.search).get('produk') || '';
+const tautanProduk = id => `${location.href.split(/[?#]/)[0]}?produk=${encodeURIComponent(id)}#katalog`;
+function tampilKatalog() {
+  tampilKatalogInti();
+  const pb = idBagikan && cariProdukId(idBagikan);
+  if (!pb) return;
+  elKatalog.insertAdjacentHTML('afterbegin', `<div class="kotak-bagikan">
+    <div class="kepala-bagikan"><strong>Produk yang dibagikan</strong> <button type="button" class="kecil" id="btnLihatSemuaProduk">Lihat semua produk</button></div>
+    <div class="grid">${kartuProduk(pb)}</div></div>`);
+  segarkanHarga(elKatalog.querySelector('.kotak-bagikan form[data-id]'));
+}
+elKatalog.addEventListener('click', async e => {
+  if (e.target.closest('#btnLihatSemuaProduk')) {
+    idBagikan = '';
+    history.replaceState(null, '', location.href.split(/[?#]/)[0] + '#katalog');
+    return tampilKatalog();
+  }
+  const b = e.target.closest('.bagikan');
+  if (!b) return;
+  const pr = cariProdukId(b.dataset.bagikan);
+  if (!pr) return;
+  const km = daftarKemasan(pr)[0];
+  const teks = `${pr.nama}\nHarga: ${rupiah(km.harga)} / ${km.satuan}`;
+  const url = tautanProduk(pr.id);
+  try {
+    if (navigator.share) { await navigator.share({ title: pr.nama, text: teks, url }); return; }
+  } catch (err) { if (err && err.name === 'AbortError') return; }
+  const lengkap = `${teks}\n${url}`;
+  try { await navigator.clipboard.writeText(lengkap); toast('Tautan produk disalin. Tinggal tempel di chat.'); }
+  catch { prompt('Salin tautan produk ini:', lengkap); }
+});
 
 // Pencarian & tab kategori
 let waktuCari;
@@ -2122,19 +2162,22 @@ const wadahFormAsal = document.getElementById('detailFormProduk');
 function tampilProduk() {
   tampilStok();
   if (elProduk.contains(formProduk)) wadahFormAsal.appendChild(formProduk); // kembalikan form sebelum daftar digambar ulang
-  const cocok = lihatProduk().filter(cocokProduk);
+  const semua = lihatProduk();
+  const nomorProduk = new Map(semua.map((x, n) => [x.id, n + 1])); // nomor tetap, tidak berubah saat dicari
+  const cocok = semua.filter(cocokProduk);
   const tampil = cocok.slice(0, batasProduk);
   elProduk.innerHTML = `<p class="redup"><small>${cocok.length} produk${cocok.length > tampil.length ? `, ditampilkan ${tampil.length}` : ''}</small></p><table>
-    <thead><tr><th>Gambar</th><th>Produk</th><th>Harga</th><th>Warna / ukuran</th><th>Aksi</th></tr></thead>
+    <thead><tr><th>No</th><th>Gambar</th><th>Produk</th><th>Harga</th><th>Warna / ukuran</th><th>Aksi</th></tr></thead>
     <tbody>${tampil.map(p => `
       <tr>
+        <td class="angka"><strong>${nomorProduk.get(p.id)}</strong></td>
         <td><img class="mini" src="${aman(p.gambar)}" alt="" loading="lazy" decoding="async">${p.galeri?.length ? `<br><small class="redup">+${p.galeri.length} foto</small>` : ''}</td>
         <td>${aman(p.nama)}${p.kategori ? `<br><small class="redup">${aman(p.kategori)}</small>` : ''}</td>
         <td>${daftarKemasan(p).map(k => `${rupiah(k.harga)} / ${aman(k.satuan)}${k.isi > 1 ? ` <small>(isi ${k.isi})</small>` : ''}`).join('<br>')}${p.modal || p.batasHarga ? `<br><small class="redup">${p.modal ? `Modal ${rupiah(p.modal)} · ` : ''}batas ${rupiah(batasHarga(p))} (${aman(teksAturanBatas(p))})</small>` : '<br><small class="habis">Modal belum diisi</small>'}</td>
         <td><small>${aman(ringkasVarian(p))}</small></td>
         <td><button class="kecil" data-edit="${aman(p.id)}">Edit</button>
           <button class="kecil bahaya" data-buang="${aman(p.id)}">Hapus</button></td>
-      </tr>${idEdit === p.id ? `<tr class="baris-edit"><td colspan="5"><div class="slot-form"><strong>Edit produk: ${aman(p.nama)}</strong></div></td></tr>` : ''}`).join('')}</tbody></table>${cocok.length > tampil.length
+      </tr>${idEdit === p.id ? `<tr class="baris-edit"><td colspan="6"><div class="slot-form"><strong>Edit produk: ${aman(p.nama)}</strong></div></td></tr>` : ''}`).join('')}</tbody></table>${cocok.length > tampil.length
         ? `<button type="button" class="lebar" data-lagi="produk">Tampilkan 50 lagi (sisa ${cocok.length - tampil.length})</button>` : ''}`;
   const slot = idEdit && elProduk.querySelector('.slot-form');
   if (slot) slot.appendChild(formProduk);   // form edit muncul tepat di bawah baris produk
@@ -2158,10 +2201,11 @@ function tampilStok() {
     return kata.every(k => t.includes(k));
   });
   const tampil = cocok.slice(0, batasStok);
+  const nomorProduk = new Map(lihatProduk().map((x, n) => [x.id, n + 1]));
   // Satu baris per varian; Nomor, Produk, Total stok, dan tombol digabung per produk (seperti di Excel)
   const baris = tampil.map((p, n) => {
     const v = p.warna.length ? p.warna : [{ nama: '', ukuran: '', stok: 0 }];
-    return v.map((w, k) => `<tr>${k === 0 ? `<td rowspan="${v.length}" class="tengah">${n + 1}</td><td rowspan="${v.length}"><strong>${aman(p.nama)}</strong>${p.kategori ? `<br><small class="redup">${aman(p.kategori)}</small>` : ''}</td>` : ''}
+    return v.map((w, k) => `<tr>${k === 0 ? `<td rowspan="${v.length}" class="tengah">${nomorProduk.get(p.id)}</td><td rowspan="${v.length}"><strong>${aman(p.nama)}</strong>${p.kategori ? `<br><small class="redup">${aman(p.kategori)}</small>` : ''}</td>` : ''}
       <td>${aman(w.ukuran || '')}</td><td>${aman(tanpaWarna(p) ? '' : w.nama)}</td><td class="angka">${angkaStok(Number(w.stok) || 0)}</td>
       ${k === 0 ? `<td rowspan="${v.length}" class="tengah"><strong>${angkaStok(totalStok(p))}</strong><br><small class="redup">${aman(p.satuan || 'pcs')}</small></td><td rowspan="${v.length}" class="tengah"><button class="kecil" data-stok="${aman(p.id)}">Isi stok</button></td>` : ''}</tr>`).join('');
   }).join('');
@@ -2636,7 +2680,7 @@ elProduk.addEventListener('click', e => {
     kosongkanForm();
     idEdit = edit;
     formProduk.elements.nama.value = p.nama;
-    formProduk.elements.kategori.value = p.kategori || '';
+    pilihKategoriForm(p.kategori);
     formProduk.elements.harga.value = p.harga;
     formProduk.elements.modal.value = p.modal ?? '';
     formProduk.elements.batasHarga.value = p.batasHarga ?? '';
@@ -2739,13 +2783,23 @@ window.addEventListener('storage', () => { tampilPesanan(); tampilProduk(); tamp
 const formKategori = document.getElementById('formKategori');
 const elDaftarKategori = document.getElementById('daftarKategori');
 
+// Pilih kategori di form tanpa membedakan huruf besar/kecil; kategori yang belum ada di daftar ditambahkan sebagai pilihan
+function pilihKategoriForm(nilai) {
+  const sel = formProduk.elements.kategori;
+  const teks = (nilai || '').trim() || KATEGORI_BAWAAN;
+  let opsi = [...sel.options].find(o => kunciKat(o.value) === kunciKat(teks));
+  if (!opsi) { opsi = new Option(teks, teks); sel.add(opsi); }
+  sel.value = opsi.value;
+}
+
 function isiPilihanKategori() {
   const sel = formProduk.elements.kategori;
   const dipilih = sel.value;
   const opsi = daftarKategori();
   if (!opsi.includes(KATEGORI_BAWAAN)) opsi.unshift(KATEGORI_BAWAAN);
   sel.innerHTML = opsi.map(k => `<option value="${aman(k)}">${aman(k)}</option>`).join('');
-  sel.value = opsi.includes(dipilih) ? dipilih : KATEGORI_BAWAAN;
+  const cocok = opsi.find(k => kunciKat(k) === kunciKat(dipilih));
+  sel.value = cocok || KATEGORI_BAWAAN;
 }
 
 function tampilKategori() {
