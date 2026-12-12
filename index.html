@@ -283,6 +283,14 @@ button.bagikan:hover { background: #f2f4f7; }
 .tombol-wa.kecil { padding: 4px 10px; font-size: .85rem; }
 .hubungi-kami h3 { margin: 0 0 8px; }
 .hubungi-kami p { margin: 4px 0; }
+.baris-sembunyi td { background: #fdd9d6 !important; }
+.baris-sembunyi td:first-child { box-shadow: inset 5px 0 0 #d92d20; }
+.lencana-notif { background: #d92d20; color: #fff; border-radius: 999px; padding: 1px 8px; font-size: .75rem; margin-left: 6px; font-weight: 700; vertical-align: middle; }
+#notifPesanan { position: fixed; left: 12px; right: 12px; bottom: 12px; max-width: 440px; margin-left: auto; background: #1f3a5f; color: #fff; padding: 12px 14px; border-radius: 10px; box-shadow: 0 4px 16px rgba(0,0,0,.35); z-index: 1000; display: flex; gap: 10px; align-items: center; }
+#notifPesanan span { flex: 1; }
+.bar-notif { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; padding: 8px 10px; background: #f3f6fb; border-radius: 8px; }
+.bar-notif label { display: flex; align-items: center; gap: 6px; margin: 0; }
+.bar-notif input { width: auto; margin: 0; }
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -293,7 +301,7 @@ button.bagikan:hover { background: #f2f4f7; }
 <div id="bannerAwan" role="alert" hidden></div>
 <header>
   <h1 id="judul"><img id="logoHeader" alt="" hidden><span id="namaToko"></span></h1>
-  <nav><a id="navKatalog" href="#katalog">Katalog</a><a id="navAdmin" href="#admin">Admin</a></nav>
+  <nav><a id="navKatalog" href="#katalog">Katalog</a><a id="navAdmin" href="#admin">Admin<span id="lencanaNav" class="lencana-notif" hidden></span></a></nav>
 </header>
 
 <!-- TAMPILAN KATALOG (Full Width) -->
@@ -451,8 +459,11 @@ button.bagikan:hover { background: #f2f4f7; }
 
     <!-- DAFTAR PESANAN -->
     <details class="kartu isi" id="detailPesanan">
-      <summary><strong>Daftar Pesanan</strong></summary>
+      <summary><strong>Daftar Pesanan</strong><span id="lencanaPesanan" class="lencana-notif" hidden></span></summary>
       <div style="margin-top: 16px;">
+        <div class="bar-notif"><button type="button" class="kecil" id="btnNotif">🔔 Aktifkan notifikasi browser</button>
+          <label><input type="checkbox" id="cekSuara" checked> Bunyi saat ada pesanan baru</label>
+          <small class="redup" id="infoNotif"></small></div>
         <div class="bar-cari"><input type="search" id="cariPesanan" placeholder="Cari pesanan: nomor, nama, kode PLG, telepon, barang…" aria-label="Cari pesanan" autocomplete="off"><button type="button" class="utama" id="btnCariPesanan">Cari</button></div>
         <label class="saring">Tampilkan status
           <select id="saring">
@@ -823,6 +834,7 @@ function ringkasanPelanggan(idPlg, pesanan = ambilPesanan()) {
 const simpanProduk = p => tulis(KUNCI.produk, p);
 const ambilKeranjang = () => baca(KUNCI.keranjang, []);
 const simpanKeranjang = k => tulis(KUNCI.keranjang, k);
+let userAdmin = null; // pengguna admin yang sedang login (dideklarasikan di awal karena dipakai banyak fungsi)
 /* ---- Statistik pengunjung katalog (tanpa IP; pengunjung dikenali dari ID acak di browser) ---- */
 const hariIni = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 function dataPengunjung() {
@@ -854,7 +866,7 @@ function catatKunjungan() {
   } catch (e) { /* abaikan */ }
 }
 const catatMinat = idProduk => tulisStat(inc => ({ minat: { [idProduk]: inc(1) } }));
-const infoPengunjung = () => { const v = dataPengunjung(); return { id: v.id, kunjungan: v.buka }; };
+const infoPengunjung = () => { const v = dataPengunjung(); simpanPengunjung(v); return { id: v.id, kunjungan: v.buka }; }; // ID disimpan agar pesanan dari perangkat ini dikenali
 
 const ambilPesanan = () => baca(KUNCI.pesanan, []);
 const simpanSemuaPesanan = p => tulis(KUNCI.pesanan, p);
@@ -2519,6 +2531,7 @@ function tampilDaftarPesanan() {
   if (daftar.length > tampil.length) elPesanan.insertAdjacentHTML('beforeend', `<button type="button" class="lebar" data-lagi="pesanan" style="margin-top:12px">Tampilkan 30 lagi (sisa ${daftar.length - tampil.length} dari ${daftar.length})</button>`);
 }
 function tampilPesanan() {
+  perbaruiLencana();
   tampilRekap();
   tampilKeuangan();
   tampilDaftarPesanan();
@@ -2572,7 +2585,7 @@ function tampilProduk() {
     ${cocok.length ? ` <button type="button" class="kecil" data-massal="tampil">Tampilkan semua yang tersaring di katalog</button> <button type="button" class="kecil" data-massal="sembunyi">Sembunyikan semua yang tersaring</button>` : ''}</p><table>
     <thead><tr><th>No</th><th>Gambar</th><th>Produk</th><th>Harga</th><th>Warna / ukuran</th><th>Aksi</th></tr></thead>
     <tbody>${tampil.map(p => `
-      <tr>
+      <tr${p.tampil === false ? ' class="baris-sembunyi"' : ''}>
         <td class="angka"><strong>${nomorProduk.get(p.id)}</strong></td>
         <td><img class="mini" src="${aman(p.gambar)}" alt="" loading="lazy" decoding="async">${p.galeri?.length ? `<br><small class="redup">+${p.galeri.length} foto</small>` : ''}</td>
         <td>${aman(p.nama)}${p.kategori ? `<br><small class="redup">${aman(p.kategori)}</small>` : ''}${p.tampil === false ? '<br><span class="lencana s-Hutang">Disembunyikan dari katalog</span>' : ''}</td>
@@ -3717,7 +3730,8 @@ segarkanToko = () => { if (!formToko.contains(document.activeElement)) isiFormTo
 
 perbaruiJudul = () => {
   const nama = ambilToko().nama || 'Toko Saya';
-  document.title = nama;
+  const nBaru = userAdmin ? hitungPesananBaru() : 0;
+  document.title = (nBaru ? `(${nBaru}) ` : '') + nama;
   document.getElementById('namaToko').textContent = nama + (location.hash === '#admin' ? ' · Admin' : '');
   const logo = document.getElementById('logoHeader');
   logo.hidden = !ambilToko().logo;
@@ -3737,7 +3751,6 @@ const formLogin = document.getElementById('formLoginAdmin');
 const pesanLogin = document.getElementById('pesanLoginAdmin');
 const btnLogout = document.getElementById('btnLogoutAdmin');
 const infoEmailAdmin = document.getElementById('infoEmailAdmin');
-let userAdmin = null;
 
 function perbaruiTampilanAdmin() {
   const sudahLogin = Boolean(userAdmin);
@@ -3815,12 +3828,100 @@ function tampilStatistik(el, hari) {
 document.getElementById('detailStatistik').addEventListener('toggle', e => { if (e.target.open) muatStatistik(); });
 document.getElementById('statistik').addEventListener('click', e => { if (e.target.closest('#btnMuatStat')) muatStatistik(); });
 
+/* ---- Notifikasi pesanan baru (admin) ----
+   Berjalan selama halaman terbuka (tab aktif maupun di latar belakang). Pesanan yang dibuat dari perangkat ini sendiri tidak dihitung. */
+let pesananDikenal = null;
+const hitungPesananBaru = () => ambilPesanan().filter(p => p.status === 'Baru').length;
+const milikPerangkat = p => Boolean(p.pengunjung && p.pengunjung.id === dataPengunjung().id);
+function perbaruiLencana() {
+  const n = userAdmin ? hitungPesananBaru() : 0;
+  for (const id of ['lencanaPesanan', 'lencanaNav']) {
+    const el = document.getElementById(id);
+    el.hidden = !n;
+    el.textContent = id === 'lencanaPesanan' ? `${n} baru` : n;
+  }
+  if (typeof perbaruiJudul === 'function') perbaruiJudul();
+}
+function bunyiNotif() {
+  try {
+    if (!document.getElementById('cekSuara').checked) return;
+    const a = new (window.AudioContext || window.webkitAudioContext)();
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(880, a.currentTime); o.frequency.setValueAtTime(1175, a.currentTime + 0.15);
+    g.gain.setValueAtTime(0.2, a.currentTime); g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + 0.6);
+    o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + 0.6);
+  } catch (e) { /* browser memblokir suara sebelum ada interaksi: abaikan */ }
+}
+function bannerNotif(teks) {
+  let el = document.getElementById('notifPesanan');
+  if (!el) { el = document.createElement('div'); el.id = 'notifPesanan'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+  el.innerHTML = `<span>🔔 ${aman(teks)}</span><button type="button" class="kecil" id="notifLihat">Lihat</button><button type="button" class="kecil" id="notifTutup" aria-label="Tutup">✕</button>`;
+  clearTimeout(bannerNotif.t);
+  bannerNotif.t = setTimeout(() => el.remove(), 20000);
+}
+function beritahuPesananBaru(baru, teksLain) {
+  const n = baru.length;
+  const teks = teksLain || (n === 1 ? `Pesanan baru ${baru[0].nomor} dari ${baru[0].namaPelanggan} — ${rupiah(baru[0].total)}` : `${n} pesanan baru masuk (terbaru ${baru[n - 1].nomor})`);
+  bannerNotif(teks);
+  bunyiNotif();
+  try {
+    if ('Notification' in window && Notification.permission === 'granted' && (document.hidden || !document.hasFocus())) {
+      const nt = new Notification(ambilToko().nama || 'Pesanan baru', { body: teks, icon: ambilToko().logo || undefined, tag: 'pesanan-baru' });
+      nt.onclick = () => { window.focus(); location.hash = '#admin'; nt.close(); };
+    }
+  } catch (e) { /* abaikan */ }
+}
+function cekPesananBaru() {
+  if (!userAdmin) return;
+  const semua = ambilPesanan();
+  const sekarang = new Date().toISOString();
+  if (pesananDikenal === null) {
+    pesananDikenal = new Set(semua.map(p => p.id));
+    let terakhir = '';
+    try { terakhir = localStorage.getItem('app_admin_terakhir') || ''; } catch (e) { /* abaikan */ }
+    const tertinggal = terakhir ? semua.filter(p => p.dibuat > terakhir && !milikPerangkat(p)) : [];
+    try { localStorage.setItem('app_admin_terakhir', sekarang); } catch (e) { /* abaikan */ }
+    perbaruiLencana();
+    if (tertinggal.length) beritahuPesananBaru(tertinggal, `${tertinggal.length} pesanan baru masuk sejak terakhir Anda membuka admin`);
+    return;
+  }
+  const baru = semua.filter(p => !pesananDikenal.has(p.id));
+  semua.forEach(p => pesananDikenal.add(p.id));
+  perbaruiLencana();
+  const dariLuar = baru.filter(p => !milikPerangkat(p));
+  try { localStorage.setItem('app_admin_terakhir', sekarang); } catch (e) { /* abaikan */ }
+  if (dariLuar.length) beritahuPesananBaru(dariLuar);
+}
+function infoIzinNotif() {
+  const b = document.getElementById('btnNotif'), i = document.getElementById('infoNotif');
+  if (!('Notification' in window)) { b.disabled = true; b.textContent = '🔔 Tidak didukung browser ini'; return; }
+  const izin = Notification.permission;
+  b.disabled = izin === 'granted';
+  b.textContent = izin === 'granted' ? '🔔 Notifikasi browser aktif' : '🔔 Aktifkan notifikasi browser';
+  i.textContent = izin === 'denied' ? 'Diblokir di pengaturan browser. Izinkan lewat ikon gembok di address bar.' : 'Notifikasi hanya bekerja selama halaman ini terbuka.';
+}
+document.getElementById('btnNotif').addEventListener('click', async () => { try { await Notification.requestPermission(); } catch (e) { /* abaikan */ } infoIzinNotif(); });
+try { document.getElementById('cekSuara').checked = localStorage.getItem('app_notif_suara') !== '0'; } catch (e) { /* abaikan */ }
+document.getElementById('cekSuara').addEventListener('change', e => { try { localStorage.setItem('app_notif_suara', e.target.checked ? '1' : '0'); } catch (err) { /* abaikan */ } if (e.target.checked) bunyiNotif(); });
+infoIzinNotif();
+document.addEventListener('click', e => {
+  if (e.target.id === 'notifTutup') document.getElementById('notifPesanan')?.remove();
+  if (e.target.id === 'notifLihat') {
+    document.getElementById('notifPesanan')?.remove();
+    location.hash = '#admin';
+    const d = document.getElementById('detailPesanan'); d.open = true; d.scrollIntoView({ behavior: 'smooth' });
+  }
+});
+window.addEventListener('pagehide', () => { if (userAdmin) { try { localStorage.setItem('app_admin_terakhir', new Date().toISOString()); } catch (e) { /* abaikan */ } } });
+
 function pasangStatusAuth() {
   if (typeof firebase === 'undefined' || !firebase.apps.length) return;
   firebase.auth().onAuthStateChanged(user => {
     userAdmin = user;
     if (user) { try { localStorage.setItem('app_abaikan_stat', '1'); } catch (e) { /* abaikan */ } } // perangkat admin tidak dihitung
     if (user && awan.modeBaca) awan.migrasi(); // admin login: pindahkan data format lama sekali
+    pesananDikenal = null;
+    if (user) cekPesananBaru(); else perbaruiLencana();
     perbaruiTampilanAdmin();
   });
 }
@@ -3842,6 +3943,7 @@ window.addEventListener('hashchange', tampilkanHalaman);
 
 awanUbah = nama => {
   const admin = location.hash === '#admin' && Boolean(userAdmin);
+  if (nama === 'pesanan' && userAdmin) cekPesananBaru();
   if (nama === 'toko') { perbaruiJudul(); if (admin) { segarkanToko(); segarkanAdmin(); } else segarkanKatalog(); }
   else if (nama === 'produk') (admin ? segarkanAdmin : segarkanKatalog)();
   else if ((nama === 'pesanan' || nama === 'pelanggan') && admin) segarkanAdmin();
