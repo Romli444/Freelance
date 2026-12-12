@@ -567,7 +567,7 @@ button.bagikan:hover { background: #f2f4f7; }
           <textarea name="warna" rows="5" placeholder="Hitam&#10;Putih&#10;Navy"></textarea></label>
         <p class="redup"><small>Jumlah stok tidak diisi di sini. Setelah produk disimpan, isi stoknya di bagian <b>Stok Produk</b>.</small></p>
         <label>Gambar utama (tampil di kartu; kosongkan jika tidak diganti)<input name="gambar" type="file" accept="image/*"></label>
-        <label>Foto tambahan untuk galeri: detail, warna, dll. (boleh pilih banyak, maks. 8)<input name="galeri" type="file" accept="image/*" multiple></label>
+        <label>Foto tambahan untuk galeri: detail, warna, dll. (boleh pilih banyak, maks. 40)<input name="galeri" type="file" accept="image/*" multiple></label>
         <div id="pratinjauGaleri" class="pratinjau-galeri"></div>
         <button class="utama">Simpan Produk</button>
         <button type="button" id="btnBatal">Batal / kosongkan</button>
@@ -2982,7 +2982,7 @@ function susunVarian(lama) {
 }
 
 const elPratinjau = document.getElementById('pratinjauGaleri');
-const MAKS_GALERI = 8;
+const MAKS_GALERI = 40;
 let galeriEdit = [];
 
 function gambarPratinjau() {
@@ -3141,7 +3141,8 @@ formProduk.addEventListener('submit', async e => {
     const target = idEdit;
     const file = f.gambar.files[0];
     const gambarBaru = file ? await simpanGambar(await kecilkanGambar(file)) : null;
-    const galeriFinal = await Promise.all(galeriEdit.map(simpanGambar));
+    const galeriFinal = [];
+    for (let i = 0; i < galeriEdit.length; i += 4) galeriFinal.push(...await Promise.all(galeriEdit.slice(i, i + 4).map(simpanGambar))); // unggah 4 foto sekali jalan, supaya tidak membebani koneksi
     const semua = ambilProduk();
     const lama = semua.find(x => x.id === target);
     const warna = susunVarian(lama);
