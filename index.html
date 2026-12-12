@@ -1658,9 +1658,9 @@ function pilihan(label, kelas, nilai) {
 
 const katBuka = new Set(); // kelompok yang sedang dibuka (tetap terbuka saat tampilan diperbarui)
 const SEMUA = '__semua';
-let idPromo = new Set(); // produk berdiskon sendiri: tampil di kotak Diskon paling atas, tidak diulang di daftar bawah
+let idPromo = new Set(); // produk berdiskon sendiri: tampil di kotak Diskon paling atas DAN tetap ada di kategorinya
 function produkKelompok(k) {
-  const produk = lihatProdukKatalog().filter(p => !idPromo.has(p.id));
+  const produk = lihatProdukKatalog();
   if (k !== SEMUA) return produk.filter(p => kunciKat(p.kategori || '') === kunciKat(k));
   const urut = daftarKategori();
   const posisi = p => { const n = urut.findIndex(u => kunciKat(u) === kunciKat(p.kategori || '')); return n < 0 ? urut.length : n; };
@@ -1778,7 +1778,7 @@ function tampilKatalogInti() {
   }
 
   produk.forEach(p => { if (diskonBerlaku(p.diskon)) idPromo.add(p.id); });
-  const lain = produk.filter(p => !idPromo.has(p.id));
+  const lain = produk;
   const grup = daftarKategori().map(k => [k, lain.filter(p => kunciKat(p.kategori || '') === kunciKat(k)).length]).filter(([, n]) => n);
   const satu = Boolean(filterKat) || (grup.length === 1 && grup[0][0] === KATEGORI_BAWAAN); // belum ada kategori selain Umum
   const baris = !lain.length ? [] : filterKat ? [[filterKat, lain.length]] : satu ? [[SEMUA, lain.length]] : [[SEMUA, lain.length], ...grup];
