@@ -427,7 +427,7 @@ button.bagikan:hover { background: #f2f4f7; }
           <label>Pelanggan<input name="pelanggan" list="daftarPlgRekap" autocomplete="off" placeholder="Semua pelanggan"><datalist id="daftarPlgRekap"></datalist></label>
           <label>Kategori<select name="kategori"><option value="">Semua kategori</option></select></label>
           <label>Cari produk / warna<input name="cariProduk" autocomplete="off" placeholder="Semua produk"></label>
-          <label>Tampilkan<select name="tampil"><option value="kurang">Hanya yang harus dibeli (kurang stok)</option><option value="">Semua barang</option><option value="hutang">Hanya hutang barang</option></select></label>
+          <label>Tampilkan<select name="tampil"><option value="kurang">Hanya yang perlu isi stok (kurang stok)</option><option value="">Semua barang</option><option value="hutang">Hanya hutang barang</option></select></label>
           <label style="display:flex;align-items:center;gap:6px;flex:1 1 240px;"><input type="checkbox" name="semua" style="width:auto;margin:0;"> Tampilkan juga yang sudah terpenuhi</label>
           <button class="utama">Tampilkan Rekap</button>
         </form>
@@ -2369,7 +2369,7 @@ function tampilRekap() {
   rekapTerakhir = null;
   if (!r.baris.length) {
     const semua = ambilPesanan();
-    elRekap.innerHTML = judul + (filter.tampil === 'kurang' && r.ada && !filter.pelanggan && !filter.kategori && !filter.cariProduk ? '<p class="pesan sukses">✓ Tidak ada yang perlu dibeli. Semua pesanan yang belum selesai sudah tertutup stok.</p>' : filterTeks ? '<p class="redup">Tidak ada barang yang cocok dengan filter ini. Coba longgarkan filter.</p>' : semua.length
+    elRekap.innerHTML = judul + (filter.tampil === 'kurang' && r.ada && !filter.pelanggan && !filter.kategori && !filter.cariProduk ? '<p class="pesan sukses">✓ Tidak ada yang perlu isi stok. Semua pesanan yang belum selesai sudah tertutup stok.</p>' : filterTeks ? '<p class="redup">Tidak ada barang yang cocok dengan filter ini. Coba longgarkan filter.</p>' : semua.length
       ? `<p class="redup">Tidak ada pesanan pada rentang tanggal ini. Total pesanan tersimpan: ${semua.length}, tanggal: ${
           [...new Set(semua.map(p => hari(tanggalLokal(p.dibuat))))].join(', ')}.</p>`
       : infoBelumAdaPesanan());
@@ -2392,7 +2392,7 @@ function tampilRekap() {
     <span class="lencana s-Selesai">✓ ${hitung('cukup') + hitung('sudah')} item aman</span>
     ${hutangPerSatuan.size ? `<span class="lencana s-Hutang">Hutang barang (belum terkonfirmasi): ${[...hutangPerSatuan].map(([s, n]) => `${n} ${aman(s)}`).join(' + ')}</span>` : ''}
     ${hitung('kurang') + hitung('hilang') ? `<span class="lencana s-kurang">✕ ${hitung('kurang') + hitung('hilang')} item kurang${
-      kurangPerSatuan.size ? ': total ' + [...kurangPerSatuan].map(([s, n]) => `${n} ${aman(s)}`).join(' + ') + ' harus dibeli' : ''}</span>` : ''}</p>`;
+      kurangPerSatuan.size ? ': total ' + [...kurangPerSatuan].map(([s, n]) => `${n} ${aman(s)}`).join(' + ') + ' perlu isi stok' : ''}</span>` : ''}</p>`;
   const grup = kelompokRekap(r.baris, filter.semua);
   const sembunyi = !filter.semua ? r.baris.filter(x => x.status === 'cukup' || x.status === 'sudah').length : 0;
   const totalTampil = (() => { const m = new Map(); grup.forEach(g => g.rows.forEach(b => m.set(b.dasar, (m.get(b.dasar) || 0) + b.qty))); return [...m].map(([sat, n]) => `${n} ${sat}`).join(' + '); })();
@@ -2400,15 +2400,15 @@ function tampilRekap() {
   const totalBeli = [...kurangPerSatuan].map(([s, n]) => `${n} ${s}`).join(' + ');
   rekapTerakhir = { r, grup, totalTampil, sembunyi, judulTeks, filterTeks, modeBeli, totalBeli };
   const barisHtml = b => `<tr class="${b.status === 'kurang' || b.status === 'hilang' ? 'baris-kurang' : ''}"><td>${aman(b.warna)}</td><td>${aman(b.ukuran || '–')}</td><td>${aman(b.pesanan)}</td><td class="angka">${b.qty} ${aman(b.dasar)}</td><td class="angka">${b.belum} ${aman(b.dasar)}</td><td class="angka">${b.hutang ? `<strong class="habis">${b.hutang} ${aman(b.dasar)}</strong>` : '–'}</td><td class="angka">${b.stok === null ? '–' : b.stok}</td><td>${status(b)}</td></tr>`;
-  const tabelBeli = g => `<section class="grup-rekap"><h3>${aman(g.nama)} <small class="redup">· <span class="habis">harus dibeli ${aman(g.kurang)}</span></small></h3>
-    <table class="tabel-rekap"><thead><tr><th>Warna</th><th>Ukuran</th><th class="angka">Dibutuhkan</th><th class="angka">Stok</th><th class="angka">Harus dibeli</th></tr></thead>
+  const tabelBeli = g => `<section class="grup-rekap"><h3>${aman(g.nama)} <small class="redup">· <span class="habis">isi stok ${aman(g.kurang)}</span></small></h3>
+    <table class="tabel-rekap"><thead><tr><th>Warna</th><th>Ukuran</th><th class="angka">Dibutuhkan</th><th class="angka">Stok</th><th class="angka">Isi stok</th></tr></thead>
     <tbody>${g.rows.map(b => `<tr class="baris-kurang"><td>${aman(b.warna)}</td><td>${aman(b.ukuran || '–')}</td><td class="angka">${b.belum} ${aman(b.dasar)}</td><td class="angka">${b.stok === null ? '–' : b.stok}</td><td class="angka"><strong class="habis">${b.status === 'hilang' ? 'produk tidak ditemukan' : b.kurang + ' ' + aman(b.dasar)}</strong></td></tr>`).join('')}</tbody></table></section>`;
   const tabelGrup = g => modeBeli ? tabelBeli(g) : `<section class="grup-rekap"><h3>${aman(g.nama)} <small class="redup">· dipesan ${aman(g.total)}${g.kurang ? ` · <span class="habis">kurang ${aman(g.kurang)}</span>` : ''}</small></h3>
     <table class="tabel-rekap"><thead><tr><th>Warna</th><th>Ukuran</th><th>Dipesan</th><th class="angka">Total</th><th class="angka">Belum disiapkan</th><th class="angka">Hutang</th><th class="angka">Stok</th><th>Status</th></tr></thead>
     <tbody>${g.rows.map(barisHtml).join('')}</tbody></table></section>`;
   elRekap.innerHTML = judul + `<div class="aksi tanpa-cetak" style="margin: 0 0 8px;"><button type="button" class="utama" id="btnCetakRekap">Cetak / Simpan PDF</button></div>` + (modeBeli ? '' : ringkas)
-    + (grup.length ? grup.map(tabelGrup).join('') + (modeBeli ? `<p><strong>Total yang harus dibeli: ${aman(totalBeli)}</strong></p>` : `<p><strong>Total dipesan (yang tampil): ${aman(totalTampil)}</strong>${sembunyi ? ` <small class="redup">· ${sembunyi} item yang sudah terpenuhi disembunyikan (centang "Tampilkan juga yang sudah terpenuhi" untuk melihatnya)</small>` : ''}</p>`)
-      : `<p class="redup">✓ Semua barang pada rentang ini sudah terpenuhi, tidak ada yang perlu dibeli atau disiapkan.${sembunyi ? ` (${sembunyi} item disembunyikan)` : ''}</p>`)
+    + (grup.length ? grup.map(tabelGrup).join('') + (modeBeli ? `<p><strong>Total yang perlu isi stok: ${aman(totalBeli)}</strong></p>` : `<p><strong>Total dipesan (yang tampil): ${aman(totalTampil)}</strong>${sembunyi ? ` <small class="redup">· ${sembunyi} item yang sudah terpenuhi disembunyikan (centang "Tampilkan juga yang sudah terpenuhi" untuk melihatnya)</small>` : ''}</p>`)
+      : `<p class="redup">✓ Semua barang pada rentang ini sudah terpenuhi, tidak ada yang perlu isi stok atau disiapkan.${sembunyi ? ` (${sembunyi} item disembunyikan)` : ''}</p>`)
     + `
   <p class="redup"><small>Status membandingkan pesanan yang <strong>belum disiapkan</strong> (status Baru) dengan stok sekarang. Pesanan Diproses/Selesai dianggap sudah disiapkan. Barang yang tidak dicentang siap di daftar pesanan <strong>bukan</strong> dianggap disiapkan: ditampilkan sebagai <strong>Hutang (belum terkonfirmasi)</strong> sampai dicentang, atau menjadi orderan gagal setelah 7 hari. Stok minus berarti masih ada utang barang dan ikut dihitung.</small></p>`;
 }
@@ -2430,9 +2430,9 @@ function cetakRekap() {
     + (b.hutang > 0 ? `${b.status === 'hutang' ? '' : '; '}Hutang ${b.hutang} ${b.dasar} (belum terkonfirmasi)` : '');
   areaCetak.innerHTML = `<div class="cetak-rekap"><h2>${aman(ambilToko().nama || 'Toko')} — Rekap Pesanan</h2>
     <p>${aman(judulTeks)}</p>${filterTeks ? `<p>Filter: ${aman(filterTeks)}</p>` : ''}${sembunyi ? '<p>Hanya barang yang belum terpenuhi.</p>' : ''}<p>Dicetak: ${aman(tanggal(new Date().toISOString()))}</p>
-    ${modeBeli && grup.length ? grup.map(g => `<section><h3>${aman(g.nama)} — harus dibeli ${aman(g.kurang)}</h3>
-      <table><thead><tr><th>Warna</th><th>Ukuran</th><th class="angka">Dibutuhkan</th><th class="angka">Stok</th><th class="angka">Harus dibeli</th></tr></thead>
-      <tbody>${g.rows.map(b => `<tr><td>${aman(b.warna)}</td><td>${aman(b.ukuran || '–')}</td><td class="angka">${b.belum} ${aman(b.dasar)}</td><td class="angka">${b.stok === null ? '–' : b.stok}</td><td class="angka"><strong>${b.kurang} ${aman(b.dasar)}</strong></td></tr>`).join('')}</tbody></table></section>`).join('') + `<p><strong>Total yang harus dibeli: ${aman(totalBeli)}</strong></p>` : grup.length ? grup.map(g => `<section><h3>${aman(g.nama)} — dipesan ${aman(g.total)}${g.kurang ? `, kurang ${aman(g.kurang)}` : ''}</h3>
+    ${modeBeli && grup.length ? grup.map(g => `<section><h3>${aman(g.nama)} — isi stok ${aman(g.kurang)}</h3>
+      <table><thead><tr><th>Warna</th><th>Ukuran</th><th class="angka">Dibutuhkan</th><th class="angka">Stok</th><th class="angka">Isi stok</th></tr></thead>
+      <tbody>${g.rows.map(b => `<tr><td>${aman(b.warna)}</td><td>${aman(b.ukuran || '–')}</td><td class="angka">${b.belum} ${aman(b.dasar)}</td><td class="angka">${b.stok === null ? '–' : b.stok}</td><td class="angka"><strong>${b.kurang} ${aman(b.dasar)}</strong></td></tr>`).join('')}</tbody></table></section>`).join('') + `<p><strong>Total yang perlu isi stok: ${aman(totalBeli)}</strong></p>` : grup.length ? grup.map(g => `<section><h3>${aman(g.nama)} — dipesan ${aman(g.total)}${g.kurang ? `, kurang ${aman(g.kurang)}` : ''}</h3>
       <table><thead><tr><th>Warna</th><th>Ukuran</th><th>Dipesan</th><th class="angka">Total</th><th class="angka">Belum disiapkan</th><th class="angka">Hutang</th><th class="angka">Stok</th><th>Status</th></tr></thead>
       <tbody>${g.rows.map(b => `<tr><td>${aman(b.warna)}</td><td>${aman(b.ukuran || '–')}</td><td>${aman(b.pesanan)}</td><td class="angka">${b.qty} ${aman(b.dasar)}</td><td class="angka">${b.belum} ${aman(b.dasar)}</td><td class="angka">${b.hutang || 0}</td><td class="angka">${b.stok === null ? '–' : b.stok}</td><td>${aman(teksStatus(b))}</td></tr>`).join('')}</tbody></table></section>`).join('') + `<p><strong>Total dipesan (yang tampil): ${aman(totalTampil)}</strong></p>` : '<p>Semua barang sudah terpenuhi.</p>'}</div>`;
   let st = document.getElementById('gayaHalaman');
