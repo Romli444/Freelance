@@ -1,19 +1,3 @@
-# Aplikasi Pemesanan Sederhana
-
-## Struktur file (semua dalam satu folder)
-
-    pemesanan/
-    ├── index.html   Katalog + keranjang + form pesanan
-    ├── katalog.js
-    ├── admin.html   Daftar pesanan, ubah status, kelola produk/stok
-    ├── admin.js
-    ├── nota.html    Nota/struk yang bisa dicetak
-    ├── nota.js
-    ├── struk.js     Isi nota (dipakai Katalog, Admin, Nota)
-    ├── storage.js   Data localStorage + logika pesanan dan stok
-    ├── style.css
-    └── README.md
-
 # Aplikasi Pemesanan Toko
 
 Aplikasi katalog dan manajemen pesanan untuk toko, dalam **satu file HTML** (`pemesanan.html`). Tanpa build, tanpa framework: HTML + CSS + JavaScript murni.
@@ -38,20 +22,30 @@ Ada dua sisi:
 - Galeri foto dengan lightbox; render bertahap (24 kartu per muat) dan gambar *lazy* agar ringan untuk ±1200 produk.
 - Tombol **+ Tambah** membuka pop-up pilihan **warna / ukuran / jumlah**. Tiap baris punya tombol **+** untuk menambah **catatan**.
 - **Keranjang bisa diedit**: ubah jumlah, catatan, atau hapus item sebelum dikirim.
+- **Diskon**: tampil paling atas di katalog dalam kotak "🏷️ Sedang Diskon" (harga coret, lencana −%). Diskon seluruh toko tampil sebagai spanduk dan berlaku untuk semua produk. Pengaturannya ada di bagian Admin (lihat "Diskon" di bawah).
 - Harga di katalog **hanya baca**; harga diubah admin lewat Edit pesanan.
 - Tombol **⤴ Bagikan** per produk: memakai menu share perangkat, atau menyalin tautan `…/pemesanan.html?produk=<id>#katalog`. Saat tautan dibuka, produk tersebut tampil di blok "Produk yang dibagikan" dengan tombol untuk melihat semua produk.
 - Data pelanggan: nama, telepon, **alamat**, catatan.
+- **Saran nama pelanggan**: saat mengetik nama (minimal 2 huruf), muncul maksimal 5 pelanggan yang cocok, termasuk salah ketik ringan (mis. "anika flor" → Aneka Florist). Ketuk salah satu untuk memilihnya; telepon dan alamat terisi otomatis bila masih kosong.
 - Logo toko dipakai sebagai **favicon** tab browser.
+- **Hubungi toko lewat WhatsApp** (memakai nomor di Pengaturan Toko; 08xx diubah otomatis ke 62xx): blok **Hubungi kami** di bawah katalog (alamat, telepon, chat WhatsApp), tombol **💬 Tanya** di pop-up foto produk (pesan berisi nama, harga, dan tautan produk), dan tombol **Kirim pesanan ke WhatsApp** setelah pesanan tersimpan. Tombolnya otomatis tersembunyi bila nomor belum diisi.
 
 ### Pesanan (admin)
 - Alur status: **Baru → Diproses → Selesai**.
 - **Checklist "Siap"** per item (default semua tercentang). Item yang belum siap menjadi **hutang barang** hingga **7 hari** (`HARI_HUTANG`); lewat batas itu pesanan masuk **Orderan gagal**. Tersedia filter "Ada hutang barang" dan "Orderan gagal".
-- **Nota/struk**: hanya memuat item yang tercentang; item belum siap ditampilkan terpisah sebagai **Barang persiapan**. Ukuran: 58 mm, 80 mm, A5, A4.
+- **Nota/struk** selalu memuat baris **Pembayaran** (Cash / Tempo + jatuh tempo, atau "Belum ditentukan") dan kotak **rekening transfer** yang mencolok (diatur di Pengaturan Toko → "Rekening pembayaran"; bawaan: No. Rek 3840081701 a/n Romli). Hanya memuat item yang tercentang; item belum siap ditampilkan terpisah sebagai **Barang persiapan**. Ukuran: 58 mm, 80 mm, A5, A4.
   - Admin tidak bisa membuat nota bila item tercentang stoknya kurang (sebelum stok dipotong) atau bila tidak ada item tercentang. Pelanggan tetap bisa "Lihat nota".
+- **Pisah sisa jadi orderan baru**: saat pesanan ditandai **Selesai** dan sebagian barang belum siap, barang yang belum siap dipindah ke orderan baru (nomor INV baru, pelanggan sama, tertulis "Lanjutan dari INV-xxxx"). Pesanan asal selesai hanya dengan barang yang siap. Hitungan hutang 7 hari berlanjut di orderan baru, dan pembayaran disalin. Tersedia juga tombol **Pisahkan sisa jadi orderan baru** di kartu pesanan yang punya hutang barang.
 - **Pembayaran** ditentukan admin: **Cash** atau **Tempo** (jumlah hari + jatuh tempo). Dialog muncul saat menekan Proses/Selesai jika belum diatur; bisa diubah lewat "Atur/Ubah pembayaran".
 - **Edit pesanan**: ubah jumlah, harga, catatan, tambah/hapus item, serta data pelanggan. Stok ikut disesuaikan jika sudah dipotong. Ada peringatan bila harga di bawah batas bawah.
 - **Retur barang**: dengan opsi mengembalikan stok. Nota menampilkan "Total setelah retur".
-- **Rekap produksi**: kebutuhan barang; barang belum terpenuhi tampil sebagai *hutang / belum terkonfirmasi*, bukan "sudah disiapkan".
+- **Rekap produksi** dengan filter (tanggal, status pesanan / ada hutang barang, pelanggan, kategori, cari produk/warna, hanya yang kurang stok / hanya hutang) dan tombol **Cetak / Simpan PDF**. Rekap **dipisah per produk** (tiap nama produk punya tabel sendiri) dan barang yang sudah terpenuhi disembunyikan, kecuali kotak "Tampilkan juga yang sudah terpenuhi" dicentang (A4 lanskap, sesuai filter yang tampil): kebutuhan barang; barang belum terpenuhi tampil sebagai *hutang / belum terkonfirmasi*, bukan "sudah disiapkan".
+
+### Diskon
+- **Per produk** (form Produk → "Diskon produk") atau **seluruh toko** (Pengaturan Toko → "Diskon seluruh toko").
+- Jenis: **persen (%)** atau **potongan rupiah per satuan terkecil** (untuk pak/dus dikali isinya). Periode mulai/sampai tanggal bersifat opsional; setelah lewat, diskon otomatis berhenti.
+- Diskon produk menggantikan diskon toko. Pilihan **Tanpa diskon** mengecualikan produk dari diskon toko.
+- Harga setelah diskon tersimpan di pesanan; nota menampilkan harga normal, diskon, dan total hemat. Ada peringatan bila harga setelah diskon di bawah batas bawah.
 
 ### Produk & stok (terpisah)
 - **Produk**: deskripsi, kategori, harga, modal, batas bawah harga, kemasan (pak/dus), warna × ukuran, foto. Edit dilakukan **langsung di baris daftar**. Daftar memiliki kolom **No** yang konsisten dengan tabel stok.
@@ -68,6 +62,13 @@ Ada dua sisi:
 - Per periode; hanya menghitung **barang yang sudah selesai (siap)** pada pesanan Selesai. Sisanya dihitung "Belum selesai".
 - Retur dikurangkan pada tanggal retur.
 - Rincian **per pelanggan** untuk periode berjalan, dan ringkasan per pelanggan di tabel periode.
+
+### Statistik pengunjung
+- Menu admin **Statistik Pengunjung**: jumlah kunjungan dan pengunjung unik (hari ini, 7, 30, 90 hari), tabel per hari, 10 produk paling diminati (pop-up pilihan dibuka), dan produk yang dibuka lewat tautan Bagikan.
+- Satu kunjungan = satu kali katalog dibuka dalam satu sesi browser (reload tidak dihitung). Pengunjung unik dikenali per hari dari ID acak di browser. **IP tidak dicatat.**
+- Perangkat yang pernah dipakai login admin tidak dihitung.
+- Tiap pesanan menyimpan berapa kali pelanggan itu membuka katalog; tampil di kartu pesanan ("membuka katalog N×").
+- Data disimpan di dokumen `toko/statistik_<tanggal>`; rules harus mengizinkan tulis ke dokumen ini dari pengunjung.
 
 ### Import CSV
 **Produk** dan **Stok** memiliki menu import masing-masing.
@@ -127,6 +128,7 @@ Koleksi `toko`:
 | `produk_<id>` | Satu dokumen per produk |
 | `pesanan_<id>` | Satu dokumen per pesanan |
 | `pelanggan_<id>` | Satu dokumen per pelanggan |
+| `statistik_<yyyy-mm-dd>` | Penghitung kunjungan harian |
 | `migrasi_v2` | Penanda bahwa migrasi tata letak baru sudah dilakukan |
 
 Dokumen lama berbentuk array (`toko/produk`, `toko/pesanan`, `toko/pelanggan`) **tidak dihapus**, hanya dibaca saat migrasi.
