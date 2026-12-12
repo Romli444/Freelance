@@ -528,15 +528,15 @@ button.bagikan:hover { background: #f2f4f7; }
       <summary><strong>Stok Produk</strong> <small class="redup">(atur jumlah stok per warna/ukuran)</small></summary>
       <div style="margin-top: 16px;">
         <div style="margin-bottom: 16px; padding: 12px; background: #f9fafb; border-radius: 8px; border: 1px solid #e5e8ec;">
-          <label style="margin: 0;">Import Stok dari Excel (CSV)
-            <input type="file" id="fileImportStok" accept=".csv">
+          <label style="margin: 0;">Import Stok dari Excel (.xlsx atau CSV)
+            <input type="file" id="fileImportStok" accept=".xlsx,.csv">
           </label>
           <label>Cara memasukkan stok
             <select id="modeImportStok">
               <option value="tambah">Tambah ke stok lama (restock)</option>
               <option value="timpa">Ganti stok lama (stok opname)</option>
             </select></label>
-          <small class="redup" style="display: block;">Header (urutan bebas): <b>nama</b>, <b>warna</b>, <b>ukuran</b>, <b>stok</b>. Produk harus sudah ada di menu Produk; baris dicocokkan lewat nama produk, warna, dan ukuran. Produk tanpa warna: kosongkan kolom warna (atau isi Universal). Pemisah koma atau titik koma.</small>
+          <small class="redup" style="display: block;">Header baris pertama (urutan bebas): <b>nama</b>, <b>warna</b>, <b>ukuran</b>, <b>stok</b>. Kolom lain diabaikan, jadi file hasil <b>Export Excel</b> di Rekap Pesanan bisa langsung diimport. Produk harus sudah ada di menu Produk; baris dicocokkan lewat nama produk, warna, dan ukuran. Produk tanpa warna: kosongkan kolom warna (atau isi Universal). Pemisah koma atau titik koma.</small>
         </div>
         <div class="bar-cari"><input type="search" id="cariStok" placeholder="Cari stok: nama, kategori, warna…" aria-label="Cari stok" autocomplete="off"><button type="button" class="utama" id="btnCariStok">Cari</button></div>
         <div class="gulir" id="daftarStok"></div>
@@ -2222,6 +2222,114 @@ function bacaCsv(teks) {
   return hasil;
 }
 
+
+/* ---- Excel (.xlsx) tanpa pustaka luar: tulis (zip tanpa kompresi) & baca (zip + deflate bawaan browser) ---- */
+const TABEL_CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = TABEL_CRC[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function buatZip(berkas) {
+  const enc = new TextEncoder(), bagian = [], pusat = [];
+  let offset = 0;
+  for (const f of berkas) {
+    const nm = enc.encode(f.nama), crc = crc32(f.data), n = f.data.length;
+    const lokal = new DataView(new ArrayBuffer(30));
+    lokal.setUint32(0, 0x04034b50, true); lokal.setUint16(4, 20, true); lokal.setUint16(6, 0x0800, true);
+    lokal.setUint16(10, 0, true); lokal.setUint16(12, 33, true); lokal.setUint32(14, crc, true);
+    lokal.setUint32(18, n, true); lokal.setUint32(22, n, true); lokal.setUint16(26, nm.length, true);
+    const pus = new DataView(new ArrayBuffer(46));
+    pus.setUint32(0, 0x02014b50, true); pus.setUint16(4, 20, true); pus.setUint16(6, 20, true); pus.setUint16(8, 0x0800, true);
+    pus.setUint16(12, 0, true); pus.setUint16(14, 33, true); pus.setUint32(16, crc, true);
+    pus.setUint32(20, n, true); pus.setUint32(24, n, true); pus.setUint16(28, nm.length, true); pus.setUint32(42, offset, true);
+    bagian.push(new Uint8Array(lokal.buffer), nm, f.data);
+    pusat.push(new Uint8Array(pus.buffer), nm);
+    offset += 30 + nm.length + n;
+  }
+  const ukPusat = pusat.reduce((t, x) => t + x.length, 0);
+  const akhir = new DataView(new ArrayBuffer(22));
+  akhir.setUint32(0, 0x06054b50, true); akhir.setUint16(8, berkas.length, true); akhir.setUint16(10, berkas.length, true);
+  akhir.setUint32(12, ukPusat, true); akhir.setUint32(16, offset, true);
+  return new Blob([...bagian, ...pusat, new Uint8Array(akhir.buffer)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+const hurufKolom = i => { let h = ''; for (i++; i > 0; i = Math.floor((i - 1) / 26)) h = String.fromCharCode(65 + (i - 1) % 26) + h; return h; };
+const xmlAman = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
+// baris: array of array; sel angka => numerik, lainnya => teks. Baris pertama = judul kolom (tebal).
+function buatXlsx(baris, lebar = [], namaSheet = 'Sheet1') {
+  const enc = new TextEncoder();
+  const sel = (v, r, c) => {
+    const ref = hurufKolom(c) + (r + 1);
+    if (typeof v === 'number' && Number.isFinite(v) && r > 0) return `<c r="${ref}"><v>${v}</v></c>`;
+    return `<c r="${ref}"${r === 0 ? ' s="1"' : ''} t="inlineStr"><is><t xml:space="preserve">${xmlAman(v ?? '')}</t></is></c>`;
+  };
+  const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`
+    + (lebar.length ? `<cols>${lebar.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>` : '')
+    + `<sheetData>${baris.map((b, r) => `<row r="${r + 1}">${b.map((v, c) => sel(v, r, c)).join('')}</row>`).join('')}</sheetData></worksheet>`;
+  const T = x => enc.encode(x);
+  return buatZip([
+    { nama: '[Content_Types].xml', data: T('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>') },
+    { nama: '_rels/.rels', data: T('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>') },
+    { nama: 'xl/workbook.xml', data: T(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${xmlAman(namaSheet)}" sheetId="1" r:id="rId1"/></sheets></workbook>`) },
+    { nama: 'xl/_rels/workbook.xml.rels', data: T('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>') },
+    { nama: 'xl/styles.xml', data: T('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>') },
+    { nama: 'xl/worksheets/sheet1.xml', data: T(sheet) }
+  ]);
+}
+function unduhBerkas(blob, nama) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = nama;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+// Baca lembar pertama file .xlsx menjadi array of array (teks). Mendukung teks bersama, inline, dan angka.
+async function bacaXlsx(file) {
+  const buf = new Uint8Array(await file.arrayBuffer()), dv = new DataView(buf.buffer), dec = new TextDecoder();
+  let e = buf.length - 22;
+  while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('bukan file .xlsx yang valid');
+  const n = dv.getUint16(e + 10, true), isi = {};
+  let p = dv.getUint32(e + 16, true);
+  for (let i = 0; i < n; i++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) throw new Error('struktur file rusak');
+    const nl = dv.getUint16(p + 28, true), el = dv.getUint16(p + 30, true), kl = dv.getUint16(p + 32, true);
+    isi[dec.decode(buf.subarray(p + 46, p + 46 + nl))] = { metode: dv.getUint16(p + 10, true), ukuran: dv.getUint32(p + 20, true), lokal: dv.getUint32(p + 42, true) };
+    p += 46 + nl + el + kl;
+  }
+  const teks = async nama => {
+    const x = isi[nama]; if (!x) return null;
+    const mulai = x.lokal + 30 + dv.getUint16(x.lokal + 26, true) + dv.getUint16(x.lokal + 28, true);
+    const data = buf.slice(mulai, mulai + x.ukuran);
+    if (x.metode === 0) return dec.decode(data);
+    if (x.metode !== 8) throw new Error('jenis kompresi tidak didukung');
+    if (typeof DecompressionStream === 'undefined') throw new Error('browser ini belum mendukung baca .xlsx, simpan sebagai CSV');
+    return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+  };
+  const xml = t => new DOMParser().parseFromString(t, 'application/xml');
+  let jalur = 'xl/worksheets/sheet1.xml';
+  try {
+    const wb = xml(await teks('xl/workbook.xml')), rid = wb.getElementsByTagName('sheet')[0].getAttribute('r:id');
+    const rel = [...xml(await teks('xl/_rels/workbook.xml.rels')).getElementsByTagName('Relationship')].find(r => r.getAttribute('Id') === rid);
+    if (rel) jalur = rel.getAttribute('Target').replace(/^\//, '').replace(/^(?!xl\/)/, 'xl/');
+  } catch (_) { /* pakai bawaan */ }
+  const lembar = await teks(jalur);
+  if (!lembar) throw new Error('lembar pertama tidak ditemukan');
+  const bersama = isi['xl/sharedStrings.xml'] ? [...xml(await teks('xl/sharedStrings.xml')).getElementsByTagName('si')].map(si => [...si.getElementsByTagName('t')].filter(t => t.parentNode.nodeName !== 'rPh').map(t => t.textContent).join('')) : [];
+  const hasil = [];
+  for (const br of xml(lembar).getElementsByTagName('row')) {
+    const baris = [];
+    for (const c of br.getElementsByTagName('c')) {
+      const huruf = (c.getAttribute('r') || '').replace(/\d/g, '');
+      let kol = 0; for (const h of huruf) kol = kol * 26 + h.charCodeAt(0) - 64;
+      kol = kol ? kol - 1 : baris.length;
+      const tipe = c.getAttribute('t'), v = c.getElementsByTagName('v')[0];
+      let nilai = '';
+      if (tipe === 'inlineStr') nilai = [...c.getElementsByTagName('t')].map(t => t.textContent).join('');
+      else if (v) nilai = tipe === 's' ? (bersama[Number(v.textContent)] ?? '') : v.textContent;
+      while (baris.length < kol) baris.push('');
+      baris[kol] = nilai;
+    }
+    if (baris.some(x => String(x).trim() !== '')) hasil.push(baris);
+  }
+  return hasil;
+}
+
 if (fileImportCsv) {
   fileImportCsv.addEventListener('change', e => {
     const file = e.target.files[0];
@@ -2406,7 +2514,7 @@ function tampilRekap() {
   const tabelGrup = g => modeBeli ? tabelBeli(g) : `<section class="grup-rekap"><h3>${aman(g.nama)} <small class="redup">· dipesan ${aman(g.total)}${g.kurang ? ` · <span class="habis">kurang ${aman(g.kurang)}</span>` : ''}</small></h3>
     <table class="tabel-rekap"><thead><tr><th>Warna</th><th>Ukuran</th><th>Dipesan</th><th class="angka">Total</th><th class="angka">Belum disiapkan</th><th class="angka">Hutang</th><th class="angka">Stok</th><th>Status</th></tr></thead>
     <tbody>${g.rows.map(barisHtml).join('')}</tbody></table></section>`;
-  elRekap.innerHTML = judul + `<div class="aksi tanpa-cetak" style="margin: 0 0 8px;"><button type="button" class="utama" id="btnCetakRekap">Cetak / Simpan PDF</button></div>` + (modeBeli ? '' : ringkas)
+  elRekap.innerHTML = judul + `<div class="aksi tanpa-cetak" style="margin: 0 0 8px;"><button type="button" class="utama" id="btnCetakRekap">Cetak / Simpan PDF</button> <button type="button" id="btnExcelRekap">Export Excel (.xlsx)</button></div>` + (modeBeli ? '' : ringkas)
     + (grup.length ? grup.map(tabelGrup).join('') + (modeBeli ? `<p><strong>Total yang perlu isi stok: ${aman(totalBeli)}</strong></p>` : `<p><strong>Total dipesan (yang tampil): ${aman(totalTampil)}</strong>${sembunyi ? ` <small class="redup">· ${sembunyi} item yang sudah terpenuhi disembunyikan (centang "Tampilkan juga yang sudah terpenuhi" untuk melihatnya)</small>` : ''}</p>`)
       : `<p class="redup">✓ Semua barang pada rentang ini sudah terpenuhi, tidak ada yang perlu isi stok atau disiapkan.${sembunyi ? ` (${sembunyi} item disembunyikan)` : ''}</p>`)
     + `
@@ -2441,7 +2549,19 @@ function cetakRekap() {
   document.body.classList.add('cetak-nota');
   window.print();
 }
-elRekap.addEventListener('click', e => { if (e.target.closest('#btnCetakRekap')) cetakRekap(); });
+// Export Excel: kolom nama/warna/ukuran/stok cocok dengan format import stok. Kolom "stok" terisi jumlah yang kurang (isi stok),
+// ubah sesuai yang benar-benar dibeli, lalu import dengan cara "Tambah ke stok lama".
+function eksporRekap() {
+  if (!rekapTerakhir) return alert('Tampilkan rekap dulu.');
+  const baris = [['nama', 'warna', 'ukuran', 'stok', 'dibutuhkan', 'stok saat ini', 'satuan']];
+  rekapTerakhir.grup.forEach(g => g.rows.forEach(b => {
+    if (b.stok === null) return; // produk/warna sudah tidak ada: tidak bisa diimport
+    baris.push([b.nama, b.warna, b.ukuran || '', b.kurang, b.belum, b.stok, b.dasar]);
+  }));
+  if (baris.length < 2) return alert('Tidak ada barang untuk diexport pada rekap ini.');
+  unduhBerkas(buatXlsx(baris, [34, 18, 12, 10, 12, 14, 10], 'Isi stok'), `isi-stok-${tanggalLokal(Date.now())}.xlsx`);
+}
+elRekap.addEventListener('click', e => { if (e.target.closest('#btnCetakRekap')) cetakRekap(); if (e.target.closest('#btnExcelRekap')) eksporRekap(); });
 
 formRekap.addEventListener('submit', e => {
   e.preventDefault();
@@ -2687,11 +2807,9 @@ document.getElementById('fileImportStok').addEventListener('change', e => {
   const input = e.target;
   const file = input.files[0];
   if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
+  const jalan = baris => {
     try {
-      const baris = bacaCsv(String(reader.result));
-      if (baris.length < 2) return alert('File CSV kosong atau format salah.');
+      if (baris.length < 2) return alert('File kosong atau format salah.');
       const header = baris[0].map(h => h.trim().toLowerCase());
       const kolom = (...nama) => header.findIndex(h => nama.includes(h));
       const k = { nama: kolom('nama', 'nama produk', 'produk', 'name'), warna: kolom('warna', 'color', 'colour'),
@@ -2732,7 +2850,8 @@ document.getElementById('fileImportStok').addEventListener('change', e => {
     } catch (err) { alert(err.message); }
     finally { input.value = ''; }
   };
-  reader.readAsText(file);
+  if (/\.xlsx$/i.test(file.name)) bacaXlsx(file).then(jalan).catch(err => { alert('File Excel tidak bisa dibaca: ' + err.message); input.value = ''; });
+  else { const reader = new FileReader(); reader.onload = () => jalan(bacaCsv(String(reader.result))); reader.readAsText(file); }
 });
 
 const dialogNota = document.getElementById('dialogNota');
