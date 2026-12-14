@@ -482,10 +482,7 @@ button.bagikan:hover { background: #f2f4f7; }
           <label><input type="checkbox" id="cekSuara" checked> Bunyi saat ada pesanan baru</label>
           <small class="redup" id="infoNotif"></small></div>
         <div class="bar-cari"><input type="search" id="cariPesanan" placeholder="Cari pesanan: nomor, nama, kode PLG, telepon, barang…" aria-label="Cari pesanan" autocomplete="off"><button type="button" class="utama" id="btnCariPesanan">Cari</button></div>
-        <label class="saring">Tampilkan status
-          <select id="saring">
-            <option value="">Semua</option><option>Baru</option><option>Diproses</option><option>Selesai</option><option value="Hutang">Ada hutang barang</option><option value="Gagal">Orderan gagal</option>
-          </select></label>
+        <div class="chip-baris" id="tabPesanan" role="tablist" aria-label="Kelompok pesanan"></div>
         <div id="pesanan"></div>
       </div>
     </details>
@@ -2255,7 +2252,8 @@ segarkanKatalog = () => { tampilKatalog(); tampilKeranjang(); };
 /* admin.js */
 const elPesanan = document.getElementById('pesanan');
 const elProduk = document.getElementById('produk');
-const elSaring = document.getElementById('saring');
+const elTab = document.getElementById('tabPesanan');
+let tabPesanan = 'baru';
 const formProduk = document.getElementById('formProduk');
 let idEdit = null;
 const formRekap = document.getElementById('formRekap');
@@ -2726,15 +2724,29 @@ function kartuPesanan(p) {
 
 const elCariPesanan = document.getElementById('cariPesanan');
 let batasPesanan = 30; // pesanan terbaru lebih dulu; sisanya lewat tombol "Tampilkan lagi"
+// Kelompok pesanan (saling lepas): selesai → nunggu stok (ada barang belum siap/hutang) → baru masuk → diproses
+const KELOMPOK_PESANAN = [
+  ['baru', 'Pesanan Baru', 'Belum ada pesanan baru.'],
+  ['nunggu', 'Nunggu Stok', 'Tidak ada pesanan yang menunggu stok.'],
+  ['proses', 'Diproses', 'Tidak ada pesanan yang sedang diproses.'],
+  ['selesai', 'Selesai', 'Belum ada pesanan selesai.']
+];
+const kelompokPesanan = p => p.status === 'Selesai' ? 'selesai'
+  : ['hutang', 'gagal'].includes(infoSiap(p).keadaan) ? 'nunggu' : p.status === 'Baru' ? 'baru' : 'proses';
 function tampilDaftarPesanan() {
   const kata = elCariPesanan.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const teksPesanan = p => [p.nomor, p.namaPelanggan, p.pelangganKode, p.telepon, p.catatan, ...p.items.map(i => `${i.nama} ${i.warna} ${i.ukuran || ''}`)].join(' ').toLowerCase();
-  const daftar = ambilPesanan()
-    .filter(p => { const v = elSaring.value; if (!v) return true; return v === 'Hutang' || v === 'Gagal' ? infoSiap(p).keadaan === v.toLowerCase() : p.status === v; })
+  const semua = ambilPesanan(), jumlah = { baru: 0, nunggu: 0, proses: 0, selesai: 0 };
+  semua.forEach(p => jumlah[kelompokPesanan(p)]++);
+  elTab.innerHTML = KELOMPOK_PESANAN.map(([k, nama]) => `<button type="button" class="chip${!kata.length && k === tabPesanan ? ' aktif' : ''}" data-tab="${k}" role="tab">${nama} (${jumlah[k]})</button>`).join('');
+  const daftar = semua
+    .filter(p => kata.length || kelompokPesanan(p) === tabPesanan) // saat mencari, semua kelompok dicari
     .filter(p => { const t = teksPesanan(p); return kata.every(k => t.includes(k)); })
     .sort((a, b) => b.urutan - a.urutan);
   const tampil = daftar.slice(0, batasPesanan);
-  elPesanan.innerHTML = tampil.map(kartuPesanan).join('') || `<p class="redup">${kata.length ? 'Tidak ada pesanan yang cocok.' : 'Belum ada pesanan.'}</p>`;
+  const kosong = kata.length ? 'Tidak ada pesanan yang cocok.' : semua.length ? KELOMPOK_PESANAN.find(x => x[0] === tabPesanan)[2] : 'Belum ada pesanan.';
+  elPesanan.innerHTML = (kata.length ? `<p class="redup"><small>Hasil pencarian di semua kelompok: ${daftar.length} pesanan</small></p>` : '')
+    + (tampil.map(kartuPesanan).join('') || `<p class="redup">${kosong}</p>`);
   if (daftar.length > tampil.length) elPesanan.insertAdjacentHTML('beforeend', `<button type="button" class="lebar" data-lagi="pesanan" style="margin-top:12px">Tampilkan 30 lagi (sisa ${daftar.length - tampil.length} dari ${daftar.length})</button>`);
 }
 function tampilPesanan() {
@@ -3486,7 +3498,11 @@ formProduk.addEventListener('submit', async e => {
 });
 
 document.getElementById('btnBatal').addEventListener('click', () => { kosongkanForm(); tampilProduk(); });
-elSaring.addEventListener('change', () => { batasPesanan = 30; tampilDaftarPesanan(); });
+elTab.addEventListener('click', e => {
+  const b = e.target.closest('[data-tab]');
+  if (!b) return;
+  tabPesanan = b.dataset.tab; batasPesanan = 30; tampilDaftarPesanan();
+});
 window.addEventListener('storage', () => { tampilPesanan(); tampilProduk(); tampilKategori(); tampilLisensi(); });
 
 /* ---- Kategori produk ---- */
@@ -4157,6 +4173,7 @@ document.addEventListener('click', e => {
   if (e.target.id === 'notifLihat') {
     document.getElementById('notifPesanan')?.remove();
     location.hash = '#admin';
+    tabPesanan = 'baru'; tampilDaftarPesanan();
     const d = document.getElementById('detailPesanan'); d.open = true; d.scrollIntoView({ behavior: 'smooth' });
   }
 });
