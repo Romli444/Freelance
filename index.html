@@ -156,17 +156,18 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e5e8ec; verti
 .label-nota { text-align: center; font-weight: 700; letter-spacing: .08em; border: 2px dashed #667085; color: #475467; padding: 4px 6px; margin: 8px 0; }
 .label-nota small { display: block; font-weight: 400; letter-spacing: 0; font-size: .75em; }
 .label-nota.asli { border: 2px solid #1f3a5f; color: #1f3a5f; }
-.area-stempel { text-align: right; margin: 12px 8px 2px; }
-.stempel { display: inline-block; border: 3px double #1d4ed8; color: #1d4ed8; border-radius: 10px; padding: 6px 16px; transform: rotate(-7deg); text-align: center; font-weight: 700; letter-spacing: .04em; line-height: 1.25; opacity: .88; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.ber-wm { position: relative; }
+.area-tt { position: relative; }
+.wm-nota { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-55deg); font-weight: 900; letter-spacing: .06em; font-size: 110px; line-height: 1; color: rgba(0,0,0,.09); pointer-events: none; user-select: none; white-space: nowrap; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.nota-a5 .wm-nota { font-size: 84px; }
+.struk .wm-nota { font-family: Arial, Helvetica, sans-serif; font-size: 15mm; color: rgba(0,0,0,.11); }
+.stempel-timpa { position: absolute; right: 4%; top: -4px; pointer-events: none; }
+.stempel { display: inline-block; border: 2px solid #1d4ed8; color: #1d4ed8; border-radius: 12px; padding: 8px 14px; transform: rotate(-7deg); text-align: center; font-weight: 700; line-height: 1.25; opacity: .72; mix-blend-mode: multiply; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .stempel .st-nama { font-size: 1.05em; text-transform: uppercase; }
-.stempel .st-garis { border-top: 2px solid; border-bottom: 2px solid; margin: 3px 0; padding: 1px 0; font-size: .9em; }
-.stempel .st-tgl { font-size: .8em; font-weight: 600; }
 .stempel .st-logo { display: block; margin: 0 auto; max-height: 64px; max-width: 150px; }
-.struk .stempel .st-logo { filter: brightness(0); max-height: 14mm; max-width: 34mm; }
-.stempel-gambar { max-width: 38mm; max-height: 38mm; mix-blend-mode: multiply; transform: rotate(-5deg); }
-.struk .area-stempel { text-align: center; margin: 2mm 0; }
-.struk .stempel { color: #000; border-color: #000; padding: 1.5mm 3mm; font-size: .85em; transform: rotate(-4deg); }
-.struk .stempel-gambar { max-width: 28mm; max-height: 22mm; filter: grayscale(1) contrast(4); }
+.struk .stempel-timpa { right: 0; top: -1mm; }
+.struk .stempel { color: #000; border-color: #000; padding: 1.2mm 1.8mm; font-size: .85em; transform: rotate(-5deg); opacity: .6; }
+.struk .stempel .st-logo { filter: brightness(0); max-height: 14mm; max-width: 30mm; }
 .catatan-order { font-size: .85em; border-top: 1px dashed #98a2b3; padding-top: 4px; }
 .logo-nota { display: block; max-height: 70px; max-width: 45%; margin: 0 0 6px; }
 .logo-struk { display: block; max-width: 30mm; max-height: 22mm; margin: 0 auto 1.5mm; }
@@ -1382,8 +1383,9 @@ function siapkanStempelLogo() {
 }
 function htmlStempel(p, toko) {
   const logoUrl = stempelLogo.sumber && stempelLogo.sumber === toko.logoBW ? stempelLogo.url : '';
-  return `<div class="area-stempel"><div class="stempel">${logoUrl ? `<img class="st-logo" src="${aman(logoUrl)}" alt="Stempel ${aman(toko.nama)}">` : `<div class="st-nama">${aman(toko.nama)}</div>`}</div></div>`;
+  return `<div class="stempel-timpa"><div class="stempel">${logoUrl ? `<img class="st-logo" src="${aman(logoUrl)}" alt="Stempel ${aman(toko.nama)}">` : `<div class="st-nama">${aman(toko.nama)}</div>`}</div></div>`;
 }
+const teksWm = p => p.pembayaran && p.pembayaran.metode === 'Tempo' ? 'TEMPO' : 'LUNAS';
 function htmlNotaBiasa(p, toko, jenis) {
   return `
     ${toko.logo ? `<img class="logo-nota" src="${aman(toko.logo)}" alt="Logo ${aman(toko.nama)}">` : ''}
@@ -1401,12 +1403,13 @@ function htmlNotaBiasa(p, toko, jenis) {
       <tbody>${p.items.map(i => `<tr><td>${aman(i.nama)}${i.catatan ? `<br><small>Catatan: ${aman(i.catatan)}</small>` : ''}</td><td>${aman(i.warna)}</td><td>${aman(i.ukuran || '–')}</td><td>${aman(teksJumlah(i))}${i.isi > 1 ? `<br><small>isi ${i.isi} ${aman(satuanDasar(i))}</small>` : ''}</td>
         <td>${i.hargaAsal > i.harga ? `<s>${rupiah(i.hargaAsal)}</s><br>` : ''}${rupiah(i.harga)}</td><td>${rupiah(i.harga * i.qty)}</td></tr>`).join('')}</tbody>
     </table>
+    <div class="area-tt">${jenis === 'asli' ? htmlStempel(p, toko) : ''}
     ${hematNota(p) > 0 ? `<p style="text-align:right;margin:2px 0;">Total sebelum diskon: <s>${rupiah(sebelumDiskonNota(p))}</s></p><p style="text-align:right;margin:2px 0;">Diskon: −${rupiah(hematNota(p))}</p>` : ''}
     <p class="total">Total${hematNota(p) > 0 ? ' setelah diskon' : ''}: ${rupiah(p.total)}</p>
     ${(p.retur || []).length ? `<p>Retur:<br>${p.retur.flatMap(r => r.items).map(i => `${aman(i.nama)} ${aman(labelVarian(i))} × ${i.qty} = −${rupiah(i.qty * i.harga)}`).join('<br>')}</p><p class="total">Total setelah retur: ${rupiah(p.total - nilaiRetur(p))}</p>` : ''}
-    ${blokBayarBiasa(p, toko)}
+    ${blokBayarBiasa(p, toko)}</div>
     ${toko.catatanNota ? `<p class="redup">${aman(toko.catatanNota).replace(/\n/g, '<br>')}</p>` : ''}
-    ${jenis === 'asli' ? htmlStempel(p, toko) : catatanOrder()}`;
+    ${jenis === 'asli' ? '' : catatanOrder()}`;
 }
 
 /* Ukuran nota: a4, a5, 80 (struk 80 mm), 58 (struk 58 mm) */
@@ -1430,20 +1433,22 @@ function htmlStruk(p, toko, jenis) {
     ${p.alamat ? `<div>Almt: ${aman(p.alamat).replace(/\n/g, '<br>')}</div>` : ''}
     ${p.catatan ? `<div>Cat : ${aman(p.catatan)}</div>` : ''}
     <hr>${baris}<hr>
+    <div class="area-tt">${jenis === 'asli' ? htmlStempel(p, toko) : ''}
     ${hematNota(p) > 0 ? `<div class="s-baris"><span>Sebelum diskon</span><span>${rp(sebelumDiskonNota(p))}</span></div><div class="s-baris"><span>Diskon</span><span>-${rp(hematNota(p))}</span></div>` : ''}
     <div class="s-baris s-total"><span>TOTAL${hematNota(p) > 0 ? ' BAYAR' : ''}</span><span>${rp(p.total)}</span></div>
     ${(p.retur || []).length ? `<hr><div>Retur:</div>${p.retur.flatMap(r => r.items).map(i => `<div class="s-baris"><span>${aman(i.nama)} x${i.qty}</span><span>-${rp(i.qty * i.harga)}</span></div>`).join('')}<div class="s-baris s-total"><span>SETELAH RETUR</span><span>${rp(p.total - nilaiRetur(p))}</span></div>` : ''}
-    ${blokBayarStruk(p, toko)}
+    ${blokBayarStruk(p, toko)}</div>
     ${toko.catatanNota ? `<hr><div class="tengah">${aman(toko.catatanNota).replace(/\n/g, '<br>')}</div>` : ''}
-    ${jenis === 'asli' ? htmlStempel(p, toko) : `<hr><div class="tengah"><small>Nota order = bukti pesanan. Nota asli bertanda stempel toko diberikan setelah pesanan selesai.</small></div>`}`;
+    ${jenis === 'asli' ? '' : `<hr><div class="tengah"><small>Nota order = bukti pesanan. Nota asli bertanda stempel toko diberikan setelah pesanan selesai.</small></div>`}`;
 }
 
 // jenis: 'order' (bukti pesanan dari katalog / pesanan belum selesai) atau 'asli' (pesanan selesai, bertanda stempel toko)
 function htmlNota(p, jenis = p.status === 'Selesai' ? 'asli' : 'order') {
   const toko = ambilToko();
   const u = toko.ukuranNota;
-  if (u === '58' || u === '80') return `<div class="nota-${u} struk">${htmlStruk(p, toko, jenis)}</div>`;
-  return `<div class="nota-${u === 'a5' ? 'a5' : 'a4'}">${htmlNotaBiasa(p, toko, jenis)}</div>`;
+  const wm = jenis === 'asli' ? `<div class="wm-nota" aria-hidden="true">${teksWm(p)}</div>` : '';
+  if (u === '58' || u === '80') return `<div class="nota-${u} struk ber-wm">${wm}${htmlStruk(p, toko, jenis)}</div>`;
+  return `<div class="nota-${u === 'a5' ? 'a5' : 'a4'} ber-wm">${wm}${htmlNotaBiasa(p, toko, jenis)}</div>`;
 }
 
 // Ukuran kertas cetak mengikuti pilihan di Pengaturan Toko
@@ -3957,7 +3962,7 @@ const elStempel = document.getElementById('pratinjauStempel');
 async function gambarStempel() {
   await siapkanStempelLogo();
   const t = ambilToko();
-  elStempel.innerHTML = `<figure>${htmlStempel({}, t)}<figcaption>Stempel di nota asli (diambil dari logo toko${t.logoBW ? '' : '; unggah logo agar logo yang tampil'})</figcaption></figure>`;
+  elStempel.innerHTML = `<figure><div style="position:relative;width:170px;height:96px;">${htmlStempel({}, t)}</div><figcaption>Stempel di nota asli (diambil dari logo toko${t.logoBW ? '' : '; unggah logo agar logo yang tampil'})</figcaption></figure>`;
 }
 isiFormToko();
 gambarLogo();
