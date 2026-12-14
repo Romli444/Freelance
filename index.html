@@ -166,8 +166,8 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e5e8ec; verti
 .stempel .st-nama { font-size: 1.05em; text-transform: uppercase; }
 .stempel .st-logo { display: block; margin: 0 auto; max-height: 64px; max-width: 150px; }
 .struk .stempel-timpa { right: 0; top: -1mm; }
-.struk .stempel { color: #000; border-color: #000; padding: 1.2mm 1.8mm; font-size: .85em; transform: rotate(-5deg); opacity: .6; }
-.struk .stempel .st-logo { filter: brightness(0); max-height: 14mm; max-width: 30mm; }
+.struk .stempel { padding: 1.2mm 1.8mm; font-size: .85em; transform: rotate(-5deg); opacity: .75; }
+.struk .stempel .st-logo { max-height: 14mm; max-width: 30mm; }
 .catatan-order { font-size: .85em; border-top: 1px dashed #98a2b3; padding-top: 4px; }
 .logo-nota { display: block; max-height: 70px; max-width: 45%; margin: 0 0 6px; }
 .logo-struk { display: block; max-width: 30mm; max-height: 22mm; margin: 0 auto 1.5mm; }
@@ -2645,6 +2645,8 @@ formRekap.addEventListener('submit', e => {
   if (!mulai || !selesai) return alert('Isi Tanggal Mulai dan Tanggal Selesai.');
   if (mulai > selesai) return alert('Tanggal Mulai tidak boleh setelah Tanggal Selesai.');
   const f = formRekap.elements;
+  // Status "Ada hutang barang" memang berisi barang yang belum dicentang siap, bukan yang kurang stok: tampilkan hutangnya
+  if (f.status.value === 'hutang' && f.tampil.value === 'kurang') f.tampil.value = 'hutang';
   rentangRekap = { mulai, selesai, filter: { status: f.status.value, pelanggan: f.pelanggan.value.trim(), kategori: f.kategori.value, cariProduk: f.cariProduk.value.trim(), tampil: f.tampil.value, semua: f.semua.checked } };
   tampilRekap();
 });
