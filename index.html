@@ -153,6 +153,12 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e5e8ec; verti
 .struk .s-item { margin-bottom: 1.5mm; }
 .struk .s-cat { padding-left: 2mm; }
 .struk .s-total { font-weight: bold; font-size: 1.1em; }
+.kel-pesanan { border: 1px solid #e5e8ec; border-radius: 10px; margin: 10px 0; background: #fff; }
+.kel-pesanan > summary { padding: 11px 14px; cursor: pointer; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+.kel-pesanan[open] > summary { border-bottom: 1px solid #e5e8ec; background: #f9fafb; border-radius: 10px 10px 0 0; }
+.isi-kel { padding: 8px 10px 12px; }
+.lencana-kel { background: #e5e8ec; color: #344054; border-radius: 999px; padding: 1px 10px; font-size: .85rem; font-weight: 600; }
+.lencana-kel.merah { background: #d92d20; color: #fff; }
 .label-nota { text-align: center; font-weight: 700; letter-spacing: .08em; border: 2px dashed #667085; color: #475467; padding: 4px 6px; margin: 8px 0; }
 .label-nota small { display: block; font-weight: 400; letter-spacing: 0; font-size: .75em; }
 .label-nota.asli { border: 2px solid #1f3a5f; color: #1f3a5f; }
@@ -482,7 +488,6 @@ button.bagikan:hover { background: #f2f4f7; }
           <label><input type="checkbox" id="cekSuara" checked> Bunyi saat ada pesanan baru</label>
           <small class="redup" id="infoNotif"></small></div>
         <div class="bar-cari"><input type="search" id="cariPesanan" placeholder="Cari pesanan: nomor, nama, kode PLG, telepon, barang…" aria-label="Cari pesanan" autocomplete="off"><button type="button" class="utama" id="btnCariPesanan">Cari</button></div>
-        <div class="chip-baris" id="tabPesanan" role="tablist" aria-label="Kelompok pesanan"></div>
         <div id="pesanan"></div>
       </div>
     </details>
@@ -1085,9 +1090,10 @@ const pesananNota = p => { const { siap } = pecahSiap(p); return { ...p, items: 
 function hambatanNota(p) {
   const { siap } = pecahSiap(p);
   if (!siap.length) return ['Belum ada barang yang dicentang siap, jadi belum ada yang bisa dibuatkan nota.'];
-  if (!perluPotongStok(p)) return []; // stok pesanan ini sudah dipotong
+  const perlu = itemPerluPotong(p); // hanya yang belum terpotong
+  if (!perlu.length) return [];
   const produk = lihatProduk();
-  return totalPerVarian(siap).map(i => {
+  return totalPerVarian(perlu).map(i => {
     const w = cariWarna(produk, i);
     return w && w.stok < i.qty ? `${i.nama} (${labelVarian(i)}): dicentang ${i.qty} ${i.satuan}, stok hanya ${w.stok}` : null;
   }).filter(Boolean);
@@ -1104,7 +1110,20 @@ function aturSiap(idPesanan, n, nilai) {
   const k = infoSiap(p).keadaan;
   if (k === 'hutang' && !p.hutangSejak) p.hutangSejak = new Date().toISOString();
   if (k === 'lengkap') delete p.hutangSejak;
-  simpanSemuaPesanan(semua);
+  atomik(() => {
+    const butuh = p.status === 'Baru' ? 0 : sisaPotong(p, i); // pesanan yang sudah diproses: barang yang baru dicentang siap dipotong dari stok sekarang
+    if (butuh > 0) {
+      const produk = ambilProduk(), w = cariWarna(produk, i), perlu = butuh * (i.isi || 1);
+      if (w) {
+        if (w.stok < perlu) throw new Error(`Stok ${i.nama} (${labelVarian(i)}) hanya ${w.stok}, perlu ${perlu}. Isi stok dulu.`);
+        w.stok -= perlu;
+        simpanProduk(produk);
+      }
+      i.dipotong = dipotongItem(p, i) + butuh;
+      p.stokDipotong = true;
+    }
+    simpanSemuaPesanan(semua);
+  });
 }
 
 /* Pisah sisa: barang yang belum siap dipindah ke orderan baru (nomor INV baru, pelanggan sama).
@@ -1119,8 +1138,9 @@ function pisahSisa(semua, p) {
   const sisa = [], tetap = [], peta = new Map();
   p.items.forEach((i, n) => {
     const s = siapItem(i);
-    if (s < i.qty) sisa.push({ ...i, qty: i.qty - s, siap: 0 });
-    if (s > 0) { peta.set(n, tetap.length); const k = { ...i, qty: s }; delete k.siap; tetap.push(k); }
+    const d = dipotongItem(p, i); // yang sudah terpotong ikut ke barang siap lebih dulu
+    if (s < i.qty) sisa.push({ ...i, qty: i.qty - s, siap: 0, dipotong: Math.max(0, d - s) });
+    if (s > 0) { peta.set(n, tetap.length); const k = { ...i, qty: s, dipotong: Math.min(d, s) }; delete k.siap; tetap.push(k); }
   });
   if (!sisa.length) return null;
   if (!tetap.length) throw new Error('Belum ada barang yang dicentang siap, jadi tidak ada yang bisa dipisah.');
@@ -1185,23 +1205,28 @@ function buatRetur(idPesanan, daftar, alasan, kembaliStok) {
   });
 }
 
-const perluPotongStok = p => !p.stokDipotong && p.status !== 'Selesai';
+// Stok dipotong per barang (item.dipotong = jumlah satuan pesanan yang sudah dipotong). Hanya barang yang dicentang "Siap"
+// yang dipotong, dan stok TIDAK boleh menjadi minus. Pesanan lama tanpa item.dipotong: dianggap terpotong penuh bila sudah Diproses/Selesai.
+const dipotongItem = (p, i) => i.dipotong !== undefined && i.dipotong !== null ? i.dipotong : (p.stokDipotong || p.status === 'Selesai' ? i.qty : 0);
+const sisaPotong = (p, i) => Math.max(0, siapItem(i) - dipotongItem(p, i));
+const itemPerluPotong = p => p.items.map(i => ({ ...i, qty: sisaPotong(p, i) })).filter(i => i.qty > 0);
+const perluPotongStok = p => itemPerluPotong(p).length > 0;
 
-// Daftar item yang stoknya tidak cukup (hanya untuk peringatan, tidak memblokir)
+// Barang yang stoknya tidak cukup untuk dipotong (memblokir pemrosesan / penyelesaian pesanan)
 function cekKekurangan(pesanan) {
-  if (!perluPotongStok(pesanan)) return [];
+  const perlu = itemPerluPotong(pesanan);
+  if (!perlu.length) return [];
   const produk = lihatProduk();
-  return totalPerVarian(pesanan.items).map(i => {
+  return totalPerVarian(perlu).map(i => {
     const w = cariWarna(produk, i);
-    if (!w) return `${i.nama} (${labelVarian(i)}): tidak ada di daftar produk, stok tidak dipotong`;
-    if (w.stok < i.qty) return `${i.nama} (${labelVarian(i)}): pesan ${i.qty} ${i.satuan}, stok ${w.stok}, kurang ${i.qty - w.stok}`;
+    if (w && w.stok < i.qty) return `${i.nama} (${labelVarian(i)}): perlu ${i.qty} ${i.satuan}, stok ${w.stok}, kurang ${i.qty - Math.max(w.stok, 0)}`;
     return null;
   }).filter(Boolean);
 }
 
 /* Status hanya bergerak maju: Baru -> Diproses -> Selesai.
-   Stok dipotong satu kali, saat pertama kali masuk Diproses atau Selesai.
-   Stok boleh menjadi minus (barang menyusul dibeli/di-restock). */
+   Stok dipotong saat masuk Diproses/Selesai (barang yang dicentang siap) dan TIDAK boleh minus:
+   bila stok kurang, pesanan tidak bisa diproses/diselesaikan sampai stok diisi. Pesanan baru dari katalog boleh walau stok kosong. */
 function ubahStatus(idPesanan, statusBaru) {
   if (!STATUS.includes(statusBaru)) throw new Error('Status tidak dikenal.');
   const semua = ambilPesanan();
@@ -1210,17 +1235,19 @@ function ubahStatus(idPesanan, statusBaru) {
   if (STATUS.indexOf(statusBaru) <= STATUS.indexOf(pesanan.status)) throw new Error(`Status pesanan sudah ${pesanan.status}.`);
 
   // Pesanan diselesaikan sebagian: barang yang belum siap menjadi orderan lain
+  const rencanaPisah = statusBaru === 'Selesai' && infoSiap(pesanan).keadaan === 'hutang' && pecahSiap(pesanan).siap.length > 0;
+  const kurangStok = cekKekurangan(rencanaPisah ? { ...pesanan, items: pecahSiap(pesanan).siap } : pesanan);
+  if (kurangStok.length) throw new Error('Stok belum cukup, isi stok dulu:\n\n' + kurangStok.join('\n'));
   let pecahan = null;
-  if (statusBaru === 'Selesai' && infoSiap(pesanan).keadaan === 'hutang' && pecahSiap(pesanan).siap.length) pecahan = pisahSisa(semua, pesanan);
-  if (perluPotongStok(pesanan)) {
-    const produk = ambilProduk();
-    for (const i of pesanan.items) {
-      const w = cariWarna(produk, i);
-      if (w) w.stok -= jumlahDasar(i);
-    }
-    simpanProduk(produk);
-    pesanan.stokDipotong = true;
+  if (rencanaPisah) pecahan = pisahSisa(semua, pesanan);
+  const produk = ambilProduk();
+  for (const i of pesanan.items) { // hanya barang yang dicentang siap dipotong; sisanya menunggu sampai dicentang siap
+    const s = sisaPotong(pesanan, i), w = cariWarna(produk, i);
+    if (w && s > 0) w.stok -= s * (i.isi || 1);
+    i.dipotong = dipotongItem(pesanan, i) + s;
   }
+  simpanProduk(produk);
+  pesanan.stokDipotong = true;
   if (statusBaru === 'Selesai') pesanan.selesaiPada = new Date().toISOString();
   pesanan.status = statusBaru;
   simpanSemuaPesanan(semua);
@@ -1271,7 +1298,6 @@ function buatRekap(mulai, selesai, f = {}) {
   const produk = lihatProduk();
   const ikut = new Set(); // pesanan yang punya barang lolos filter
   for (const p of pesanan) {
-    const belum = perluPotongStok(p); // stok pesanan ini belum dipotong
     const gagal = infoSiap(p).keadaan === 'gagal';
     for (const i of p.items) {
       if (f.kategori) { const pr = cariProdukId(i.productId); if (kunciKat((pr && pr.kategori) || 'Umum') !== kunciKat(f.kategori)) continue; }
@@ -1283,7 +1309,7 @@ function buatRekap(mulai, selesai, f = {}) {
       const g = grup.get(kunci);
       g.qty += jumlahDasar(i);
       const isi = i.isi || 1, siap = siapItem(i);
-      if (belum) g.belum += siap * isi;                         // yang sudah tercentang siap tapi stoknya belum dipotong
+      g.belum += sisaPotong(p, i) * isi;                        // yang sudah tercentang siap tapi stoknya belum dipotong
       if (siap < i.qty && !gagal) g.hutang += (i.qty - siap) * isi; // belum terpenuhi = hutang barang (belum terkonfirmasi)
       const satuan = i.satuan || 'pcs';
       g.rinci.set(satuan, (g.rinci.get(satuan) || 0) + i.qty);
@@ -2252,8 +2278,7 @@ segarkanKatalog = () => { tampilKatalog(); tampilKeranjang(); };
 /* admin.js */
 const elPesanan = document.getElementById('pesanan');
 const elProduk = document.getElementById('produk');
-const elTab = document.getElementById('tabPesanan');
-let tabPesanan = 'baru';
+const kelBuka = new Set(['baru']); // sub-menu daftar pesanan yang sedang terbuka
 const formProduk = document.getElementById('formProduk');
 let idEdit = null;
 const formRekap = document.getElementById('formRekap');
@@ -2427,7 +2452,7 @@ if (fileImportCsv) {
           if (!nama) { dilewati++; continue; }
           const stokTeks = ambil(r, k.stok);
           const stokMasuk = stokTeks === '' ? 0 : angka(stokTeks);
-          if (!Number.isFinite(stokMasuk)) { dilewati++; continue; }
+          if (!Number.isFinite(stokMasuk) || stokMasuk < 0) { dilewati++; continue; }
           const warnaList = daftar(ambil(r, k.warna));
           const ukuranList = daftar(ambil(r, k.ukuran));
           const varianBaru = (warnaList.length ? warnaList : ['Universal'])
@@ -2652,20 +2677,23 @@ formRekap.addEventListener('submit', e => {
 formRekap.elements.mulai.value = formRekap.elements.selesai.value = tanggalLokal(Date.now());
 
 function rincianStok(p) {
-  if (!perluPotongStok(p)) return '<p class="redup">Stok untuk pesanan ini sudah dipotong.</p>';
+  const perlu = itemPerluPotong(p);
+  if (!perlu.length) return p.status === 'Baru' ? '<p class="redup">Belum ada barang yang dicentang siap.</p>' : '<p class="redup">Stok untuk barang yang siap sudah dipotong.</p>';
   const produk = lihatProduk();
-  const baris = totalPerVarian(p.items).map(i => {
+  let adaMinus = false;
+  const baris = totalPerVarian(perlu).map(i => {
     const w = cariWarna(produk, i);
     const kurang = w ? Math.max(i.qty - w.stok, 0) : 0;
     const ket = !w ? '<span class="habis">produk/warna tidak ditemukan</span>'
-      : kurang ? `<span class="habis">${kurang} ${aman(i.satuan)}</span>` : '<span class="cukup">Cukup</span>';
+      : kurang ? `<span class="habis">${kurang} ${aman(i.satuan)}</span>${w.stok < 0 ? `<br><small class="redup">${-w.stok} utang pesanan lain + ${i.qty} pesanan ini</small>` : ''}` : '<span class="cukup">Cukup</span>';
+    if (w && w.stok < 0) adaMinus = true;
     return `<tr><td>${aman(i.nama)}</td><td>${aman(i.warna)}</td><td>${aman(i.ukuran || '–')}</td><td class="angka">${i.qty} ${aman(i.satuan)}</td>
-      <td class="angka">${w ? w.stok : '–'}</td><td class="angka">${ket}</td></tr>`;
+      <td class="angka">${w ? (w.stok < 0 ? `<span class="habis">${w.stok}</span>` : w.stok) : '–'}</td><td class="angka">${ket}</td></tr>`;
   }).join('');
   return `<h3 class="judul-rincian">Rincian Stok</h3>
     <div class="gulir"><table class="tabel-stok">
       <thead><tr><th>Barang</th><th>Warna</th><th>Ukuran</th><th class="angka">Total Pesan</th><th class="angka">Stok</th><th class="angka">Kurang</th></tr></thead>
-      <tbody>${baris}</tbody></table></div>`;
+      <tbody>${baris}</tbody></table></div>${adaMinus ? '<p class="redup"><small>Stok minus = barang yang sudah terlanjur dipotong untuk pesanan lain tetapi belum ada fisiknya. "Kurang" = utang itu + jumlah pesanan ini, jadi itulah total yang perlu diisi agar pesanan ini bisa dipenuhi.</small></p>' : ''}`;
 }
 
 function kartuPesanan(p) {
@@ -2726,28 +2754,34 @@ const elCariPesanan = document.getElementById('cariPesanan');
 let batasPesanan = 30; // pesanan terbaru lebih dulu; sisanya lewat tombol "Tampilkan lagi"
 // Kelompok pesanan (saling lepas): selesai → nunggu stok (ada barang belum siap/hutang) → baru masuk → diproses
 const KELOMPOK_PESANAN = [
-  ['baru', 'Pesanan Baru', 'Belum ada pesanan baru.'],
-  ['nunggu', 'Nunggu Stok', 'Tidak ada pesanan yang menunggu stok.'],
-  ['proses', 'Diproses', 'Tidak ada pesanan yang sedang diproses.'],
-  ['selesai', 'Selesai', 'Belum ada pesanan selesai.']
+  ['baru', '🆕 Pesanan Baru', 'Belum ada pesanan baru.', 'Pesanan yang baru masuk dan belum diproses'],
+  ['nunggu', '⏳ Nunggu Stok', 'Tidak ada pesanan yang menunggu stok.', 'Sudah diproses, ada barang yang belum siap (hutang barang)'],
+  ['proses', '🔧 Pesanan Proses', 'Tidak ada pesanan yang sedang diproses.', 'Sedang dikerjakan, semua barang sudah siap'],
+  ['selesai', '✅ Pesanan Selesai', 'Belum ada pesanan selesai.', 'Sudah selesai']
 ];
-const kelompokPesanan = p => p.status === 'Selesai' ? 'selesai'
-  : ['hutang', 'gagal'].includes(infoSiap(p).keadaan) ? 'nunggu' : p.status === 'Baru' ? 'baru' : 'proses';
+// Pesanan Baru tetap di "Pesanan Baru" sampai diproses (admin masih mengatur centang Siap); yang sudah diproses tapi ada barang belum siap = Nunggu Stok
+const kelompokPesanan = p => p.status === 'Selesai' ? 'selesai' : p.status === 'Baru' ? 'baru'
+  : ['hutang', 'gagal'].includes(infoSiap(p).keadaan) ? 'nunggu' : 'proses';
 function tampilDaftarPesanan() {
   const kata = elCariPesanan.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const teksPesanan = p => [p.nomor, p.namaPelanggan, p.pelangganKode, p.telepon, p.catatan, ...p.items.map(i => `${i.nama} ${i.warna} ${i.ukuran || ''}`)].join(' ').toLowerCase();
-  const semua = ambilPesanan(), jumlah = { baru: 0, nunggu: 0, proses: 0, selesai: 0 };
-  semua.forEach(p => jumlah[kelompokPesanan(p)]++);
-  elTab.innerHTML = KELOMPOK_PESANAN.map(([k, nama]) => `<button type="button" class="chip${!kata.length && k === tabPesanan ? ' aktif' : ''}" data-tab="${k}" role="tab">${nama} (${jumlah[k]})</button>`).join('');
-  const daftar = semua
-    .filter(p => kata.length || kelompokPesanan(p) === tabPesanan) // saat mencari, semua kelompok dicari
-    .filter(p => { const t = teksPesanan(p); return kata.every(k => t.includes(k)); })
-    .sort((a, b) => b.urutan - a.urutan);
-  const tampil = daftar.slice(0, batasPesanan);
-  const kosong = kata.length ? 'Tidak ada pesanan yang cocok.' : semua.length ? KELOMPOK_PESANAN.find(x => x[0] === tabPesanan)[2] : 'Belum ada pesanan.';
-  elPesanan.innerHTML = (kata.length ? `<p class="redup"><small>Hasil pencarian di semua kelompok: ${daftar.length} pesanan</small></p>` : '')
-    + (tampil.map(kartuPesanan).join('') || `<p class="redup">${kosong}</p>`);
-  if (daftar.length > tampil.length) elPesanan.insertAdjacentHTML('beforeend', `<button type="button" class="lebar" data-lagi="pesanan" style="margin-top:12px">Tampilkan 30 lagi (sisa ${daftar.length - tampil.length} dari ${daftar.length})</button>`);
+  const semua = ambilPesanan().sort((a, b) => b.urutan - a.urutan);
+  const lagi = n => `<button type="button" class="lebar" data-lagi="pesanan" style="margin-top:12px">Tampilkan 30 lagi (sisa ${n})</button>`;
+  if (kata.length) { // saat mencari, semua sub-menu dicari sekaligus
+    const hasil = semua.filter(p => { const t = teksPesanan(p); return kata.every(k => t.includes(k)); });
+    const tampil = hasil.slice(0, batasPesanan);
+    elPesanan.innerHTML = `<p class="redup"><small>Hasil pencarian di semua sub-menu: ${hasil.length} pesanan</small></p>` + (tampil.map(kartuPesanan).join('') || '<p class="redup">Tidak ada pesanan yang cocok.</p>')
+      + (hasil.length > tampil.length ? lagi(hasil.length - tampil.length) : '');
+    return;
+  }
+  const grup = { baru: [], nunggu: [], proses: [], selesai: [] };
+  semua.forEach(p => grup[kelompokPesanan(p)].push(p));
+  elPesanan.innerHTML = KELOMPOK_PESANAN.map(([k, nama, kosong, ket]) => {
+    const buka = kelBuka.has(k), daftar = grup[k], tampil = daftar.slice(0, batasPesanan);
+    return `<details class="kel-pesanan" data-kel="${k}"${buka ? ' open' : ''}>
+      <summary><strong>${nama}</strong> <span class="lencana-kel${k === 'baru' && daftar.length ? ' merah' : ''}">${daftar.length}</span> <small class="redup">${ket}</small></summary>
+      <div class="isi-kel">${buka ? (tampil.map(kartuPesanan).join('') || `<p class="redup">${kosong}</p>`) + (daftar.length > tampil.length ? lagi(daftar.length - tampil.length) : '') : ''}</div></details>`;
+  }).join('');
 }
 function tampilPesanan() {
   perbaruiLencana();
@@ -2882,6 +2916,7 @@ formStok.addEventListener('submit', e => {
     for (const i of inputs) {
       const stok = Number(i.value || 0);
       if (!Number.isSafeInteger(stok)) throw new Error(`Stok ${i.dataset.warna} ${i.dataset.ukuran} harus bilangan bulat.`);
+      if (stok < 0) throw new Error(`Stok ${i.dataset.warna} ${i.dataset.ukuran} tidak boleh minus.`);
       const v = p.warna.find(w => w.nama === i.dataset.warna && (w.ukuran || '') === i.dataset.ukuran);
       if (v) v.stok = stok;
     }
@@ -2937,7 +2972,9 @@ document.getElementById('fileImportStok').addEventListener('change', e => {
         const ukuran = ambil(r, k.ukuran).toLowerCase();
         const v = p.warna.find(w => w.nama.toLowerCase() === warna && (w.ukuran || '').toLowerCase() === ukuran);
         if (!v) return gagal.push(`Baris ${baris1}: ${nama} ${[ambil(r, k.warna), ambil(r, k.ukuran)].filter(Boolean).join(' ') || '(tanpa warna/ukuran)'} tidak ada`);
-        if (!hanyaHarga) v.stok = mode === 'tambah' ? (Number(v.stok) || 0) + jml : jml;
+        const stokBaru = mode === 'tambah' ? (Number(v.stok) || 0) + jml : jml;
+        if (!hanyaHarga && stokBaru < 0) return gagal.push(`Baris ${baris1} (${nama}): stok akan menjadi minus (${stokBaru})`);
+        if (!hanyaHarga) v.stok = stokBaru;
         if (hm !== null || hj !== null) {
           const h = harga.get(p.id) || {};
           if ((hm !== null && h.modal !== undefined && h.modal !== hm) || (hj !== null && h.jual !== undefined && h.jual !== hj)) peringatan.push(`${nama}: harga berbeda antar baris, dipakai yang terakhir`);
@@ -3105,10 +3142,16 @@ function simpanEditPesanan() {
       if (!baru) throw new Error(`${lama[n].nama} (${labelVarian(lama[n])}) sudah diretur ${q}, jadi barisnya tidak bisa dihapus.`);
       if (baru.qty < q) throw new Error(`${lama[n].nama} (${labelVarian(lama[n])}) sudah diretur ${q}, jumlah tidak boleh kurang dari itu.`);
     }
-    if (p.stokDipotong) { // stok mengikuti perubahan: kembalikan isi lama, potong isi baru
-      const produk = ambilProduk();
-      for (const i of lama) { const w = cariWarna(produk, i); if (w) w.stok += jumlahDasar(i); }
-      for (const i of draf.items) { const w = cariWarna(produk, i); if (w) w.stok -= jumlahDasar(i); }
+    const potongBaru = draf.items.map(d => { // jumlah yang harus terpotong setelah edit = jumlah yang siap
+      const asal = d.__asal !== null ? lama[d.__asal] : null;
+      return asal && asal.siap !== undefined && asal.siap !== null ? Math.min(asal.siap, d.qty) : d.qty;
+    });
+    if (p.stokDipotong) { // stok mengikuti perubahan: kembalikan yang terpotong, potong sesuai isi baru (tidak boleh jadi minus)
+      const produk = ambilProduk(), awal = new Map();
+      for (const i of [...lama, ...draf.items]) { const w = cariWarna(produk, i); if (w && !awal.has(w)) awal.set(w, w.stok); }
+      for (const i of lama) { const w = cariWarna(produk, i); const d = dipotongItem(p, i); if (w && d) w.stok += d * (i.isi || 1); }
+      draf.items.forEach((d, n) => { const w = cariWarna(produk, d); if (w) w.stok -= potongBaru[n] * (d.isi || 1); });
+      for (const [w, sebelum] of awal) if (w.stok < 0 && w.stok < sebelum) throw new Error('Stok tidak cukup untuk perubahan ini. Isi stok dulu, atau kurangi jumlah yang diubah.');
       simpanProduk(produk);
     }
     const peta = new Map();
@@ -3120,9 +3163,11 @@ function simpanEditPesanan() {
         const hasil = { ...sebelumnya, qty: isi.qty, harga: isi.harga, catatan: isi.catatan };
         if (!hasil.catatan) delete hasil.catatan;
         if (sebelumnya.siap !== undefined && sebelumnya.siap !== null) hasil.siap = Math.min(sebelumnya.siap, isi.qty);
+        if (p.stokDipotong) hasil.dipotong = potongBaru[n];
         return hasil;
       }
       if (!isi.catatan) delete isi.catatan;
+      if (p.stokDipotong) isi.dipotong = potongBaru[n];
       return isi;
     });
     for (const r of p.retur || []) for (const it of r.items) it.n = peta.get(it.n);
@@ -3257,8 +3302,8 @@ elPesanan.addEventListener('click', e => {
       if (!confirm(`Ada ${sisa.length} barang yang belum siap:\n\n${sisa.map(i => `• ${i.nama} (${labelVarian(i)}): ${teksJumlah(i)}`).join('\n')}\n\nBarang itu akan dipisah menjadi orderan baru, dan pesanan ini diselesaikan hanya dengan barang yang sudah siap. Lanjutkan?`)) return;
     } else if (status === 'Selesai' && infoSiap(pesanan).keadaan === 'hutang' && !confirm('Masih ada barang yang belum siap (hutang barang).\n\nTetap tandai Selesai?')) return;
     const kurang = cekKekurangan(rencanaPisah ? { ...pesanan, items: pecahSiap(pesanan).siap } : pesanan);
-    if (kurang.length && !confirm('PERINGATAN: stok tidak cukup.\n\n' + kurang.join('\n') +
-      `\n\nTetap ubah status menjadi ${status}?`)) return;
+    if (kurang.length) return alert(`Tidak bisa ${status === 'Selesai' ? 'menyelesaikan' : 'memproses'} pesanan: stok belum cukup.\n\n` + kurang.join('\n') +
+      '\n\nIsi stok dulu di menu Stok Produk, atau hilangkan centang "Siap" pada barang yang stoknya belum ada (barang itu menunggu stok).');
     if (!pesanan.pembayaran) return bukaBayar(pesanan, status); // pembayaran dipilih dulu, status berubah setelah disimpan
     try { if (awan) awan.atomik(() => ubahStatus(id, status)); else ubahStatus(id, status); }
     catch (err) { alert(err.message); }
@@ -3498,11 +3543,12 @@ formProduk.addEventListener('submit', async e => {
 });
 
 document.getElementById('btnBatal').addEventListener('click', () => { kosongkanForm(); tampilProduk(); });
-elTab.addEventListener('click', e => {
-  const b = e.target.closest('[data-tab]');
-  if (!b) return;
-  tabPesanan = b.dataset.tab; batasPesanan = 30; tampilDaftarPesanan();
-});
+elPesanan.addEventListener('toggle', e => { // buka/tutup sub-menu: isi digambar saat dibuka
+  const d = e.target;
+  if (!d.matches || !d.matches('details[data-kel]')) return;
+  const k = d.dataset.kel;
+  if (d.open) { if (!kelBuka.has(k)) { kelBuka.add(k); tampilDaftarPesanan(); } } else kelBuka.delete(k);
+}, true);
 window.addEventListener('storage', () => { tampilPesanan(); tampilProduk(); tampilKategori(); tampilLisensi(); });
 
 /* ---- Kategori produk ---- */
@@ -4173,7 +4219,7 @@ document.addEventListener('click', e => {
   if (e.target.id === 'notifLihat') {
     document.getElementById('notifPesanan')?.remove();
     location.hash = '#admin';
-    tabPesanan = 'baru'; tampilDaftarPesanan();
+    kelBuka.add('baru'); tampilDaftarPesanan();
     const d = document.getElementById('detailPesanan'); d.open = true; d.scrollIntoView({ behavior: 'smooth' });
   }
 });
