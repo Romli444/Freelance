@@ -508,10 +508,10 @@ button.bagikan:hover { background: #f2f4f7; }
       <summary><strong>Produk</strong> <small class="redup">(deskripsi, harga, warna/ukuran, foto)</small></summary>
       <div style="margin-top: 16px;">
         <div style="margin-bottom: 16px; padding: 12px; background: #f9fafb; border-radius: 8px; border: 1px solid #e5e8ec;">
-          <label style="margin: 0;">Import Produk dari Excel (CSV)
-            <input type="file" id="fileImportCsv" accept=".csv">
+          <label style="margin: 0;">Import Produk dari Excel (.xlsx atau CSV)
+            <input type="file" id="fileImportCsv" accept=".xlsx,.csv">
           </label>
-          <small class="redup" style="display: block; margin-top: 4px;">Header dibaca <b>menurut nama kolom</b> (urutan bebas): <b>nama</b>, kategori, harga, modal, batas, satuan, warna, ukuran, stok. Pemisah koma atau titik koma. Beberapa warna/ukuran dipisah dengan <b>|</b> atau <b>;</b>. Kolom satuan kosong otomatis diisi <b>pcs</b>, kategori kosong = <b>Umum</b>, foto/gambar diabaikan. Jika stok diisi, stok akan <b>ditambahkan</b> ke stok lama.</small>
+          <small class="redup" style="display: block; margin-top: 4px;">Header dibaca <b>menurut nama kolom</b> (urutan bebas): <b>nama</b>, kategori, harga (atau <b>harga jual</b>), modal (atau <b>harga modal</b>), batas, satuan, warna, ukuran, stok. Pemisah koma atau titik koma. Beberapa warna/ukuran dipisah dengan <b>|</b> atau <b>;</b>. Kolom satuan kosong otomatis diisi <b>pcs</b>, kategori kosong = <b>Umum</b>, foto/gambar diabaikan. Jika stok diisi, stok akan <b>ditambahkan</b> ke stok lama.</small>
         </div>
         <div id="barisR2" class="redup" hidden style="margin-bottom: 12px;">
           <button type="button" id="btnPindahR2" class="kecil">Pindahkan foto lama ke Cloudflare R2</button>
@@ -528,6 +528,8 @@ button.bagikan:hover { background: #f2f4f7; }
       <summary><strong>Stok Produk</strong> <small class="redup">(atur jumlah stok per warna/ukuran)</small></summary>
       <div style="margin-top: 16px;">
         <div style="margin-bottom: 16px; padding: 12px; background: #f9fafb; border-radius: 8px; border: 1px solid #e5e8ec;">
+          <div style="margin-bottom: 12px;"><button type="button" id="btnEksporProduk" class="utama">Export semua produk (.xlsx)</button>
+            <small class="redup" style="display: block; margin-top: 4px;">Berisi semua produk dan variannya beserta harga modal, harga jual, dan stok saat ini. Ubah harga di Excel, lalu import lagi di bawah. Kolom <b>stok</b> sengaja kosong supaya import tidak menambah stok dua kali; isi hanya bila ingin mengubah stok.</small></div>
           <label style="margin: 0;">Import Stok dari Excel (.xlsx atau CSV)
             <input type="file" id="fileImportStok" accept=".xlsx,.csv">
           </label>
@@ -2334,11 +2336,9 @@ if (fileImportCsv) {
   fileImportCsv.addEventListener('change', e => {
     const file = e.target.files[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
+    const jalan = baris => {
       try {
-        const baris = bacaCsv(String(reader.result));
-        if (baris.length < 2) return alert('File CSV kosong atau format salah.');
+        if (baris.length < 2) return alert('File kosong atau format salah.');
         // Kolom dicari berdasarkan NAMA header (urutan bebas). Kolom foto/gambar sengaja diabaikan.
         const header = baris[0].map(h => h.trim().toLowerCase());
         const kolom = (...nama) => header.findIndex(h => nama.includes(h));
@@ -2438,7 +2438,8 @@ if (fileImportCsv) {
         alert('Gagal import: ' + err.message);
       }
     };
-    reader.readAsText(file);
+    if (/\.xlsx$/i.test(file.name)) bacaXlsx(file).then(jalan).catch(err => { alert('File Excel tidak bisa dibaca: ' + err.message); e.target.value = ''; });
+    else { const reader = new FileReader(); reader.onload = () => jalan(bacaCsv(String(reader.result))); reader.readAsText(file); }
   });
 }
 // --- AKHIR FITUR IMPORT / RESTOCK CSV ---
@@ -2549,6 +2550,18 @@ function cetakRekap() {
   document.body.classList.add('cetak-nota');
   window.print();
 }
+// Export semua produk (satu baris per varian). Kolom "stok" kosong: dipakai untuk mengisi/menghitung stok saat import.
+function eksporSemuaProduk() {
+  const produk = lihatProduk();
+  if (!produk.length) return alert('Belum ada produk.');
+  const baris = [['nama', 'kategori', 'warna', 'ukuran', 'stok', 'harga modal', 'harga jual', 'stok saat ini', 'satuan']];
+  for (const pr of produk) {
+    const v = pr.warna.length ? pr.warna : [{ nama: '', ukuran: '', stok: 0 }];
+    for (const w of v) baris.push([pr.nama, pr.kategori || '', w.nama, w.ukuran || '', '', Number(pr.modal) || 0, Number(pr.harga) || 0, Number(w.stok) || 0, pr.satuan || 'pcs']);
+  }
+  unduhBerkas(buatXlsx(baris, [34, 16, 18, 12, 10, 13, 13, 14, 10], 'Produk'), `semua-produk-${tanggalLokal(Date.now())}.xlsx`);
+}
+document.getElementById('btnEksporProduk').addEventListener('click', eksporSemuaProduk);
 // Export Excel: kolom nama/warna/ukuran/stok cocok dengan format import stok. Kolom "stok" terisi jumlah yang kurang (isi stok),
 // ubah sesuai yang benar-benar dibeli, lalu import dengan cara "Tambah ke stok lama". "harga modal" dan "harga jual" (per satuan terkecil, harga sekarang) juga ikut diperbarui saat diimport.
 function eksporRekap() {
