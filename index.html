@@ -162,6 +162,11 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e5e8ec; verti
 .label-nota { text-align: center; font-weight: 700; letter-spacing: .08em; border: 2px dashed #667085; color: #475467; padding: 4px 6px; margin: 8px 0; }
 .label-nota small { display: block; font-weight: 400; letter-spacing: 0; font-size: .75em; }
 .label-nota.asli { border: 2px solid #1f3a5f; color: #1f3a5f; }
+.label-nota.retur { border: 2px solid #b42318; color: #b42318; }
+.kotak-langkah { border: 1px solid #c7d7fe; background: #f5f8ff; border-radius: 8px; padding: 8px 10px; margin: 8px 0; }
+.kotak-langkah .langkah { margin: 4px 0; }
+.kotak-langkah .langkah-ket { margin: 0 0 4px 22px; }
+.cukup { color: #067647; font-weight: 700; }
 .ber-wm { position: relative; }
 .area-tt { position: relative; }
 .wm-nota { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-55deg); font-weight: 900; letter-spacing: .06em; font-size: 110px; line-height: 1; color: rgba(0,0,0,.09); pointer-events: none; user-select: none; white-space: nowrap; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -1184,7 +1189,7 @@ function buatRetur(idPesanan, daftar, alasan, kembaliStok) {
   const semua = ambilPesanan();
   const p = semua.find(x => x.id === idPesanan);
   if (!p) throw new Error('Pesanan tidak ditemukan.');
-  if (p.status === 'Baru') throw new Error('Retur hanya untuk pesanan yang sudah diproses.');
+  if (p.status !== 'Selesai') throw new Error('Retur hanya untuk pesanan yang sudah selesai.');
   const items = [];
   for (const { n, qty } of daftar) {
     const i = p.items[n];
@@ -1194,15 +1199,17 @@ function buatRetur(idPesanan, daftar, alasan, kembaliStok) {
     items.push({ n, nama: i.nama, warna: i.warna, ukuran: i.ukuran || '', productId: i.productId, kemasan: i.kemasan || 'satuan', satuan: i.satuan, isi: i.isi || 1, qty, harga: i.harga, modal: i.modal || 0 });
   }
   if (!items.length) throw new Error('Isi jumlah retur minimal pada satu barang.');
+  const idRetur = 'r' + Date.now();
   atomik(() => {
     if (kembaliStok && p.stokDipotong) {
       const produk = ambilProduk();
       for (const i of items) { const w = cariWarna(produk, i); if (w) w.stok += i.qty * i.isi; }
       simpanProduk(produk);
     }
-    (p.retur = p.retur || []).push({ id: 'r' + Date.now(), tanggal: new Date().toISOString(), alasan: (alasan || '').trim(), kembaliStok: Boolean(kembaliStok && p.stokDipotong), items });
+    (p.retur = p.retur || []).push({ id: idRetur, tanggal: new Date().toISOString(), alasan: (alasan || '').trim(), kembaliStok: Boolean(kembaliStok && p.stokDipotong), items });
     simpanSemuaPesanan(semua);
   });
+  return idRetur;
 }
 
 // Stok dipotong per barang (item.dipotong = jumlah satuan pesanan yang sudah dipotong). Hanya barang yang dicentang "Siap"
@@ -1224,34 +1231,83 @@ function cekKekurangan(pesanan) {
   }).filter(Boolean);
 }
 
-/* Status hanya bergerak maju: Baru -> Diproses -> Selesai.
-   Stok dipotong saat masuk Diproses/Selesai (barang yang dicentang siap) dan TIDAK boleh minus:
-   bila stok kurang, pesanan tidak bisa diproses/diselesaikan sampai stok diisi. Pesanan baru dari katalog boleh walau stok kosong. */
-function ubahStatus(idPesanan, statusBaru) {
-  if (!STATUS.includes(statusBaru)) throw new Error('Status tidak dikenal.');
-  const semua = ambilPesanan();
-  const pesanan = semua.find(p => p.id === idPesanan);
-  if (!pesanan) throw new Error('Pesanan tidak ditemukan.');
-  if (STATUS.indexOf(statusBaru) <= STATUS.indexOf(pesanan.status)) throw new Error(`Status pesanan sudah ${pesanan.status}.`);
-
-  // Pesanan diselesaikan sebagian: barang yang belum siap menjadi orderan lain
-  const rencanaPisah = statusBaru === 'Selesai' && infoSiap(pesanan).keadaan === 'hutang' && pecahSiap(pesanan).siap.length > 0;
-  const kurangStok = cekKekurangan(rencanaPisah ? { ...pesanan, items: pecahSiap(pesanan).siap } : pesanan);
-  if (kurangStok.length) throw new Error('Stok belum cukup, isi stok dulu:\n\n' + kurangStok.join('\n'));
-  let pecahan = null;
-  if (rencanaPisah) pecahan = pisahSisa(semua, pesanan);
+/* Alur pesanan: Baru -> Diproses -> Selesai.
+   Order dari katalog TIDAK mengubah stok. Stok berubah saat pesanan mulai diproses (bila stok cukup; bila kurang, pesanan menunggu
+   stok diisi). Langkah di Diproses: (1) stok, (2) harga, (3) pembayaran. Setelah ketiganya beres baru bisa dibuat nota & diselesaikan.
+   Stok TIDAK boleh minus. Jumlah pesanan tidak bisa diubah setelah Diproses. */
+const stokBeres = p => p.status !== 'Baru' && !perluPotongStok(p);
+const langkahPesanan = p => { const stok = stokBeres(p), harga = Boolean(p.hargaSet), bayar = Boolean(p.pembayaran); return { stok, harga, bayar, lengkap: stok && harga && bayar }; };
+function potongStok(pesanan) { // potong stok barang yang belum terpotong; panggil hanya setelah cekKekurangan kosong
   const produk = ambilProduk();
-  for (const i of pesanan.items) { // hanya barang yang dicentang siap dipotong; sisanya menunggu sampai dicentang siap
+  for (const i of pesanan.items) {
     const s = sisaPotong(pesanan, i), w = cariWarna(produk, i);
     if (w && s > 0) w.stok -= s * (i.isi || 1);
     i.dipotong = dipotongItem(pesanan, i) + s;
   }
   simpanProduk(produk);
   pesanan.stokDipotong = true;
-  if (statusBaru === 'Selesai') pesanan.selesaiPada = new Date().toISOString();
-  pesanan.status = statusBaru;
+}
+function ubahStatus(idPesanan, statusBaru) {
+  if (!STATUS.includes(statusBaru)) throw new Error('Status tidak dikenal.');
+  const semua = ambilPesanan();
+  const pesanan = semua.find(p => p.id === idPesanan);
+  if (!pesanan) throw new Error('Pesanan tidak ditemukan.');
+  if (STATUS.indexOf(statusBaru) <= STATUS.indexOf(pesanan.status)) throw new Error(`Status pesanan sudah ${pesanan.status}.`);
+  if (statusBaru === 'Selesai') {
+    if (pesanan.status !== 'Diproses') throw new Error('Pesanan harus diproses dulu.');
+    const l = langkahPesanan(pesanan);
+    if (!l.stok) throw new Error('Stok belum beres: isi stok lalu klik "Cek & potong stok".');
+    if (!l.harga) throw new Error('Harga belum ditetapkan: klik "Harga sudah benar" (atau ubah harga dulu).');
+    if (!l.bayar) throw new Error('Pembayaran belum ditentukan.');
+    let pecahan = null; // sisa pesanan lama (barang belum siap) dipisah menjadi orderan baru
+    if (infoSiap(pesanan).keadaan === 'hutang' && pecahSiap(pesanan).siap.length) pecahan = pisahSisa(semua, pesanan);
+    pesanan.selesaiPada = new Date().toISOString();
+    pesanan.status = 'Selesai';
+    simpanSemuaPesanan(semua);
+    if (pecahan) perbaruiRingkasanPlg(pesanan.pelangganId, semua);
+    return;
+  }
+  pesanan.status = 'Diproses';
+  if (!cekKekurangan(pesanan).length) potongStok(pesanan); // stok cukup: langsung dipotong; kurang: menunggu stok diisi
   simpanSemuaPesanan(semua);
-  if (pecahan) perbaruiRingkasanPlg(pesanan.pelangganId, semua);
+}
+// Langkah 1: setelah stok diisi, potong stok pesanan yang sedang diproses
+function potongStokId(idPesanan) {
+  const semua = ambilPesanan();
+  const p = semua.find(x => x.id === idPesanan);
+  if (!p || p.status !== 'Diproses') throw new Error('Pesanan tidak sedang diproses.');
+  const kurang = cekKekurangan(p);
+  if (kurang.length) throw new Error('Stok belum cukup, isi stok dulu:\n\n' + kurang.join('\n'));
+  potongStok(p);
+  simpanSemuaPesanan(semua);
+}
+// Langkah 2: harga dinyatakan sudah benar
+function tandaiHarga(idPesanan) {
+  const semua = ambilPesanan();
+  const p = semua.find(x => x.id === idPesanan);
+  if (!p || p.status !== 'Diproses') throw new Error('Pesanan tidak sedang diproses.');
+  p.hargaSet = true;
+  simpanSemuaPesanan(semua);
+}
+// Ulangi order: pesanan Baru baru dengan barang yang sama (harga mengikuti pesanan lama; bisa diubah di Pesanan Baru)
+function ulangiOrder(idPesanan) {
+  const semua = ambilPesanan();
+  const p = semua.find(x => x.id === idPesanan);
+  if (!p) throw new Error('Pesanan tidak ditemukan.');
+  const items = p.items.map(i => { const k = klon(i); delete k.siap; delete k.dipotong; return k; });
+  const urutan = semua.reduce((m, x) => Math.max(m, x.urutan), 0) + 1;
+  const baru = {
+    id: 'o' + Date.now() + '-' + urutan, urutan, nomor: 'INV-' + String(urutan).padStart(4, '0'),
+    pelangganId: p.pelangganId, pelangganKode: p.pelangganKode, namaPelanggan: p.namaPelanggan, telepon: p.telepon, alamat: p.alamat,
+    catatan: p.catatan || '', items, total: hitungTotal(items), status: 'Baru', dibuat: new Date().toISOString(),
+    ulangDari: { id: p.id, nomor: p.nomor }, tenantId: p.tenantId,
+    externalRef: { posOrderId: null, posCustomerId: p.externalRef?.posCustomerId ?? null, statusSync: 'belum' }
+  };
+  semua.push(baru);
+  simpanSemuaPesanan(semua);
+  perbaruiRingkasanPlg(baru.pelangganId, semua);
+  try { if (pesananDikenal) pesananDikenal.add(baru.id); } catch (_) { /* belum siap */ }
+  return baru;
 }
 
 function hapusPesanan(id) {
@@ -1373,9 +1429,10 @@ function blokBayarStruk(p, toko) {
 }
 
 const labelNota = (jenis, struk) => jenis === 'asli'
-  ? `<div class="label-nota asli">NOTA<small>Nota resmi · pesanan selesai</small></div>`
-  : `<div class="label-nota">NOTA ORDER<small>Bukti pesanan dari katalog · belum menjadi nota resmi</small></div>`;
-const catatanOrder = () => `<p class="redup catatan-order">Nota order ini hanya bukti pesanan. <strong>Nota asli</strong> bertanda stempel toko diberikan setelah pesanan selesai.</p>`;
+  ? `<div class="label-nota asli">NOTA</div>`
+  : jenis === 'retur' ? `<div class="label-nota retur">NOTA RETUR</div>`
+  : `<div class="label-nota">NOTA ORDER<small>Lembar pesanan / persiapan</small></div>`;
+const catatanOrder = () => `<p class="redup catatan-order">Lembar pesanan untuk persiapan order. Nota untuk pelanggan dibuat setelah pesanan selesai.</p>`;
 // Logo toko diubah menjadi "tinta" stempel (bagian gelap jadi biru, latar transparan); dibuat sekali lalu disimpan di memori
 let stempelLogo = { sumber: '', url: '' };
 function siapkanStempelLogo() {
@@ -1462,13 +1519,37 @@ function htmlStruk(p, toko, jenis) {
     ${(p.retur || []).length ? `<hr><div>Retur:</div>${p.retur.flatMap(r => r.items).map(i => `<div class="s-baris"><span>${aman(i.nama)} x${i.qty}</span><span>-${rp(i.qty * i.harga)}</span></div>`).join('')}<div class="s-baris s-total"><span>SETELAH RETUR</span><span>${rp(p.total - nilaiRetur(p))}</span></div>` : ''}
     ${blokBayarStruk(p, toko)}</div>
     ${toko.catatanNota ? `<hr><div class="tengah">${aman(toko.catatanNota).replace(/\n/g, '<br>')}</div>` : ''}
-    ${jenis === 'asli' ? '' : `<hr><div class="tengah"><small>Nota order = bukti pesanan. Nota asli bertanda stempel toko diberikan setelah pesanan selesai.</small></div>`}`;
+    ${jenis === 'asli' ? '' : `<hr><div class="tengah"><small>Lembar pesanan untuk persiapan order.</small></div>`}`;
+}
+
+function htmlNotaRetur(p, r, k) {
+  const toko = ambilToko(), u = toko.ukuranNota, no = `${p.nomor}-R${k + 1}`;
+  const total = r.items.reduce((t, i) => t + i.qty * i.harga, 0);
+  const rp = n => rupiah(n).replace(' ', '\u00a0');
+  if (u === '58' || u === '80') return `<div class="nota-${u} struk">
+    ${toko.logoBW ? `<img class="logo-struk" src="${aman(toko.logoBW)}" alt="">` : ''}<h2>${aman(toko.nama)}</h2>
+    ${labelNota('retur', true)}
+    <div>No : ${aman(no)}</div><div>Tgl: ${tanggal(r.tanggal)}</div><div>Ref: ${aman(p.nomor)}</div>
+    <div>Plg: ${aman(p.namaPelanggan)}</div><hr>
+    ${r.items.map(i => `<div class="s-item"><div>${aman(i.nama)}${labelVarian(i) ? ` (${aman(labelVarian(i))})` : ''}</div><div class="s-baris"><span>${aman(teksJumlah(i))} x ${rp(i.harga)}</span><span>${rp(i.qty * i.harga)}</span></div></div>`).join('')}<hr>
+    <div class="s-baris s-total"><span>TOTAL RETUR</span><span>${rp(total)}</span></div>
+    <div>Kembali ke stok: ${r.kembaliStok ? 'Ya' : 'Tidak'}</div>${r.alasan ? `<div>Alasan: ${aman(r.alasan)}</div>` : ''}</div>`;
+  return `<div class="nota-${u === 'a5' ? 'a5' : 'a4'}">
+    ${toko.logo ? `<img class="logo-nota" src="${aman(toko.logo)}" alt="Logo ${aman(toko.nama)}">` : ''}<h2>${aman(toko.nama)}</h2>
+    ${toko.alamat ? `<p class="redup">${aman(toko.alamat).replace(/\n/g, '<br>')}${toko.telepon ? `<br>Telp/WA: ${aman(toko.telepon)}` : ''}</p>` : ''}
+    ${labelNota('retur')}
+    <p>No: ${aman(no)}<br>Tanggal: ${tanggal(r.tanggal)}<br>Merujuk nota: ${aman(p.nomor)}</p>
+    <p>Pelanggan: <strong>${aman(p.namaPelanggan)}</strong>${p.pelangganKode ? ` (${aman(p.pelangganKode)})` : ''}${p.telepon ? `<br>Telepon: ${aman(p.telepon)}` : ''}</p>
+    <table><thead><tr><th>Produk</th><th>Warna</th><th>Ukuran</th><th>Jml</th><th>Harga</th><th>Subtotal</th></tr></thead>
+    <tbody>${r.items.map(i => `<tr><td>${aman(i.nama)}</td><td>${aman(i.warna)}</td><td>${aman(i.ukuran || '–')}</td><td>${aman(teksJumlah(i))}</td><td>${rupiah(i.harga)}</td><td>${rupiah(i.qty * i.harga)}</td></tr>`).join('')}</tbody></table>
+    <p class="total">Total retur: ${rupiah(total)}</p>
+    <p>Barang kembali ke stok: <strong>${r.kembaliStok ? 'Ya' : 'Tidak'}</strong>${r.alasan ? `<br>Alasan: ${aman(r.alasan)}` : ''}</p></div>`;
 }
 
 // jenis: 'order' (bukti pesanan dari katalog / pesanan belum selesai) atau 'asli' (pesanan selesai, bertanda stempel toko)
-function htmlNota(p, jenis = p.status === 'Selesai' ? 'asli' : 'order') {
+function htmlNota(p, jenis = p.status === 'Selesai' ? 'asli' : 'order', ukuranPaksa = null) {
   const toko = ambilToko();
-  const u = toko.ukuranNota;
+  const u = ukuranPaksa || (jenis === 'order' ? 'a4' : toko.ukuranNota); // nota order selalu A4 (dicetak sendiri untuk persiapan)
   const wm = jenis === 'asli' ? `<div class="wm-nota" aria-hidden="true">${teksWm(p)}</div>` : '';
   if (u === '58' || u === '80') return `<div class="nota-${u} struk ber-wm">${wm}${htmlStruk(p, toko, jenis)}</div>`;
   return `<div class="nota-${u === 'a5' ? 'a5' : 'a4'} ber-wm">${wm}${htmlNotaBiasa(p, toko, jenis)}</div>`;
@@ -1477,10 +1558,10 @@ function htmlNota(p, jenis = p.status === 'Selesai' ? 'asli' : 'order') {
 // Ukuran kertas cetak mengikuti pilihan di Pengaturan Toko
 const HALAMAN = { a4: 'size: A4; margin: 12mm', a5: 'size: A5; margin: 10mm' };
 // Struk: lebar tetap, tinggi dihitung dari isi nota (browser tidak mendukung tinggi "auto")
-function aturHalamanCetak(elStruk) {
+function aturHalamanCetak(elStruk, ukuranPaksa = null) {
   let s = document.getElementById('gayaHalaman');
   if (!s) { s = document.createElement('style'); s.id = 'gayaHalaman'; document.head.appendChild(s); }
-  const u = ambilToko().ukuranNota;
+  const u = ukuranPaksa || ambilToko().ukuranNota;
   let aturan = HALAMAN[u] || HALAMAN.a4;
   if ((u === '58' || u === '80') && elStruk) {
     const tinggi = Math.ceil(elStruk.getBoundingClientRect().height * 25.4 / 96) + 10;
@@ -2175,7 +2256,7 @@ form.addEventListener('submit', async e => {
   let isiWA = barisWA.join('\n');
   if (isiWA.length > 1200) { let potong = barisWA, n = 0; while (potong.join('\n').length > 1100 && potong.length > 1) { potong = potong.slice(0, -1); n++; } isiWA = potong.join('\n') + `\n…dan ${n} barang lainnya (lihat nota)`; }
   const urlWA = tautanWA(tokoWA, `Halo ${tokoWA.nama}, saya sudah membuat pesanan:\nNo: ${p.nomor}\nNama: ${p.namaPelanggan}${p.pelangganKode ? ` (${p.pelangganKode})` : ''}\n${isiWA}\nTotal: ${rupiah(p.total)}${p.alamat ? `\nAlamat: ${p.alamat}` : ''}${p.catatan ? `\nCatatan: ${p.catatan}` : ''}`);
-  tampilPesan(`Pesanan <strong>${p.nomor}</strong> tersimpan untuk ${aman(p.namaPelanggan)} (${aman(p.pelangganKode)}). <button type="button" class="kecil" data-lihat="${aman(p.id)}">Lihat nota</button>${urlWA ? ` <a class="tombol-wa kecil" href="${aman(urlWA)}" target="_blank" rel="noopener">💬 Kirim pesanan ke WhatsApp</a>` : ''}`, 'sukses');
+  tampilPesan(`Pesanan <strong>${p.nomor}</strong> tersimpan untuk ${aman(p.namaPelanggan)} (${aman(p.pelangganKode)}). <button type="button" class="kecil" data-lihat="${aman(p.id)}">Lihat nota order</button>${urlWA ? ` <a class="tombol-wa kecil" href="${aman(urlWA)}" target="_blank" rel="noopener">💬 Kirim pesanan ke WhatsApp</a>` : ''}`, 'sukses');
 });
 
 // Event buka dialog keranjang
@@ -2699,6 +2780,7 @@ function rincianStok(p) {
 function kartuPesanan(p) {
   const id = aman(p.id);
   const si = infoSiap(p);
+  const adaSiap = p.status !== 'Baru' && p.status !== 'Selesai' && p.items.some(i => i.siap !== undefined && i.siap !== null); // checklist lama (hutang barang) hanya untuk pesanan lama
   const baris = p.items.map((i, n) => {
     const siap = siapItem(i);
     const sisa = i.qty - siap;
@@ -2707,45 +2789,61 @@ function kartuPesanan(p) {
       : sisa > 0 && si.keadaan === 'gagal' ? `<small class="habis">Gagal ${sisa}</small>` : '';
     return `<tr><td>${aman(i.nama)}${i.catatan ? `<br><small>Catatan: ${aman(i.catatan)}</small>` : ''}</td>
     <td>${aman(i.warna)}</td><td>${aman(i.ukuran || '–')}</td><td class="angka"><strong>${aman(teksJumlah(i))}</strong>${i.isi > 1 ? `<br><small>= ${jumlahDasar(i)} ${aman(satuanDasar(i))}</small>` : ''}</td>
-    <td><label class="siap-sel"><input type="checkbox" class="siap-cek" data-id="${id}" data-n="${n}" data-qty="${i.qty}"${siap === i.qty ? ' checked' : ''}${kunci ? ' disabled' : ''}> Siap</label>
-      <input type="number" class="siap-jml" min="0" max="${i.qty}" step="1" value="${siap}" data-id="${id}" data-n="${n}" data-qty="${i.qty}" aria-label="Jumlah siap ${aman(i.nama)}"${kunci ? ' disabled' : ''}><small>/ ${i.qty}</small> ${ket}</td></tr>`;
+    <td class="angka">${i.hargaAsal > i.harga ? `<s class="redup">${rupiah(i.hargaAsal)}</s><br>` : ''}${rupiah(i.harga)}</td>
+    ${adaSiap ? `<td><label class="siap-sel"><input type="checkbox" class="siap-cek" data-id="${id}" data-n="${n}" data-qty="${i.qty}"${siap === i.qty ? ' checked' : ''}${kunci ? ' disabled' : ''}> Siap</label>
+      <input type="number" class="siap-jml" min="0" max="${i.qty}" step="1" value="${siap}" data-id="${id}" data-n="${n}" data-qty="${i.qty}" aria-label="Jumlah siap ${aman(i.nama)}"${kunci ? ' disabled' : ''}><small>/ ${i.qty}</small> ${ket}</td>` : ''}</tr>`;
   }).join('');
-  const lencanaSiap = {
+  const lencanaSiap = !adaSiap ? '' : {
     lengkap: '',
     hutang: `<span class="lencana s-Hutang">Hutang ${si.kurang} barang · sisa ${si.hariSisa} hari</span>`,
     gagal: `<span class="lencana s-Gagal">Orderan gagal · ${si.kurang} barang tidak terpenuhi</span>`,
   }[si.keadaan];
   const { sisa: persiapan } = pecahSiap(p);
+  const l = langkahPesanan(p);
+  const kurangStok = p.status === 'Diproses' && !l.stok ? cekKekurangan(p) : [];
+  const ok = b => b ? '<span class="cukup">✓</span>' : '<span class="habis">○</span>';
+  const langkah = p.status !== 'Diproses' ? '' : `<div class="kotak-langkah"><strong>Langkah pemrosesan</strong>
+    <div class="langkah">${ok(l.stok)} <b>1. Stok</b> — ${l.stok ? 'sudah dipotong' : kurangStok.length ? `<span class="habis">stok kurang, isi stok dulu</span>` : 'siap dipotong'}
+      ${l.stok ? '' : `<button type="button" class="kecil" data-potong="${id}">Cek &amp; potong stok</button>`}</div>
+    ${kurangStok.length ? `<div class="langkah-ket"><small class="habis">${kurangStok.map(aman).join('<br>')}</small></div>` : ''}
+    <div class="langkah">${ok(l.harga)} <b>2. Harga</b> — ${l.harga ? 'sudah ditetapkan' : 'belum ditetapkan'}
+      <button type="button" class="kecil" data-edit="${id}">Ubah harga</button>${l.harga ? '' : ` <button type="button" class="kecil" data-hargaok="${id}">Harga sudah benar ✓</button>`}</div>
+    <div class="langkah">${ok(l.bayar)} <b>3. Pembayaran</b> — ${p.pembayaran ? aman(teksBayar(p)) : 'belum ditentukan'}
+      <button type="button" class="kecil" data-bayar="${id}">${p.pembayaran ? 'Ubah' : 'Atur'} pembayaran</button></div></div>`;
   const tombol = {
     Baru: `<button class="utama" data-id="${id}" data-status="Diproses">Proses Pesanan</button>
-      <button data-id="${id}" data-status="Selesai">Langsung Selesai</button>`,
-    Diproses: `<button class="utama" data-id="${id}" data-status="Selesai">Tandai Selesai</button>`,
-    Selesai: ''
+      <button data-edit="${id}">Edit pesanan</button>
+      <button data-notaorder="${id}">Nota Order (A4)</button>`,
+    Diproses: `<button class="utama" data-selesai="${id}"${l.lengkap ? '' : ' disabled title="Selesaikan langkah 1–3 dulu"'}>Buat Nota &amp; Selesaikan</button>
+      <button data-notaorder="${id}">Nota Order (A4)</button>`,
+    Selesai: `<button class="utama" data-nota="${id}">Cetak nota</button>
+      <button data-ulang="${id}">Ulangi order</button>
+      <button data-retur="${id}">Retur barang</button>`
   }[p.status];
+  const rinci = p.status === 'Baru' || (p.status === 'Diproses' && !l.stok) ? rincianStok(p) : '';
   return `
     <article class="pesanan">
       <div class="kepala">
         <div><strong>${aman(p.namaPelanggan)}</strong>${p.pelangganKode ? ` <small class="redup">${aman(p.pelangganKode)}</small>` : ''}<br><small class="redup">${p.nomor} · ${tanggal(p.dibuat)}${p.pengunjung ? ` · membuka katalog ${p.pengunjung.kunjungan}×` : ''}</small></div>
         <div class="lencana-kolom"><span class="lencana s-${p.status}">${p.status}</span>${lencanaSiap}</div>
       </div>
-      <div><small>Pembayaran: <strong>${aman(teksBayar(p))}</strong></small> <button type="button" class="kecil" data-bayar="${id}">${p.pembayaran ? 'Ubah' : 'Atur'} pembayaran</button></div>
+      ${p.status === 'Diproses' ? '' : `<div><small>Pembayaran: <strong>${aman(teksBayar(p))}</strong></small>${p.status === 'Baru' ? ` <button type="button" class="kecil" data-bayar="${id}">${p.pembayaran ? 'Ubah' : 'Atur'} pembayaran</button>` : ''}</div>`}
+      ${p.ulangDari ? `<div><small class="redup">↻ Ulangan dari <strong>${aman(p.ulangDari.nomor)}</strong></small></div>` : ''}
       ${p.lanjutanDari ? `<div><small class="redup">↪ Lanjutan dari <strong>${aman(p.lanjutanDari.nomor)}</strong> (barang yang waktu itu belum siap)</small></div>` : ''}
       ${(p.sisaKe || []).length ? `<div><small class="redup">Barang yang belum siap dipindah ke <strong>${p.sisaKe.map(x => aman(x.nomor)).join(', ')}</strong></small></div>` : ''}
       ${p.telepon ? `<div><small>Telepon: ${aman(p.telepon)}</small></div>` : ''}
       ${p.alamat ? `<div><small>Alamat: ${aman(p.alamat)}</small></div>` : ''}
       ${p.catatan ? `<div><small>Catatan: ${aman(p.catatan)}</small></div>` : ''}
       <div class="gulir"><table>
-        <thead><tr><th>Barang</th><th>Warna</th><th>Ukuran</th><th class="angka">Jumlah</th><th>Siap kirim</th></tr></thead>
+        <thead><tr><th>Barang</th><th>Warna</th><th>Ukuran</th><th class="angka">Jumlah</th><th class="angka">Harga</th>${adaSiap ? '<th>Siap kirim</th>' : ''}</tr></thead>
         <tbody>${baris}</tbody></table></div>
-      ${(p.retur || []).length ? `<div class="kotak-persiapan"><strong>Retur</strong> <small class="redup">(−${rupiah(nilaiRetur(p))})</small><br>${p.retur.map(r => r.items.map(i => `<small>${tanggal(r.tanggal)} · ${aman(i.nama)} — ${aman(labelVarian(i))}: ${i.qty} ${aman(i.satuan || 'pcs')}${r.kembaliStok ? ' (kembali ke stok)' : ''}${r.alasan ? ' · ' + aman(r.alasan) : ''}</small>`).join('<br>')).join('<br>')}</div>` : ''}
-      ${persiapan.length ? `<div class="kotak-persiapan"><strong>Barang persiapan</strong> <small class="redup">(tidak masuk nota)</small><br>${persiapan.map(i => `<small>${aman(i.nama)} — ${aman(labelVarian(i))}: ${aman(teksJumlah(i))}</small>`).join('<br>')}</div>` : ''}
+      ${(p.retur || []).length ? `<div class="kotak-persiapan"><strong>Retur</strong> <small class="redup">(−${rupiah(nilaiRetur(p))})</small><br>${p.retur.map((r, k) => r.items.map(i => `<small>${tanggal(r.tanggal)} · ${aman(i.nama)} — ${aman(labelVarian(i))}: ${i.qty} ${aman(i.satuan || 'pcs')}${r.kembaliStok ? ' (kembali ke stok)' : ''}${r.alasan ? ' · ' + aman(r.alasan) : ''}</small>`).join('<br>') + ` <button type="button" class="kecil" data-notaretur="${id}" data-rid="${aman(r.id)}">Nota retur ${aman(p.nomor)}-R${k + 1}</button>`).join('<br>')}</div>` : ''}
+      ${adaSiap && persiapan.length ? `<div class="kotak-persiapan"><strong>Barang persiapan</strong> <small class="redup">(tidak masuk nota)</small><br>${persiapan.map(i => `<small>${aman(i.nama)} — ${aman(labelVarian(i))}: ${aman(teksJumlah(i))}</small>`).join('<br>')}</div>` : ''}
       <p class="total">Total: ${rupiah(p.total)}</p>
-      ${rincianStok(p)}
+      ${langkah}
+      ${rinci}
       <div class="aksi">${tombol}
-        ${si.keadaan === 'hutang' && pecahSiap(p).siap.length ? `<button data-pisah="${id}" title="Barang yang belum siap dijadikan orderan baru">Pisahkan sisa jadi orderan baru</button>` : ''}
-        <button data-edit="${id}">Edit pesanan</button>
-        <button data-nota="${id}">Detail / Nota</button>
-        ${p.status !== 'Baru' ? `<button data-retur="${id}">Retur barang</button>` : ''}
+        ${adaSiap && si.keadaan === 'hutang' && pecahSiap(p).siap.length ? `<button data-pisah="${id}" title="Barang yang belum siap dijadikan orderan baru">Pisahkan sisa jadi orderan baru</button>` : ''}
         <button class="bahaya" data-hapus="${id}">Hapus</button></div>
     </article>`;
 }
@@ -2755,13 +2853,13 @@ let batasPesanan = 30; // pesanan terbaru lebih dulu; sisanya lewat tombol "Tamp
 // Kelompok pesanan (saling lepas): selesai → nunggu stok (ada barang belum siap/hutang) → baru masuk → diproses
 const KELOMPOK_PESANAN = [
   ['baru', '🆕 Pesanan Baru', 'Belum ada pesanan baru.', 'Pesanan yang baru masuk dan belum diproses'],
-  ['nunggu', '⏳ Nunggu Stok', 'Tidak ada pesanan yang menunggu stok.', 'Sudah diproses, ada barang yang belum siap (hutang barang)'],
-  ['proses', '🔧 Pesanan Proses', 'Tidak ada pesanan yang sedang diproses.', 'Sedang dikerjakan, semua barang sudah siap'],
+  ['nunggu', '⏳ Nunggu Stok', 'Tidak ada pesanan yang menunggu stok.', 'Sudah diproses tetapi stok kurang: isi stok dulu'],
+  ['proses', '🔧 Pesanan Proses', 'Tidak ada pesanan yang sedang diproses.', 'Stok beres; tinggal set harga &amp; pembayaran, lalu nota'],
   ['selesai', '✅ Pesanan Selesai', 'Belum ada pesanan selesai.', 'Sudah selesai']
 ];
 // Pesanan Baru tetap di "Pesanan Baru" sampai diproses (admin masih mengatur centang Siap); yang sudah diproses tapi ada barang belum siap = Nunggu Stok
 const kelompokPesanan = p => p.status === 'Selesai' ? 'selesai' : p.status === 'Baru' ? 'baru'
-  : ['hutang', 'gagal'].includes(infoSiap(p).keadaan) ? 'nunggu' : 'proses';
+  : (!stokBeres(p) || ['hutang', 'gagal'].includes(infoSiap(p).keadaan)) ? 'nunggu' : 'proses';
 function tampilDaftarPesanan() {
   const kata = elCariPesanan.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const teksPesanan = p => [p.nomor, p.namaPelanggan, p.pelangganKode, p.telepon, p.catatan, ...p.items.map(i => `${i.nama} ${i.warna} ${i.ukuran || ''}`)].join(' ').toLowerCase();
@@ -3016,26 +3114,32 @@ document.getElementById('fileImportStok').addEventListener('change', e => {
 const dialogNota = document.getElementById('dialogNota');
 const areaCetak = document.getElementById('areaCetak');
 
-async function bukaNota(id, dariAdmin = false) {
+// jenis: 'order' (lembar persiapan, selalu A4) atau 'asli' (nota untuk pelanggan, pesanan selesai). Dari katalog selalu 'order'.
+async function bukaNota(id, dariAdmin = false, jenis = 'order') {
   const p = cariPesanan(id);
   if (!p) { alert('Pesanan sudah tidak ada. Daftar akan dimuat ulang.'); return tampilPesanan(); }
-  if (dariAdmin) { // admin: barang tercentang yang stoknya kosong/kurang menghentikan pembuatan nota
-    const hambatan = hambatanNota(p);
-    if (hambatan.length) return alert('Nota belum bisa dibuat:\n\n' + hambatan.join('\n') + (hambatan[0].startsWith('Belum ada') ? '' : '\n\nTambah stok, atau kurangi jumlah yang dicentang siap.'));
-  }
+  if (jenis === 'asli' && p.status !== 'Selesai') return alert('Nota untuk pelanggan baru bisa dicetak setelah pesanan selesai.');
   await siapkanStempelLogo();
-  const isi = htmlNota(pesananNota(p), dariAdmin && p.status === 'Selesai' ? 'asli' : 'order');
-  const { sisa } = pecahSiap(p);
-  const persiapan = sisa.length ? `<div class="kotak-persiapan"><strong>Barang persiapan</strong> <small class="redup">(belum siap, tidak masuk nota di atas)</small><ul class="daftar">${
-    sisa.map(i => `<li>${aman(i.nama)} — ${aman(labelVarian(i))}: <strong>${aman(teksJumlah(i))}</strong></li>`).join('')}</ul></div>` : '';
-  document.getElementById('isiNota').innerHTML = isi + persiapan;
-  areaCetak.innerHTML = isi; 
+  const isi = jenis === 'asli' ? htmlNota(pesananNota(p), 'asli') : htmlNota(p, 'order');
+  dialogNota.dataset.ukuran = jenis === 'asli' ? '' : 'a4';
+  document.getElementById('isiNota').innerHTML = isi;
+  areaCetak.innerHTML = isi;
+  dialogNota.showModal();
+}
+function bukaNotaRetur(id, idRetur) {
+  const p = cariPesanan(id);
+  const k = p ? (p.retur || []).findIndex(r => r.id === idRetur) : -1;
+  if (k < 0) return alert('Retur tidak ditemukan.');
+  const isi = htmlNotaRetur(p, p.retur[k], k);
+  dialogNota.dataset.ukuran = '';
+  document.getElementById('isiNota').innerHTML = isi;
+  areaCetak.innerHTML = isi;
   dialogNota.showModal();
 }
 
 document.getElementById('btnTutupNota').addEventListener('click', () => dialogNota.close());
 document.getElementById('btnCetakNota').addEventListener('click', () => {
-  aturHalamanCetak(document.querySelector('#isiNota .struk'));
+  aturHalamanCetak(document.querySelector('#isiNota .struk'), dialogNota.dataset.ukuran || null);
   document.body.classList.add('cetak-nota');
   window.print();
 });
@@ -3065,16 +3169,16 @@ function hitungTotalEdit() {
 function gambarEdit() {
   document.getElementById('isiEdit').innerHTML = `<table><thead><tr><th>Barang</th><th>Jumlah</th><th>Harga / satuan</th><th>Catatan</th><th></th></tr></thead><tbody>${
     draf.items.map((i, k) => `<tr data-k="${k}"><td>${aman(i.nama)}<br><small class="redup">${aman(labelVarian(i))} · ${aman(i.satuan || 'pcs')}${i.__asal === null ? ' · <b>baru</b>' : ''}</small></td>
-      <td><input type="number" class="e-qty" min="1" step="1" value="${Number.isFinite(i.qty) ? i.qty : ''}" style="width:80px;margin:0" aria-label="Jumlah ${aman(i.nama)}"></td>
+      <td><input type="number" class="e-qty" min="1" step="1" value="${Number.isFinite(i.qty) ? i.qty : ''}"${draf.mode === 'harga' ? ' disabled' : ''} style="width:80px;margin:0" aria-label="Jumlah ${aman(i.nama)}"></td>
       <td><input type="number" class="e-harga" min="0" step="1" value="${Number.isFinite(i.harga) ? i.harga : ''}" style="width:110px;margin:0" aria-label="Harga ${aman(i.nama)}"></td>
       <td><input class="e-cat" maxlength="200" value="${aman(i.catatan || '')}" style="margin:0" aria-label="Catatan ${aman(i.nama)}"></td>
-      <td><button type="button" class="kecil bahaya" data-hapus-baris="${k}" aria-label="Hapus baris">✕</button></td></tr>`).join('')}</tbody></table>`;
+      <td>${draf.mode === 'harga' ? '' : `<button type="button" class="kecil bahaya" data-hapus-baris="${k}" aria-label="Hapus baris">✕</button>`}</td></tr>`).join('')}</tbody></table>`;
   hitungTotalEdit();
 }
 function bukaEditPesanan(p) {
-  draf = { id: p.id, items: p.items.map((i, n) => ({ ...klon(i), __asal: n })) };
+  draf = { id: p.id, mode: p.status === 'Baru' ? 'penuh' : 'harga', items: p.items.map((i, n) => ({ ...klon(i), __asal: n })) };
   document.getElementById('nomorEdit').textContent = p.nomor;
-  document.getElementById('infoEdit').textContent = p.stokDipotong
+  document.getElementById('infoEdit').textContent = draf.mode === 'harga' ? 'Pesanan sedang diproses: hanya harga yang bisa diubah (jumlah pesanan sudah dikunci).' : p.stokDipotong
     ? 'Stok sudah terpotong untuk pesanan ini: perubahan jumlah akan menyesuaikan stok otomatis.' : 'Stok belum terpotong; perubahan hanya mengubah isi pesanan.';
   formEdit.elements.namaPelanggan.value = p.namaPelanggan || '';
   formEdit.elements.telepon.value = p.telepon || '';
@@ -3082,6 +3186,7 @@ function bukaEditPesanan(p) {
   formEdit.elements.catatan.value = p.catatan || '';
   document.getElementById('tambahProduk').value = '';
   document.getElementById('opsiTambah').hidden = true;
+  document.querySelector('#formEditPesanan fieldset.bayar-kotak').hidden = draf.mode === 'harga';
   document.getElementById('daftarProdukEdit').innerHTML = lihatProduk().slice(0, 2000).map(x => `<option value="${aman(x.nama)}"></option>`).join('');
   gambarEdit();
   dialogEdit.showModal();
@@ -3135,6 +3240,11 @@ function simpanEditPesanan() {
     const p = semua.find(x => x.id === draf.id);
     if (!p) throw new Error('Pesanan sudah tidak ada.');
     const lama = p.items;
+    if (draf.mode === 'harga') {
+      if (p.status !== 'Diproses') throw new Error('Pesanan tidak sedang diproses.');
+      if (draf.items.length !== lama.length || draf.items.some((d, n) => d.__asal !== n || d.qty !== lama[n].qty)) throw new Error('Jumlah pesanan tidak bisa diubah setelah diproses.');
+      p.hargaSet = true; // harga sudah ditetapkan (langkah 2)
+    }
     for (let n = 0; n < lama.length; n++) { // barang yang sudah diretur tidak boleh dihapus / dikurangi di bawah jumlah retur
       const q = qtyDiretur(p, n);
       if (!q) continue;
@@ -3269,15 +3379,18 @@ formRetur.addEventListener('submit', e => {
   if (inputs.some(x => x.validity.badInput)) return alert('Jumlah retur harus angka.');
   const daftar = inputs.map(x => ({ n: Number(x.dataset.n), qty: Number(x.value || 0) })).filter(x => x.qty !== 0);
   if (daftar.some(x => !Number.isSafeInteger(x.qty) || x.qty < 0)) return alert('Jumlah retur harus bilangan bulat positif.');
-  try { buatRetur(idRetur, daftar, formRetur.elements.alasan.value, formRetur.elements.kembaliStok.checked); }
+  let rid;
+  try { rid = buatRetur(idRetur, daftar, formRetur.elements.alasan.value, formRetur.elements.kembaliStok.checked); }
   catch (err) { return alert(err.message); }
   dialogRetur.close();
   tampilPesanan();
   tampilProduk();
+  bukaNotaRetur(idRetur, rid); // setiap retur punya nota retur
 });
 
 elPesanan.addEventListener('click', e => {
-  const { id, status, hapus, nota, lagi, bayar, retur, edit, pisah } = e.target.dataset;
+  const { id, status, hapus, nota, lagi, bayar, retur, edit, pisah, notaorder, notaretur, rid, potong, hargaok, selesai, ulang } = e.target.dataset;
+  if (e.target.disabled) return;
   if (pisah) {
     const ps = cariPesanan(pisah);
     if (!ps) return tampilPesanan();
@@ -3292,21 +3405,40 @@ elPesanan.addEventListener('click', e => {
   if (retur) { const ps = cariPesanan(retur); return ps && bukaRetur(ps); }
   if (bayar) { const ps = cariPesanan(bayar); return ps && bukaBayar(ps); }
   if (lagi) { batasPesanan += 30; return tampilDaftarPesanan(); }
-  if (nota) return bukaNota(nota, true);
-  if (status) {
+  if (nota) return bukaNota(nota, true, 'asli');
+  if (notaorder) return bukaNota(notaorder, true, 'order');
+  if (notaretur) return bukaNotaRetur(notaretur, rid);
+  if (potong) {
+    try { if (awan) awan.atomik(() => potongStokId(potong)); else potongStokId(potong); }
+    catch (err) { return alert(err.message); }
+  } else if (hargaok) {
+    try { if (awan) awan.atomik(() => tandaiHarga(hargaok)); else tandaiHarga(hargaok); }
+    catch (err) { return alert(err.message); }
+  } else if (ulang) {
+    const ps = cariPesanan(ulang);
+    if (!ps || !confirm(`Buat order baru untuk ${ps.namaPelanggan} dengan barang yang sama seperti ${ps.nomor}?\n\nOrder baru masuk ke Pesanan Baru; harga dan jumlah masih bisa diubah di sana.`)) return;
+    let baru;
+    try { baru = awan ? awan.atomik(() => ulangiOrder(ulang)) : ulangiOrder(ulang); }
+    catch (err) { return alert(err.message); }
+    kelBuka.add('baru');
+    alert(`Order ${baru ? baru.nomor : 'baru'} dibuat di Pesanan Baru.`);
+  } else if (selesai) {
+    const ps = ambilPesanan().find(x => x.id === selesai);
+    if (!ps) return tampilPesanan();
+    const l = langkahPesanan(ps);
+    if (!l.lengkap) return alert('Selesaikan langkah 1 (stok), 2 (harga) dan 3 (pembayaran) dulu.');
+    if (!confirm(`Buat nota dan tandai ${ps.nomor} selesai?\n\nSetelah selesai pesanan tidak bisa diubah lagi (hanya retur, ulangi order, cetak nota, dan hapus), dan masuk ke laporan keuangan.`)) return;
+    try { if (awan) awan.atomik(() => ubahStatus(selesai, 'Selesai')); else ubahStatus(selesai, 'Selesai'); }
+    catch (err) { return alert(err.message); }
+    tampilPesanan(); tampilProduk();
+    return bukaNota(selesai, true, 'asli');
+  } else if (status) {
     const pesanan = ambilPesanan().find(p => p.id === id);
     if (!pesanan) return tampilPesanan();
-    const rencanaPisah = status === 'Selesai' && infoSiap(pesanan).keadaan === 'hutang' && pecahSiap(pesanan).siap.length > 0;
-    if (rencanaPisah) {
-      const { sisa } = pecahSiap(pesanan);
-      if (!confirm(`Ada ${sisa.length} barang yang belum siap:\n\n${sisa.map(i => `• ${i.nama} (${labelVarian(i)}): ${teksJumlah(i)}`).join('\n')}\n\nBarang itu akan dipisah menjadi orderan baru, dan pesanan ini diselesaikan hanya dengan barang yang sudah siap. Lanjutkan?`)) return;
-    } else if (status === 'Selesai' && infoSiap(pesanan).keadaan === 'hutang' && !confirm('Masih ada barang yang belum siap (hutang barang).\n\nTetap tandai Selesai?')) return;
-    const kurang = cekKekurangan(rencanaPisah ? { ...pesanan, items: pecahSiap(pesanan).siap } : pesanan);
-    if (kurang.length) return alert(`Tidak bisa ${status === 'Selesai' ? 'menyelesaikan' : 'memproses'} pesanan: stok belum cukup.\n\n` + kurang.join('\n') +
-      '\n\nIsi stok dulu di menu Stok Produk, atau hilangkan centang "Siap" pada barang yang stoknya belum ada (barang itu menunggu stok).');
-    if (!pesanan.pembayaran) return bukaBayar(pesanan, status); // pembayaran dipilih dulu, status berubah setelah disimpan
     try { if (awan) awan.atomik(() => ubahStatus(id, status)); else ubahStatus(id, status); }
-    catch (err) { alert(err.message); }
+    catch (err) { return alert(err.message); }
+    const sesudah = ambilPesanan().find(p => p.id === id);
+    if (sesudah && !stokBeres(sesudah)) alert('Pesanan mulai diproses, tetapi stok belum cukup sehingga belum dipotong:\n\n' + cekKekurangan(sesudah).join('\n') + '\n\nIsi stok dulu, lalu klik "Cek & potong stok". Pesanan ada di menu Nunggu Stok.');
   } else if (hapus && confirm('Hapus pesanan ini? Stok yang sudah terpotong tidak dikembalikan.')) {
     hapusPesanan(hapus);
   } else return;
