@@ -172,6 +172,7 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e5e8ec; verti
 .wm-nota { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-55deg); font-weight: 900; letter-spacing: .06em; font-size: 110px; line-height: 1; color: rgba(0,0,0,.09); pointer-events: none; user-select: none; white-space: nowrap; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .nota-a5 .wm-nota { font-size: 84px; }
 .struk .wm-nota { font-family: Arial, Helvetica, sans-serif; font-size: 15mm; color: rgba(0,0,0,.11); }
+.tanpa-stempel .stempel-timpa { display: none !important; }
 .stempel-timpa { position: absolute; right: 4%; top: -4px; pointer-events: none; }
 .stempel { display: inline-block; border: 2px solid #1d4ed8; color: #1d4ed8; border-radius: 12px; padding: 8px 14px; transform: rotate(-7deg); text-align: center; font-weight: 700; line-height: 1.25; opacity: .72; mix-blend-mode: multiply; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .stempel .st-nama { font-size: 1.05em; text-transform: uppercase; }
@@ -773,7 +774,8 @@ button.bagikan:hover { background: #f2f4f7; }
 <dialog id="dialogNota">
     <div id="isiNota" class="nota"></div>
     <div class="aksi">
-      <button class="utama" id="btnCetakNota">Cetak / Simpan PDF</button>
+      <button class="utama" id="btnCetakNota">Cetak ke printer</button>
+      <button id="btnSimpanPdf">Simpan PDF (dengan stempel)</button>
       <button id="btnTutupNota">Tutup</button>
     </div>
   </dialog>
@@ -3326,13 +3328,17 @@ function bukaNotaRetur(id, idRetur) {
 }
 
 document.getElementById('btnTutupNota').addEventListener('click', () => dialogNota.close());
-document.getElementById('btnCetakNota').addEventListener('click', () => {
+// Stempel toko hanya untuk PDF; cetak ke printer (mis. struk thermal) tanpa stempel
+document.getElementById('btnSimpanPdf').addEventListener('click', () => cetakNota(true));
+document.getElementById('btnCetakNota').addEventListener('click', () => cetakNota(false));
+function cetakNota(denganStempel) {
+  areaCetak.classList.toggle('tanpa-stempel', !denganStempel);
   aturHalamanCetak(document.querySelector('#isiNota .struk'), dialogNota.dataset.ukuran || null);
   if (judulAsli === null) judulAsli = document.title;
   if (dialogNota.dataset.judul) document.title = dialogNota.dataset.judul; // dipakai browser sebagai nama berkas saat Simpan PDF
   document.body.classList.add('cetak-nota');
   window.print();
-});
+}
 window.addEventListener('afterprint', () => { document.body.classList.remove('cetak-nota'); if (judulAsli !== null) { document.title = judulAsli; judulAsli = null; } });
 
 
