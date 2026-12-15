@@ -1549,7 +1549,7 @@ function blokBayarStruk(p, toko) {
 }
 
 const labelNota = (jenis, struk) => jenis === 'asli'
-  ? `<div class="label-nota asli">NOTA</div>`
+  ? ''
   : jenis === 'retur' ? `<div class="label-nota retur">NOTA RETUR</div>`
   : `<div class="label-nota">NOTA ORDER<small>Lembar pesanan / persiapan</small></div>`;
 const catatanOrder = () => `<p class="redup catatan-order">Lembar pesanan untuk persiapan order. Nota untuk pelanggan dibuat setelah pesanan selesai.</p>`;
@@ -3240,6 +3240,9 @@ const dialogNota = document.getElementById('dialogNota');
 const areaCetak = document.getElementById('areaCetak');
 
 // jenis: 'order' (lembar persiapan, selalu A4) atau 'asli' (nota untuk pelanggan, pesanan selesai). Dari katalog selalu 'order'.
+// Nama berkas PDF = judul dokumen saat dicetak: "<nama pelanggan> <tanggal>" (Order/Retur diberi awalan)
+const judulBerkas = (awalan, nama, waktu) => [awalan, String(nama || 'Pelanggan').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim(), tanggalLokal(waktu)].filter(Boolean).join(' ');
+let judulAsli = null;
 async function bukaNota(id, dariAdmin = false, jenis = 'order') {
   const p = cariPesanan(id);
   if (!p) { alert('Pesanan sudah tidak ada. Daftar akan dimuat ulang.'); return tampilPesanan(); }
@@ -3247,6 +3250,7 @@ async function bukaNota(id, dariAdmin = false, jenis = 'order') {
   await siapkanStempelLogo();
   const isi = jenis === 'asli' ? htmlNota(pesananNota(p), 'asli') : htmlNota(p, 'order');
   dialogNota.dataset.ukuran = jenis === 'asli' ? '' : 'a4';
+  dialogNota.dataset.judul = judulBerkas(jenis === 'asli' ? '' : 'Order', p.namaPelanggan, jenis === 'asli' ? (p.selesaiPada || p.dibuat) : p.dibuat);
   document.getElementById('isiNota').innerHTML = isi;
   areaCetak.innerHTML = isi;
   dialogNota.showModal();
@@ -3257,6 +3261,7 @@ function bukaNotaRetur(id, idRetur) {
   if (k < 0) return alert('Retur tidak ditemukan.');
   const isi = htmlNotaRetur(p, p.retur[k], k);
   dialogNota.dataset.ukuran = '';
+  dialogNota.dataset.judul = judulBerkas('Retur', p.namaPelanggan, p.retur[k].tanggal);
   document.getElementById('isiNota').innerHTML = isi;
   areaCetak.innerHTML = isi;
   dialogNota.showModal();
@@ -3265,10 +3270,12 @@ function bukaNotaRetur(id, idRetur) {
 document.getElementById('btnTutupNota').addEventListener('click', () => dialogNota.close());
 document.getElementById('btnCetakNota').addEventListener('click', () => {
   aturHalamanCetak(document.querySelector('#isiNota .struk'), dialogNota.dataset.ukuran || null);
+  if (judulAsli === null) judulAsli = document.title;
+  if (dialogNota.dataset.judul) document.title = dialogNota.dataset.judul; // dipakai browser sebagai nama berkas saat Simpan PDF
   document.body.classList.add('cetak-nota');
   window.print();
 });
-window.addEventListener('afterprint', () => document.body.classList.remove('cetak-nota'));
+window.addEventListener('afterprint', () => { document.body.classList.remove('cetak-nota'); if (judulAsli !== null) { document.title = judulAsli; judulAsli = null; } });
 
 
 /* ---- Edit pesanan: jumlah, harga, catatan, tambah/hapus barang, data pelanggan ---- */
