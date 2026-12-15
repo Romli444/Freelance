@@ -509,6 +509,18 @@ button.bagikan:hover { background: #f2f4f7; }
       </div>
     </details>
 
+    <!-- SATUAN PRODUK -->
+    <details class="kartu isi" id="detailSatuan">
+      <summary><strong>Satuan Produk</strong> <small class="redup">(pcs, lembar, dus, … dipilih saat menambah produk)</small></summary>
+      <div style="margin-top: 16px;">
+        <form id="formSatuan" class="filter-rekap" novalidate>
+          <label>Satuan baru<input name="nama" maxlength="20" placeholder="Contoh: lusin" autocomplete="off"></label>
+          <button class="utama">Tambah Satuan</button>
+        </form>
+        <div id="daftarSatuan"></div>
+      </div>
+    </details>
+
     <!-- PELANGGAN -->
     <details class="kartu isi" id="detailPelanggan">
       <summary><strong>Pelanggan</strong> <small class="redup">(nomor urut PLG, riwayat order)</small></summary>
@@ -591,14 +603,15 @@ button.bagikan:hover { background: #f2f4f7; }
           <fieldset class="bayar-kotak"><legend>Tambah barang yang dibeli</legend>
             <label>Produk<input id="bProduk" list="daftarProdukBeli" autocomplete="off" placeholder="Ketik nama produk"><datalist id="daftarProdukBeli"></datalist></label>
             <div id="opsiBeli" hidden>
-              <label>Varian (warna / ukuran)<select id="bVarian"></select></label>
               <label>Satuan beli<select id="bKemasan"></select></label>
-              <label>Jumlah<input type="number" id="bQty" min="1" step="1" value="1"></label>
-              <label>Harga beli per satuan beli (Rp)<input type="number" id="bHarga" min="0" step="1"></label>
-              <button type="button" class="utama" id="btnBTambah">Tambah ke daftar</button>
+              <label>Harga beli per satuan beli (Rp) <small class="redup">(sama untuk semua warna/ukuran di bawah)</small><input type="number" id="bHarga" min="0" step="1"></label>
+              <p style="margin:6px 0 2px;"><strong>Jumlah per warna / ukuran</strong> <small class="redup">(kosongkan yang tidak dibeli: stoknya tidak berubah)</small></p>
+              <div id="bVarianDaftar" class="gulir" style="max-height:320px;overflow:auto;"></div>
+              <button type="button" class="utama" id="btnBTambah" style="margin-top:8px;">Tambah ke daftar</button>
             </div>
           </fieldset>
           <div class="gulir" id="isiBeli"></div>
+          <div id="ringkasModal"></div>
           <fieldset class="bayar-kotak"><legend>Biaya tambahan (opsional): parkir, bensin, ongkir, dll.</legend>
             <div class="filter-rekap">
               <label>Keterangan<input id="bBiayaKet" list="daftarBiaya" maxlength="60" autocomplete="off" placeholder="Bensin"><datalist id="daftarBiaya"><option value="Parkir"><option value="Bensin"><option value="Ongkir"><option value="Kuli / bongkar muat"><option value="Tol"></datalist></label>
@@ -606,7 +619,7 @@ button.bagikan:hover { background: #f2f4f7; }
               <button type="button" id="btnBBiaya">Tambah biaya</button>
             </div>
           </fieldset>
-          <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="perbaruiModal" checked style="width:auto;margin:0;"> Perbarui harga modal produk sesuai harga beli ini (per satuan terkecil)</label>
+          <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="perbaruiModal" checked style="width:auto;margin:0;"> Perbarui harga modal produk (harga beli + biaya tambahan, dibagi jumlah barang)</label>
           <p class="total" id="totalBeli">Total: Rp 0</p>
           <button class="utama" id="btnSimpanBeli">Simpan pembelian &amp; tambah stok</button>
         </form>
@@ -644,7 +657,7 @@ button.bagikan:hover { background: #f2f4f7; }
       <form id="formProduk" style="margin-top: 16px;">
         <label>Nama produk<input name="nama" required></label>
         <label>Kategori <small class="redup">(atur di bagian Kategori Produk)</small><select name="kategori"><option value="Umum">Umum</option></select></label>
-        <label>Satuan terkecil<input name="satuan" placeholder="lembar" maxlength="20"></label>
+        <label>Satuan terkecil <small class="redup">(pilih dari daftar; tambah baru di menu Satuan Produk)</small><select name="satuan"><option value="pcs">pcs</option></select></label>
         <label>Harga modal per satuan terkecil (Rp)<input name="modal" type="number" min="0" step="1" required></label>
         <label>Batas bawah harga jual per satuan terkecil (Rp) <small class="redup" id="infoBatasForm">(kosongkan = ikuti aturan toko, atau isi angka batas minimal sendiri)</small>
           <div style="display:flex;gap:6px;align-items:center;margin-top:4px;">
@@ -876,6 +889,19 @@ function daftarKategori() {
   for (const p of lihatProduk()) tambah(p.kategori);
   return hasil;
 }
+/* Satuan terkecil produk: dipilih dari daftar (didaftarkan seperti kategori), huruf besar/kecil tidak dibedakan */
+const SATUAN_BAWAAN = ['pcs', 'lembar', 'pak', 'dus', 'set', 'roll', 'meter', 'kg'];
+const normSat = x => String(x || '').trim().replace(/\s+/g, ' ');
+const kunciSat = x => normSat(x).toLowerCase();
+function daftarSatuan() { // daftar toko + satuan yang sudah dipakai produk (tanpa duplikat)
+  const hasil = [], lihat = new Set();
+  const tambah = raw => { const b = normSat(raw); if (b && !lihat.has(kunciSat(b))) { lihat.add(kunciSat(b)); hasil.push(b); } };
+  const t = ambilToko();
+  for (const x of (Array.isArray(t.satuan) ? t.satuan : SATUAN_BAWAAN)) tambah(x);
+  for (const p of lihatProduk()) tambah(p.satuan || 'pcs');
+  return hasil;
+}
+const cocokSatuan = x => daftarSatuan().find(d => kunciSat(d) === kunciSat(x)) || null;
 const simpanToko = t => tulis(KUNCI.toko, t);
 const idTenant = () => ambilToko().tenantId || 'toko-utama';
 // Status lisensi untuk tampilan saja. Penegakan sebenarnya harus di sisi server/database.
@@ -981,23 +1007,46 @@ function catatPembelian({ tanggal, supplier, catatan, items, biaya, perbaruiModa
     if (!Number.isSafeInteger(i.harga) || i.harga < 0) throw new Error(`Harga beli ${i.nama} harus bilangan bulat minimal 0.`);
   }
   for (const x of biaya) if (!x.ket || !Number.isSafeInteger(x.jumlah) || x.jumlah < 0) throw new Error('Biaya tambahan: isi keterangan dan jumlah (angka bulat, minimal 0).');
-  let baru;
+  let baru, naik = [];
   atomik(() => {
     const produk = ambilProduk(), semua = ambilPembelian();
     for (const i of items) {
       const w = cariWarna(produk, i);
       if (!w) throw new Error(`Varian ${i.nama} (${[i.warna, i.ukuran].filter(Boolean).join(' ')}) tidak ditemukan.`);
       w.stok += i.qty * (i.isi || 1);
-      if (perbaruiModal) { const pr = produk.find(x => x.id === i.productId); if (pr) pr.modal = Math.round(i.harga / (i.isi || 1)); }
     }
+    const modalBaru = hitungModalBeli(items, biaya);
+    naik = kenaikanModal(modalBaru, produk);
+    if (perbaruiModal) for (const m of modalBaru) { const pr = produk.find(x => x.id === m.productId); if (pr) pr.modal = m.modalBaru; }
     simpanProduk(produk);
     const urutan = semua.reduce((m, x) => Math.max(m, x.urutan || 0), 0) + 1;
     baru = { id: 'b' + Date.now() + '-' + urutan, urutan, nomor: 'BLI-' + String(urutan).padStart(4, '0'), tanggal, dibuat: new Date().toISOString(),
-      supplier: (supplier || '').trim(), catatan: (catatan || '').trim(), items: items.map(i => ({ ...i })), biaya: biaya.map(x => ({ ...x })), modalDiperbarui: Boolean(perbaruiModal) };
+      supplier: (supplier || '').trim(), catatan: (catatan || '').trim(), items: items.map(i => ({ ...i })), biaya: biaya.map(x => ({ ...x })), modalDiperbarui: Boolean(perbaruiModal), modal: modalBaru.map(m => ({ productId: m.productId, nama: m.nama, modalBaru: m.modalBaru })), naikModal: naik };
     semua.push(baru);
     tulis(KUNCI.pembelian, semua);
   });
   return baru;
+}
+// Modal baru per produk (per satuan terkecil) = (harga barang + bagian biaya tambahan) / jumlah satuan terkecil.
+// Biaya tambahan dibagi ke produk menurut nilai belanjanya (untuk satu produk sama dengan total ÷ jumlah).
+const BATAS_NAIK_MODAL = 0.05;
+function hitungModalBeli(items, biaya) {
+  const totalNilai = items.reduce((t, i) => t + i.qty * i.harga, 0), totalUnit = items.reduce((t, i) => t + i.qty * (i.isi || 1), 0);
+  const totalBiaya = (biaya || []).reduce((t, x) => t + (x.jumlah || 0), 0);
+  const peta = new Map();
+  for (const i of items) {
+    const m = peta.get(i.productId) || { productId: i.productId, nama: i.nama, satuan: i.satuanDasar || 'pcs', nilai: 0, units: 0 };
+    m.nilai += i.qty * i.harga; m.units += i.qty * (i.isi || 1); peta.set(i.productId, m);
+  }
+  return [...peta.values()].map(m => {
+    const bagian = totalNilai > 0 ? totalBiaya * m.nilai / totalNilai : totalUnit > 0 ? totalBiaya * m.units / totalUnit : 0;
+    return { ...m, biaya: Math.round(bagian), modalBaru: m.units > 0 ? Math.round((m.nilai + bagian) / m.units) : 0 };
+  });
+}
+const saranHargaJual = (harga, lama, baru) => harga > 0 && lama > 0 ? Math.ceil(harga * baru / lama / 100) * 100 : 0;
+function kenaikanModal(modalBaru, produkLama) { // produk yang modalnya naik lebih dari 5%
+  return modalBaru.map(m => { const pr = produkLama.find(x => x.id === m.productId); return pr && pr.modal > 0 && m.modalBaru > pr.modal * (1 + BATAS_NAIK_MODAL)
+    ? { productId: m.productId, nama: m.nama, lama: pr.modal, baru: m.modalBaru, persen: Math.round((m.modalBaru / pr.modal - 1) * 100), harga: pr.harga, saran: saranHargaJual(pr.harga, pr.modal, m.modalBaru), satuan: m.satuan } : null; }).filter(Boolean);
 }
 // Membatalkan pembelian: stok yang dulu ditambahkan dikurangi lagi (tidak boleh jadi minus). Harga modal tidak dikembalikan.
 function hapusPembelian(id) {
@@ -2716,9 +2765,18 @@ if (fileImportCsv) {
             p.kategori = KATEGORI_BAWAAN;
           }
         }
-        if (JSON.stringify(katGabung) !== JSON.stringify(tokoSaatIni.kategori || [])) {
-          simpanToko({ ...tokoSaatIni, kategori: katGabung });
+        const satGabung = [...daftarSatuan()];
+        for (const p of produkGlobal) {
+          const b = normSat(p.satuan) || 'pcs';
+          const cocok = satGabung.find(x => kunciSat(x) === kunciSat(b));
+          p.satuan = cocok || b;
+          if (!cocok) satGabung.push(p.satuan);
         }
+        const tokoBaru = { ...tokoSaatIni };
+        let tokoBerubah = false;
+        if (JSON.stringify(katGabung) !== JSON.stringify(tokoSaatIni.kategori || [])) { tokoBaru.kategori = katGabung; tokoBerubah = true; }
+        if (JSON.stringify(satGabung) !== JSON.stringify(tokoSaatIni.satuan || [])) { tokoBaru.satuan = satGabung; tokoBerubah = true; }
+        if (tokoBerubah) simpanToko(tokoBaru);
         simpanProduk(produkGlobal);
         alert(`Berhasil!\n${jmlUpdate} produk diperbarui (stok ditambahkan).\n${jmlBaru} produk baru.${dilewati ? `\n${dilewati} baris dilewati (nama/stok tidak valid).` : ''}\nKolom foto/gambar diabaikan.`);
         e.target.value = '';
@@ -3660,6 +3718,7 @@ function kosongkanForm() {
   galeriEdit = [];
   gambarPratinjau();
   formProduk.elements.kategori.value = KATEGORI_BAWAAN;
+  pilihSatuanForm('pcs');
   document.getElementById('judulForm').textContent = 'Tambah Produk Baru';
   segarkanInfoBatasForm();
 }
@@ -3694,7 +3753,7 @@ elProduk.addEventListener('click', e => {
     { const dp = p.diskon || {}; formProduk.elements.diskonTipe.value = dp.tipe || ''; formProduk.elements.diskonNilai.value = dp.nilai || ''; formProduk.elements.diskonMulai.value = dp.mulai || ''; formProduk.elements.diskonSelesai.value = dp.selesai || ''; segarkanInfoDiskonForm(); }
     formProduk.elements.modal.value = p.modal ?? '';
     formProduk.elements.batasHarga.value = p.batasHarga ?? '';
-    formProduk.elements.satuan.value = p.satuan || 'pcs';
+    pilihSatuanForm(p.satuan);
     segarkanInfoBatasForm();
     for (const [kode, nama] of [['pak', 'Pak'], ['dus', 'Dus']]) {
       formProduk.elements['isi' + nama].value = p[kode]?.isi ?? '';
@@ -3755,8 +3814,7 @@ formProduk.addEventListener('submit', async e => {
     const nama = f.nama.value.trim();
     const harga = Number(f.harga.value);
     if (!nama || f.harga.value === '' || harga < 0) throw new Error('Nama dan harga wajib diisi dengan benar.');
-    const satuan = f.satuan.value.trim() || 'pcs';
-    if (['pak', 'dus'].includes(satuan.toLowerCase())) throw new Error('Satuan terkecil jangan "pak" atau "dus". Contoh: lembar, pcs.');
+    const satuan = cocokSatuan(f.satuan.value) || 'pcs';
     const pak = bacaKemasan('Pak');
     const dus = bacaKemasan('Dus');
     const modal = Number(f.modal.value);
@@ -3813,7 +3871,7 @@ elPesanan.addEventListener('toggle', e => { // buka/tutup sub-menu: isi digambar
   const k = d.dataset.kel;
   if (d.open) { if (!kelBuka.has(k)) { kelBuka.add(k); tampilDaftarPesanan(); } } else kelBuka.delete(k);
 }, true);
-window.addEventListener('storage', () => { tampilPesanan(); tampilProduk(); tampilKategori(); tampilLisensi(); });
+window.addEventListener('storage', () => { tampilPesanan(); tampilProduk(); tampilKategori(); tampilSatuan(); tampilLisensi(); });
 
 /* ---- Kategori produk ---- */
 const formKategori = document.getElementById('formKategori');
@@ -3890,6 +3948,66 @@ elDaftarKategori.addEventListener('click', e => {
     const n = lihatProduk().filter(p => p.kategori === lama).length;
     if (!confirm(`Hapus kategori "${lama}"?` + (n ? `\n${n} produk akan pindah ke "Umum" (produknya tidak dihapus).` : ''))) return;
     simpanKategori(daftar.filter(k => k !== lama), ambilProduk().map(p => p.kategori === lama ? { ...p, kategori: KATEGORI_BAWAAN } : p));
+  }
+});
+
+/* ---- Satuan Produk ---- */
+const formSatuan = document.getElementById('formSatuan');
+const elDaftarSatuan = document.getElementById('daftarSatuan');
+function pilihSatuanForm(nilai) {
+  const sel = formProduk.elements.satuan;
+  const teks = normSat(nilai) || 'pcs';
+  let opsi = [...sel.options].find(o => kunciSat(o.value) === kunciSat(teks));
+  if (!opsi) { opsi = new Option(teks, teks); sel.add(opsi); }
+  sel.value = opsi.value;
+}
+function isiPilihanSatuan() {
+  const sel = formProduk.elements.satuan, dipilih = sel.value, opsi = daftarSatuan();
+  if (!opsi.some(x => kunciSat(x) === 'pcs')) opsi.unshift('pcs');
+  sel.innerHTML = opsi.map(x => `<option value="${aman(x)}">${aman(x)}</option>`).join('');
+  const cocok = opsi.find(x => kunciSat(x) === kunciSat(dipilih));
+  sel.value = cocok || 'pcs';
+}
+function tampilSatuan() {
+  const daftar = daftarSatuan(), produk = lihatProduk();
+  elDaftarSatuan.innerHTML = daftar.map((x, n) => {
+    const jml = produk.filter(p => kunciSat(p.satuan || 'pcs') === kunciSat(x)).length;
+    return `<div class="baris-kategori"><span class="nama"><strong>${aman(x)}</strong> <small class="redup">${jml} produk</small></span>
+      <button type="button" class="kecil" data-ganti="${n}">Ganti nama</button>
+      <button type="button" class="kecil bahaya" data-hapus="${n}"${jml ? ' disabled title="Masih dipakai produk"' : ''}>Hapus</button></div>`;
+  }).join('') || '<p class="redup">Belum ada satuan.</p>';
+  isiPilihanSatuan();
+}
+function simpanSatuan(daftar, produkBaru) {
+  const t = ambilToko();
+  const simpan = () => { simpanToko({ ...t, satuan: daftar }); if (produkBaru) simpanProduk(produkBaru); };
+  try { if (awan) awan.atomik(simpan); else simpan(); }
+  catch (err) { alert(err.message); return false; }
+  tampilSatuan(); tampilProduk();
+  return true;
+}
+formSatuan.addEventListener('submit', e => {
+  e.preventDefault();
+  const nama = normSat(formSatuan.elements.nama.value);
+  if (!nama) return alert('Isi nama satuan.');
+  const daftar = daftarSatuan();
+  if (daftar.some(x => kunciSat(x) === kunciSat(nama))) return alert('Satuan itu sudah ada (huruf besar/kecil dianggap sama).');
+  if (simpanSatuan([...daftar, nama])) formSatuan.reset();
+});
+elDaftarSatuan.addEventListener('click', e => {
+  const { ganti, hapus } = e.target.dataset;
+  const daftar = daftarSatuan();
+  if (ganti !== undefined) {
+    const lama = daftar[Number(ganti)];
+    const baru = normSat(prompt('Nama baru untuk satuan "' + lama + '":', lama));
+    if (!baru || baru === lama) return;
+    if (daftar.some(x => x !== lama && kunciSat(x) === kunciSat(baru))) return alert('Satuan itu sudah ada.');
+    simpanSatuan(daftar.map(x => x === lama ? baru : x), ambilProduk().map(p => kunciSat(p.satuan || 'pcs') === kunciSat(lama) ? { ...p, satuan: baru } : p));
+  }
+  if (hapus !== undefined) {
+    const lama = daftar[Number(hapus)];
+    if (lihatProduk().some(p => kunciSat(p.satuan || 'pcs') === kunciSat(lama))) return alert('Satuan masih dipakai produk, jadi tidak bisa dihapus.');
+    if (confirm(`Hapus satuan "${lama}"?`)) simpanSatuan(daftar.filter(x => x !== lama));
   }
 });
 
@@ -4177,7 +4295,7 @@ document.getElementById('btnPindahR2').addEventListener('click', async e => {
 
 tampilPesanan();
 tampilProduk();
-tampilKategori();
+tampilKategori(); tampilSatuan();
 tampilBarisR2();
 tampilLisensi();
 
@@ -4313,6 +4431,11 @@ function gambarDrafBeli() {
   document.getElementById('isiBeli').innerHTML = drafBeli.items.length || drafBeli.biaya.length
     ? `<table><thead><tr><th>Barang</th><th class="angka">Jumlah</th><th class="angka">Harga beli</th><th class="angka">Subtotal</th><th></th></tr></thead><tbody>${bi}${bb}</tbody></table>` : '<p class="redup"><small>Belum ada barang di daftar.</small></p>';
   const b = { items: drafBeli.items, biaya: drafBeli.biaya };
+  const modal = hitungModalBeli(drafBeli.items, drafBeli.biaya), produkSkr = lihatProduk(), naikDraf = kenaikanModal(modal, produkSkr);
+  document.getElementById('ringkasModal').innerHTML = !modal.length ? '' : `<div class="kotak-langkah"><strong>Modal baru per satuan terkecil</strong> <small class="redup">(barang + biaya tambahan, dibagi jumlah)</small>${modal.map(m => {
+    const lama = (produkSkr.find(x => x.id === m.productId) || {}).modal || 0;
+    return `<div><small>${aman(m.nama)}: <strong>${rupiah(m.modalBaru)}</strong> / ${aman(m.satuan)}${lama ? ` (sekarang ${rupiah(lama)})` : ''}</small></div>`; }).join('')}
+    ${naikDraf.map(n => `<div class="habis"><small>⚠️ ${aman(n.nama)}: modal naik ${n.persen}%. Pertimbangkan menaikkan harga jual${n.saran ? ` (saran ≥ ${rupiah(n.saran)} / ${aman(n.satuan)}, sekarang ${rupiah(n.harga)})` : ''}.</small></div>`).join('')}</div>`;
   document.getElementById('totalBeli').innerHTML = `Barang: ${rupiah(totalBarangBeli(b))}${b.biaya.length ? ` + biaya tambahan: ${rupiah(totalBiayaBeli(b))}` : ''} = <strong>Total: ${rupiah(totalBeli(b))}</strong>`;
 }
 function produkBeliTerpilih() {
@@ -4323,8 +4446,9 @@ function isiOpsiBeli() {
   const pr = produkBeliTerpilih();
   document.getElementById('opsiBeli').hidden = !pr;
   if (!pr) return;
-  document.getElementById('bVarian').innerHTML = pr.warna.map((w, n) => `<option value="${n}">${aman(namaVar({ warna: w.nama, ukuran: w.ukuran }) || 'Standar')} (stok ${w.stok})</option>`).join('');
-  document.getElementById('bKemasan').innerHTML = daftarKemasan(pr, true).map(k => `<option value="${k.kode}">${aman(k.satuan)}${k.isi > 1 ? ` (isi ${k.isi})` : ''}</option>`).join('');
+  document.getElementById('bKemasan').innerHTML = daftarKemasan(pr, true).map(k => `<option value="${k.kode}">${aman(k.satuan)}${k.isi > 1 ? ` (isi ${k.isi} ${aman(pr.satuan || 'pcs')})` : ''}</option>`).join('');
+  document.getElementById('bVarianDaftar').innerHTML = pr.warna.map((w, n) => `<label class="b-varian" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0;"><span>${aman(namaVar({ warna: w.nama, ukuran: w.ukuran }) || 'Standar')} <small class="redup">(stok ${w.stok})</small></span>
+    <input type="number" class="b-qty" data-n="${n}" min="0" step="1" placeholder="0" inputmode="numeric" style="width:90px;margin:0;" aria-label="Jumlah ${aman(namaVar({ warna: w.nama, ukuran: w.ukuran }) || 'Standar')}"></label>`).join('');
   isiHargaBeli();
 }
 function isiHargaBeli() { // harga awal = modal saat ini (bisa diubah)
@@ -4336,16 +4460,20 @@ document.getElementById('bProduk').addEventListener('input', isiOpsiBeli);
 document.getElementById('bKemasan').addEventListener('change', isiHargaBeli);
 document.getElementById('btnBTambah').addEventListener('click', () => {
   const pr = produkBeliTerpilih(); if (!pr) return;
-  const qty = Number(document.getElementById('bQty').value), hargaRaw = document.getElementById('bHarga').value, harga = Number(hargaRaw);
-  if (!Number.isSafeInteger(qty) || qty < 1) return alert('Jumlah harus bilangan bulat minimal 1.');
+  const hargaRaw = document.getElementById('bHarga').value, harga = Number(hargaRaw);
   if (hargaRaw === '' || !Number.isSafeInteger(harga) || harga < 0) return alert('Harga beli harus angka bulat minimal 0.');
-  const w = pr.warna[Number(document.getElementById('bVarian').value)];
   const k = daftarKemasan(pr, true).find(x => x.kode === document.getElementById('bKemasan').value);
-  if (!w || !k) return;
-  const ada = drafBeli.items.find(i => i.productId === pr.id && i.warna === w.nama && (i.ukuran || '') === (w.ukuran || '') && i.kemasan === k.kode && i.harga === harga);
-  if (ada) ada.qty += qty;
-  else drafBeli.items.push({ productId: pr.id, nama: pr.nama, warna: w.nama, ukuran: w.ukuran || '', kemasan: k.kode, satuan: k.satuan, satuanDasar: pr.satuan || 'pcs', isi: k.isi, qty, harga });
-  document.getElementById('bProduk').value = ''; document.getElementById('bQty').value = 1;
+  if (!k) return;
+  const isian = [...document.querySelectorAll('#bVarianDaftar .b-qty')].filter(x => x.value !== '' && Number(x.value) !== 0);
+  if (!isian.length) return alert('Isi jumlah minimal pada satu warna / ukuran.');
+  if (isian.some(x => !Number.isSafeInteger(Number(x.value)) || Number(x.value) < 1)) return alert('Jumlah harus bilangan bulat minimal 1 (kosongkan yang tidak dibeli).');
+  for (const x of isian) {
+    const w = pr.warna[Number(x.dataset.n)], qty = Number(x.value);
+    const ada = drafBeli.items.find(i => i.productId === pr.id && i.warna === w.nama && (i.ukuran || '') === (w.ukuran || '') && i.kemasan === k.kode && i.harga === harga);
+    if (ada) ada.qty += qty;
+    else drafBeli.items.push({ productId: pr.id, nama: pr.nama, warna: w.nama, ukuran: w.ukuran || '', kemasan: k.kode, satuan: k.satuan, satuanDasar: pr.satuan || 'pcs', isi: k.isi, qty, harga });
+  }
+  document.getElementById('bProduk').value = '';
   isiOpsiBeli(); gambarDrafBeli();
 });
 document.getElementById('btnBBiaya').addEventListener('click', () => {
@@ -4370,7 +4498,8 @@ formBeli.addEventListener('submit', e => {
   drafBeli = { items: [], biaya: [] };
   f.supplier.value = ''; f.catatan.value = '';
   gambarDrafBeli(); tampilPembelian(); tampilProduk();
-  alert(`Pembelian ${b.nomor} tersimpan. Stok sudah bertambah.`);
+  alert(`Pembelian ${b.nomor} tersimpan. Stok sudah bertambah.`
+    + (b.naikModal.length ? `\n\n⚠️ HARGA MODAL NAIK lebih dari 5% — pertimbangkan menaikkan harga jual:\n\n` + b.naikModal.map(n => `• ${n.nama}: modal ${rupiah(n.lama)} → ${rupiah(n.baru)} (+${n.persen}%)\n  Harga jual sekarang ${rupiah(n.harga)}${n.saran ? `, saran minimal ${rupiah(n.saran)} per ${n.satuan} (margin tetap)` : ''}`).join('\n') : ''));
 });
 const dialogBeliTerbuka = () => document.getElementById('detailPembelian').open;
 function tampilPembelian() {
@@ -4387,6 +4516,8 @@ function tampilPembelian() {
     <article class="pesanan"><div class="kepala"><div><strong>${aman(b.supplier || 'Tanpa supplier')}</strong><br><small class="redup">${aman(b.nomor)} · ${tglBeli(b.tanggal)}</small></div>
       <div><strong>${rupiah(totalBeli(b))}</strong></div></div>
       ${b.catatan ? `<div><small>Catatan: ${aman(b.catatan)}</small></div>` : ''}
+      ${(b.modal || []).length ? `<div><small class="redup">Modal per satuan terkecil: ${aman(b.modal.map(m => `${m.nama} ${rupiah(m.modalBaru)}`).join(', '))}${b.modalDiperbarui ? '' : ' (modal produk tidak diubah)'}</small></div>` : ''}
+      ${(b.naikModal || []).length ? `<div class="habis"><small>⚠️ Modal naik: ${aman(b.naikModal.map(n => `${n.nama} +${n.persen}%`).join(', '))} — cek harga jual.</small></div>` : ''}
       <div class="gulir"><table><thead><tr><th>Barang</th><th class="angka">Jumlah</th><th class="angka">Harga beli</th><th class="angka">Subtotal</th></tr></thead><tbody>${
         b.items.map(i => `<tr><td>${aman(i.nama)}<br><small class="redup">${aman(namaVar(i) || '–')}</small></td><td class="angka">${i.qty} ${aman(i.satuan)}</td><td class="angka">${rupiah(i.harga)}</td><td class="angka">${rupiah(i.qty * i.harga)}</td></tr>`).join('')}${
         (b.biaya || []).map(x => `<tr><td colspan="3"><small>Biaya: ${aman(x.ket)}</small></td><td class="angka">${rupiah(x.jumlah)}</td></tr>`).join('')}</tbody></table></div>
@@ -4491,7 +4622,7 @@ elHis.addEventListener('click', e => {
   if (t.id === 'hisNotaLagi') { batasHis.nota += 60; gambarHis(t.closest('details[data-his]')); }
 });
 const tampilHistory = () => elHis.querySelectorAll('details[data-his][open]').forEach(gambarHis);
-segarkanAdmin = () => { if (document.getElementById('detailHistory').open) tampilHistory(); tampilPesanan(); if (dialogBeliTerbuka()) tampilPembelian(); tampilProduk(); tampilKategori(); tampilBarisR2(); tampilLisensi(); segarkanInfoBatasForm(); };
+segarkanAdmin = () => { if (document.getElementById('detailHistory').open) tampilHistory(); tampilPesanan(); if (dialogBeliTerbuka()) tampilPembelian(); tampilProduk(); tampilKategori(); tampilSatuan(); tampilBarisR2(); tampilLisensi(); segarkanInfoBatasForm(); };
 segarkanToko = () => { if (!formToko.contains(document.activeElement)) isiFormToko(); gambarLogo(); gambarStempel(); };
 
 })();
