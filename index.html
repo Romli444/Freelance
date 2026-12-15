@@ -203,12 +203,42 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
 #isiNota { overflow-x: auto; }
 #areaCetak { display: none; }
 @media print {
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color-adjust: exact !important;
+  }
   body.cetak-nota > * { display: none !important; }
   body.cetak-nota > #areaCetak { display: block !important; }
-  body { background: #fff; }
+  body { background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .tanpa-cetak { display: none; }
   .kartu { box-shadow: none; }
   th, td { padding: 4px; }
+  
+  .logo-nota, .logo-struk, #logoHeader {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    opacity: 1 !important;
+    filter: none !important;
+  }
+  .stempel {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    opacity: 0.85 !important;
+    mix-blend-mode: normal !important;
+  }
+  .wm-nota {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}
+.logo-nota {
+  display: block;
+  max-height: 80px;
+  max-width: 200px;
+  width: auto;
+  object-fit: contain;
+  margin: 0 auto 8px auto;
 }
 
 /* --- CSS TAMBAHAN UNTUK FLOATING CART --- */
