@@ -182,6 +182,9 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e5e8ec; verti
 .struk .stempel .st-logo { max-height: 14mm; max-width: 30mm; }
 .catatan-order { font-size: .85em; border-top: 1px dashed #98a2b3; padding-top: 4px; }
 .logo-nota { display: block; max-height: 70px; max-width: 45%; margin: 0 0 6px; }
+.logo-warna { display: none !important; }
+#areaCetak:not(.tanpa-stempel) .struk .logo-warna { display: block !important; }
+#areaCetak:not(.tanpa-stempel) .struk .logo-bw { display: none !important; }
 .logo-struk { display: block; max-width: 30mm; max-height: 22mm; margin: 0 auto 1.5mm; }
 #logoHeader { height: 30px; width: auto; margin-right: 8px; border-radius: 0; background: transparent; filter: drop-shadow(0 0 2px rgba(255,255,255,.85)); vertical-align: middle; }
 header h1 { display: flex; align-items: center; }
@@ -1599,13 +1602,18 @@ const teksBayarNota = p => p.pembayaran ? teksBayar(p) : 'Belum ditentukan';
 const sebelumDiskonNota = p => p.items.reduce((t, i) => t + (i.hargaAsal > i.harga ? i.hargaAsal : i.harga) * i.qty, 0);
 const hematNota = p => p.items.reduce((t, i) => t + Math.max(0, (i.hargaAsal || i.harga) - i.harga) * i.qty, 0);
 const barisRekening = toko => aman(toko.rekening || '').replace(/\n/g, '<br>');
-function blokBayarBiasa(p, toko) {
+// Logo struk: versi hitam-putih untuk printer thermal; saat Simpan PDF memakai logo berwarna asli (bila ada)
+const logoStruk = toko => {
+  const bw = toko.logoBW || toko.logo || '', warna = toko.logo || '';
+  return (bw ? `<img class="logo-struk logo-bw" src="${aman(bw)}" alt="">` : '') + (warna && toko.logoBW ? `<img class="logo-struk logo-warna" src="${aman(warna)}" alt="">` : '');
+};
+function blokBayarBiasa(p, toko, jenis) { // nota order: tanpa nomor rekening
   return `<div class="kotak-bayar"><p><strong>Pembayaran:</strong> ${aman(teksBayarNota(p))}</p>
-    ${toko.rekening ? `<p><strong>Transfer ke rekening:</strong><br><span class="no-rek">${barisRekening(toko)}</span></p>` : ''}</div>`;
+    ${toko.rekening && jenis !== 'order' ? `<p><strong>Transfer ke rekening:</strong><br><span class="no-rek">${barisRekening(toko)}</span></p>` : ''}</div>`;
 }
-function blokBayarStruk(p, toko) {
+function blokBayarStruk(p, toko, jenis) {
   return `<hr><div>Pembayaran:</div><div><strong>${aman(teksBayarNota(p))}</strong></div>
-    ${toko.rekening ? `<div class="s-rek"><div>TRANSFER KE REKENING</div><div class="s-norek">${barisRekening(toko)}</div></div>` : ''}`;
+    ${toko.rekening && jenis !== 'order' ? `<div class="s-rek"><div>TRANSFER KE REKENING</div><div class="s-norek">${barisRekening(toko)}</div></div>` : ''}`;
 }
 
 const labelNota = (jenis, struk) => jenis === 'asli'
@@ -1667,7 +1675,7 @@ function htmlNotaBiasa(p, toko, jenis) {
     ${hematNota(p) > 0 ? `<p style="text-align:right;margin:2px 0;">Total sebelum diskon: <s>${rupiah(sebelumDiskonNota(p))}</s></p><p style="text-align:right;margin:2px 0;">Diskon: −${rupiah(hematNota(p))}</p>` : ''}
     <p class="total">Total${hematNota(p) > 0 ? ' setelah diskon' : ''}: ${rupiah(p.total)}</p>
     ${(p.retur || []).length ? `<p>Retur:<br>${p.retur.flatMap(r => r.items).map(i => `${aman(i.nama)} ${aman(labelVarian(i))} × ${i.qty} = −${rupiah(i.qty * i.harga)}`).join('<br>')}</p><p class="total">Total setelah retur: ${rupiah(p.total - nilaiRetur(p))}</p>` : ''}
-    ${blokBayarBiasa(p, toko)}</div>
+    ${blokBayarBiasa(p, toko, jenis)}</div>
     ${toko.catatanNota ? `<p class="redup">${aman(toko.catatanNota).replace(/\n/g, '<br>')}</p>` : ''}
     ${jenis === 'asli' ? '' : catatanOrder()}`;
 }
@@ -1681,7 +1689,7 @@ function htmlStruk(p, toko, jenis) {
       ${i.hargaAsal > i.harga ? `<div class="s-cat">Normal ${rp(i.hargaAsal)}, diskon ${rp(i.hargaAsal - i.harga)}/satuan</div>` : ''}
       <div class="s-baris"><span>${aman(teksJumlah(i))} x ${rp(i.harga)}</span><span>${rp(i.harga * i.qty)}</span></div></div>`).join('');
   return `
-    ${toko.logoBW ? `<img class="logo-struk" src="${aman(toko.logoBW)}" alt="">` : ''}
+    ${logoStruk(toko)}
     <h2>${aman(toko.nama)}</h2>
     ${toko.alamat ? `<div class="tengah">${aman(toko.alamat).replace(/\n/g, '<br>')}</div>` : ''}
     ${toko.telepon ? `<div class="tengah">Telp/WA: ${aman(toko.telepon)}</div>` : ''}
@@ -1698,7 +1706,7 @@ function htmlStruk(p, toko, jenis) {
     ${hematNota(p) > 0 ? `<div class="s-baris"><span>Sebelum diskon</span><span>${rp(sebelumDiskonNota(p))}</span></div><div class="s-baris"><span>Diskon</span><span>-${rp(hematNota(p))}</span></div>` : ''}
     <div class="s-baris s-total"><span>TOTAL${hematNota(p) > 0 ? ' BAYAR' : ''}</span><span>${rp(p.total)}</span></div>
     ${(p.retur || []).length ? `<hr><div>Retur:</div>${p.retur.flatMap(r => r.items).map(i => `<div class="s-baris"><span>${aman(i.nama)} x${i.qty}</span><span>-${rp(i.qty * i.harga)}</span></div>`).join('')}<div class="s-baris s-total"><span>SETELAH RETUR</span><span>${rp(p.total - nilaiRetur(p))}</span></div>` : ''}
-    ${blokBayarStruk(p, toko)}</div>
+    ${blokBayarStruk(p, toko, jenis)}</div>
     ${toko.catatanNota ? `<hr><div class="tengah">${aman(toko.catatanNota).replace(/\n/g, '<br>')}</div>` : ''}
     ${jenis === 'asli' ? '' : `<hr><div class="tengah"><small>Lembar pesanan untuk persiapan order.</small></div>`}`;
 }
@@ -1708,7 +1716,7 @@ function htmlNotaRetur(p, r, k) {
   const total = r.items.reduce((t, i) => t + i.qty * i.harga, 0);
   const rp = n => rupiah(n).replace(' ', '\u00a0');
   if (u === '58' || u === '80') return `<div class="nota-${u} struk">
-    ${toko.logoBW ? `<img class="logo-struk" src="${aman(toko.logoBW)}" alt="">` : ''}<h2>${aman(toko.nama)}</h2>
+    ${logoStruk(toko)}<h2>${aman(toko.nama)}</h2>
     ${labelNota('retur', true)}
     <div>No : ${aman(no)}</div><div>Tgl: ${tanggal(r.tanggal)}</div><div>Ref: ${aman(p.nomor)}</div><div>Order: ${tanggal(p.dibuat)}</div>
     <div>Plg: ${aman(p.namaPelanggan)}</div><hr>
