@@ -2171,7 +2171,20 @@ function tampilHubungi() {
     ${wa ? `<p><a class="tombol-wa" href="${aman(wa)}" target="_blank" rel="noopener">💬 Chat WhatsApp</a></p>` : ''}`;
   el.hidden = false;
 }
+/* Saat katalog digambar ulang (data berubah dari perangkat lain / server selesai sinkron), jumlah kartu yang sudah
+   dimuat lewat "Tampilkan 24 lagi" dan posisi gulir dipertahankan, supaya daftar tidak kembali ke 24 kartu. */
+const kunciGrid = g => g.closest('details[data-kat]') ? 'kat:' + g.closest('details[data-kat]').dataset.kat : g.closest('.kotak-diskon') ? 'promo' : g.closest('.kotak-bagikan') ? 'bagikan' : 'cari';
+function pulihkanMuat(peta) {
+  elKatalog.querySelectorAll('.grid').forEach(g => {
+    const st = sisaKartu.get(g), target = peta.get(kunciGrid(g));
+    if (!st || !target) return;
+    let aman_ = 200;
+    while (st.n < target && st.n < st.daftar.length && aman_-- > 0) muatLagi(g);
+  });
+}
 function tampilKatalog() {
+  const y = window.scrollY, peta = new Map();
+  elKatalog.querySelectorAll('.grid').forEach(g => { const st = sisaKartu.get(g); if (st && st.n > KARTU_PER_MUAT) peta.set(kunciGrid(g), st.n); });
   tampilKatalogInti();
   tampilHubungi();
   // Diskon paling atas: kotak produk berdiskon + spanduk diskon seluruh toko
@@ -2185,6 +2198,8 @@ function tampilKatalog() {
     const fmt = t => new Date(t + 'T00:00:00').toLocaleDateString('id-ID', { dateStyle: 'medium' });
     elKatalog.insertAdjacentHTML('afterbegin', `<div class="banner-diskon">🏷️ <strong>Diskon ${dtb.tipe === 'persen' ? dtb.nilai + '%' : 'Rp ' + dtb.nilai.toLocaleString('id-ID') + ' per satuan'}</strong> untuk semua produk${dtk.selesai ? ` sampai ${fmt(dtk.selesai)}` : ''}.</div>`);
   }
+  pulihkanMuat(peta);
+  if (peta.size) window.scrollTo(0, y);
   const pb = idBagikan && cariProdukId(idBagikan) && cariProdukId(idBagikan).tampil !== false ? cariProdukId(idBagikan) : null;
   if (!pb) return;
   elKatalog.insertAdjacentHTML('afterbegin', `<div class="kotak-bagikan">
