@@ -1406,17 +1406,26 @@ function cekKekurangan(pesanan) {
    Order dari katalog TIDAK mengubah stok. Stok berubah saat pesanan mulai diproses (bila stok cukup; bila kurang, pesanan menunggu
    stok diisi). Langkah di Diproses: (1) stok, (2) harga, (3) pembayaran. Setelah ketiganya beres baru bisa dibuat nota & diselesaikan.
    Stok TIDAK boleh minus. Jumlah pesanan tidak bisa diubah setelah Diproses. */
-const stokBeres = p => p.status !== 'Baru' && !perluPotongStok(p);
+// Stok "beres" bila semua barang yang siap sudah terpotong dan ada minimal satu barang siap (sebagian boleh belum ada stok: jadi nota selanjutnya)
+const stokBeres = p => p.status !== 'Baru' && !perluPotongStok(p) && pecahSiap(p).siap.length > 0;
 const langkahPesanan = p => { const stok = stokBeres(p), harga = Boolean(p.hargaSet), bayar = Boolean(p.pembayaran); return { stok, harga, bayar, lengkap: stok && harga && bayar }; };
-function potongStok(pesanan) { // potong stok barang yang belum terpotong; panggil hanya setelah cekKekurangan kosong
+// Potong stok sebanyak yang tersedia: tiap barang ditandai siap sejumlah yang stoknya ada (boleh sebagian, mis. pesan 5 slop, ada 4);
+// sisanya menunggu stok diisi atau menjadi nota selanjutnya. Stok tidak pernah minus.
+function potongStok(pesanan) {
   const produk = ambilProduk();
   for (const i of pesanan.items) {
-    const s = sisaPotong(pesanan, i), w = cariWarna(produk, i);
-    if (w && s > 0) w.stok -= s * (i.isi || 1);
-    i.dipotong = dipotongItem(pesanan, i) + s;
+    const w = cariWarna(produk, i), sudah = dipotongItem(pesanan, i);
+    if (!w) { i.dipotong = sudah; i.siap = sudah; continue; }
+    const isi = i.isi || 1, ambil = Math.max(0, Math.min(i.qty - sudah, Math.floor(w.stok / isi)));
+    w.stok -= ambil * isi;
+    i.dipotong = sudah + ambil;
+    i.siap = i.dipotong;
   }
   simpanProduk(produk);
-  pesanan.stokDipotong = true;
+  if (pesanan.items.some(i => i.dipotong > 0)) pesanan.stokDipotong = true;
+  const k = infoSiap(pesanan).keadaan;
+  if (k === 'lengkap') delete pesanan.hutangSejak;
+  else if (!pesanan.hutangSejak) pesanan.hutangSejak = new Date().toISOString();
 }
 function ubahStatus(idPesanan, statusBaru) {
   if (!STATUS.includes(statusBaru)) throw new Error('Status tidak dikenal.');
@@ -1439,18 +1448,18 @@ function ubahStatus(idPesanan, statusBaru) {
     return;
   }
   pesanan.status = 'Diproses';
-  if (!cekKekurangan(pesanan).length) potongStok(pesanan); // stok cukup: langsung dipotong; kurang: menunggu stok diisi
+  potongStok(pesanan); // stok yang ada langsung dipotong (sebagian pun boleh); sisanya menunggu stok atau jadi nota selanjutnya
   simpanSemuaPesanan(semua);
 }
-// Langkah 1: setelah stok diisi, potong stok pesanan yang sedang diproses
+// Langkah 1: setelah stok diisi, potong lagi sebanyak yang tersedia
 function potongStokId(idPesanan) {
   const semua = ambilPesanan();
   const p = semua.find(x => x.id === idPesanan);
   if (!p || p.status !== 'Diproses') throw new Error('Pesanan tidak sedang diproses.');
-  const kurang = cekKekurangan(p);
-  if (kurang.length) throw new Error('Stok belum cukup, isi stok dulu:\n\n' + kurang.join('\n'));
+  if (infoSiap(p).keadaan === 'gagal') throw new Error(`Batas ${HARI_HUTANG} hari sudah lewat; sisa barang tercatat gagal.`);
   potongStok(p);
   simpanSemuaPesanan(semua);
+  return pecahSiap(p).sisa;
 }
 // Langkah 2: harga dinyatakan sudah benar
 function tandaiHarga(idPesanan) {
@@ -2965,7 +2974,7 @@ function rincianStok(p) {
 function kartuPesanan(p) {
   const id = aman(p.id);
   const si = infoSiap(p);
-  const adaSiap = p.status !== 'Baru' && p.status !== 'Selesai' && p.items.some(i => i.siap !== undefined && i.siap !== null); // checklist lama (hutang barang) hanya untuk pesanan lama
+  const adaSiap = p.status === 'Diproses' && (!stokBeres(p) || infoSiap(p).keadaan !== 'lengkap'); // kolom Siap: tampil bila ada barang yang belum ready / stok belum beres
   const baris = p.items.map((i, n) => {
     const siap = siapItem(i);
     const sisa = i.qty - siap;
@@ -2986,11 +2995,13 @@ function kartuPesanan(p) {
   const { sisa: persiapan } = pecahSiap(p);
   const l = langkahPesanan(p);
   const kurangStok = p.status === 'Diproses' && !l.stok ? cekKekurangan(p) : [];
+  const sisaSiap = p.status === 'Diproses' ? pecahSiap(p).sisa : [];
   const ok = b => b ? '<span class="cukup">✓</span>' : '<span class="habis">○</span>';
   const langkah = p.status !== 'Diproses' ? '' : `<div class="kotak-langkah"><strong>Langkah pemrosesan</strong>
-    <div class="langkah">${ok(l.stok)} <b>1. Stok</b> — ${l.stok ? 'sudah dipotong' : kurangStok.length ? `<span class="habis">stok kurang, isi stok dulu</span>` : 'siap dipotong'}
-      ${l.stok ? '' : `<button type="button" class="kecil" data-potong="${id}">Cek &amp; potong stok</button>`}</div>
-    ${kurangStok.length ? `<div class="langkah-ket"><small class="habis">${kurangStok.map(aman).join('<br>')}</small></div>` : ''}
+    <div class="langkah">${ok(l.stok)} <b>1. Stok</b> — ${l.stok ? (sisaSiap.length ? `sudah dipotong untuk barang yang ready; <span class="habis">${sisaSiap.length} barang belum ready</span> (jadi nota selanjutnya)` : 'sudah dipotong') : kurangStok.length ? `<span class="habis">stok kurang, isi stok dulu</span>` : 'siap dipotong'}
+      ${l.stok && !sisaSiap.length ? '' : `<button type="button" class="kecil" data-potong="${id}">Cek &amp; potong stok</button>`}</div>
+    ${sisaSiap.length ? `<div class="langkah-ket"><small class="habis">${sisaSiap.map(i => `${aman(i.nama)} (${aman(labelVarian(i))}): belum ready ${aman(teksJumlah(i))}`).join('<br>')}</small></div>` : ''}
+    ${kurangStok.length && !sisaSiap.length ? `<div class="langkah-ket"><small class="habis">${kurangStok.map(aman).join('<br>')}</small></div>` : ''}
     <div class="langkah">${ok(l.harga)} <b>2. Harga</b> — ${l.harga ? 'sudah ditetapkan' : 'belum ditetapkan'}
       <button type="button" class="kecil" data-edit="${id}">Ubah harga</button>${l.harga ? '' : ` <button type="button" class="kecil" data-hargaok="${id}">Harga sudah benar ✓</button>`}</div>
     <div class="langkah">${ok(l.bayar)} <b>3. Pembayaran</b> — ${p.pembayaran ? aman(teksBayar(p)) : 'belum ditentukan'}
@@ -3005,7 +3016,7 @@ function kartuPesanan(p) {
       <button data-ulang="${id}">Ulangi order</button>
       <button data-retur="${id}">Retur barang</button>`
   }[p.status];
-  const rinci = p.status === 'Baru' || (p.status === 'Diproses' && !l.stok) ? rincianStok(p) : '';
+  const rinci = p.status === 'Baru' || (p.status === 'Diproses' && (!l.stok || sisaSiap.length)) ? rincianStok(p) : '';
   return `
     <article class="pesanan">
       <div class="kepala">
@@ -3605,8 +3616,10 @@ elPesanan.addEventListener('click', e => {
   if (notaorder) return bukaNota(notaorder, true, 'order');
   if (notaretur) return bukaNotaRetur(notaretur, rid);
   if (potong) {
-    try { if (awan) awan.atomik(() => potongStokId(potong)); else potongStokId(potong); }
+    let sisaBarang;
+    try { sisaBarang = awan ? awan.atomik(() => potongStokId(potong)) : potongStokId(potong); }
     catch (err) { return alert(err.message); }
+    if (sisaBarang.length) alert('Stok sudah dipotong sebanyak yang tersedia. Masih belum ready:\n\n' + sisaBarang.map(i => `• ${i.nama} (${labelVarian(i)}): ${teksJumlah(i)}`).join('\n') + '\n\nIsi stok lalu klik "Cek & potong stok" lagi, atau biarkan: sisanya otomatis jadi nota selanjutnya saat pesanan diselesaikan.');
   } else if (hargaok) {
     try { if (awan) awan.atomik(() => tandaiHarga(hargaok)); else tandaiHarga(hargaok); }
     catch (err) { return alert(err.message); }
@@ -3634,7 +3647,7 @@ elPesanan.addEventListener('click', e => {
     try { if (awan) awan.atomik(() => ubahStatus(id, status)); else ubahStatus(id, status); }
     catch (err) { return alert(err.message); }
     const sesudah = ambilPesanan().find(p => p.id === id);
-    if (sesudah && !stokBeres(sesudah)) alert('Pesanan mulai diproses, tetapi stok belum cukup sehingga belum dipotong:\n\n' + cekKekurangan(sesudah).join('\n') + '\n\nIsi stok dulu, lalu klik "Cek & potong stok". Pesanan ada di menu Nunggu Stok.');
+    if (sesudah) { const { sisa } = pecahSiap(sesudah); if (sisa.length) alert('Pesanan diproses. Stok yang ada sudah dipotong; belum ready:\n\n' + sisa.map(i => `• ${i.nama} (${labelVarian(i)}): ${teksJumlah(i)}`).join('\n') + '\n\nCentang/ubah jumlah "Siap" di kartu pesanan bila ada perubahan. Barang yang belum ready jadi nota selanjutnya (menu Nunggu Stok).'); }
   } else if (hapus && confirm('Hapus pesanan ini? Stok yang sudah terpotong tidak dikembalikan.')) {
     hapusPesanan(hapus);
   } else return;
