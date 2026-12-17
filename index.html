@@ -2276,7 +2276,7 @@ function tampilKatalog() {
   const akhirEtalase = Math.max(0, ...promo.filter(p => idPromo.has(p.id)).map(p => akhirDiskon(diskonProduk(p))));
   const hitungEtalase = akhirEtalase ? htmlHitung(akhirEtalase).replace('class="hitung-mundur"', 'class="hitung-mundur hitung-judul"') : '';
   if (promo.length) {
-    elKatalog.insertAdjacentHTML('afterbegin', `<div class="kotak-diskon"><div class="kepala-bagikan"><strong>${diskonList.length ? '🏷️ Sedang Diskon' : baruList.length ? '✨ Produk Baru & Pilihan' : '⭐ Pilihan Toko'}</strong>${hitungEtalase} <small class="redup">(${promo.length} produk${promo.length > 4 ? ' · geser untuk melihat semua' : ''})</small>${promo.length > 4 ? ' <span class="geser-etalase"><button type="button" class="kecil" data-geser="-1" aria-label="Geser kiri">‹</button><button type="button" class="kecil" data-geser="1" aria-label="Geser kanan">›</button></span>' : ''}</div><div class="grid"></div><div class="muat-wadah"></div></div>`);
+    elKatalog.insertAdjacentHTML('afterbegin', `<div class="kotak-diskon"><div class="kepala-bagikan"><strong>${diskonList.length ? '🏷️ Sedang Diskon' : baruList.length ? '✨ Produk Baru & Pilihan' : '⭐ Pilihan Toko'}</strong>${hitungEtalase} ${promo.length > 4 ? ' <span class="geser-etalase"><button type="button" class="kecil" data-geser="-1" aria-label="Geser kiri">‹</button><button type="button" class="kecil" data-geser="1" aria-label="Geser kanan">›</button></span>' : ''}</div><div class="grid"></div><div class="muat-wadah"></div></div>`);
     isiGrid(elKatalog.querySelector('.kotak-diskon .grid'), promo);
   }
   const dtk = ambilToko().diskon, dtb = diskonBerlaku(dtk);
