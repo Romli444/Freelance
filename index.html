@@ -308,6 +308,9 @@ button.bagikan:hover { background: #f2f4f7; }
 .hitung-mundur strong { font-variant-numeric: tabular-nums; }
 .banner-diskon { background: #fff1f0; border: 1px solid #f5b5af; color: #912018; border-radius: 10px; padding: 10px 12px; margin: 0 0 12px; }
 .kotak-diskon { border: 2px solid #f04438; border-radius: 12px; padding: 8px 10px 10px; margin: 0 0 14px; background: #fffafa; }
+.kotak-diskon .grid { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 8px; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+.kotak-diskon .grid > .kartu { flex: 0 0 max(210px, calc((100% - 48px) / 4)); scroll-snap-align: start; }
+.geser-etalase { margin-left: auto; display: inline-flex; gap: 4px; }
 .kotak-diskon .kepala-bagikan { margin-bottom: 8px; }
 .grup-rekap { margin: 14px 0 6px; }
 .grup-rekap h3 { margin: 0 0 6px; font-size: 1.05rem; }
@@ -1149,7 +1152,19 @@ function teksSisaWaktu(ms) {
 /* Produk baru: ditambahkan dalam HARI_BARU hari terakhir (waktu dibaca dari p.dibuat atau dari id 'p<ms>') */
 const HARI_BARU = 7;
 const waktuBuat = p => Date.parse(p.dibuat || '') || Number((/^p(\d{13})/.exec(p.id || '') || [])[1]) || 0;
-const produkBaru = p => { const t = waktuBuat(p); return t > 0 && Date.now() - t <= HARI_BARU * 864e5; };
+const MAKS_BARU = 10;
+/* Label "Baru": hanya untuk MAKS_BARU produk (yang tampil) terbaru, dan hanya selama HARI_BARU hari sejak diunggah */
+let memoBaru = { acuan: null, menit: 0, ids: new Set() };
+function idProdukBaru() {
+  const daftar = lihatProduk(), menit = Math.floor(Date.now() / 60000);
+  if (memoBaru.acuan !== daftar || memoBaru.menit !== menit) {
+    const ids = daftar.filter(p => p.tampil !== false && waktuBuat(p) > 0 && Date.now() - waktuBuat(p) <= HARI_BARU * 864e5)
+      .sort((a, b) => waktuBuat(b) - waktuBuat(a)).slice(0, MAKS_BARU).map(p => p.id);
+    memoBaru = { acuan: daftar, menit, ids: new Set(ids) };
+  }
+  return memoBaru.ids;
+}
+const produkBaru = p => idProdukBaru().has(p.id);
 function diskonProduk(p, diskonToko) {
   if (p.diskon && p.diskon.tipe === 'tanpa') return null;
   const dp = diskonBerlaku(p.diskon);
@@ -2101,7 +2116,7 @@ function isiGrid(grid, daftar) {
 function muatLagi(grid) {
   const st = sisaKartu.get(grid);
   const wadah = grid.nextElementSibling;
-  const potong = st.daftar.slice(st.n, st.n + KARTU_PER_MUAT);
+  const potong = st.daftar.slice(st.n, st.n + (grid.closest('.kotak-diskon') ? Infinity : KARTU_PER_MUAT));
   const awal = grid.childElementCount;
   grid.insertAdjacentHTML('beforeend', potong.map(kartuProduk).join(''));
   [...grid.children].slice(awal).forEach(a => segarkanHarga(a.querySelector('form[data-id]')));
@@ -2250,18 +2265,18 @@ function tampilKatalog() {
   // Diskon paling atas: kotak produk berdiskon + spanduk diskon seluruh toko
   // Etalase depan selalu maksimal 4 produk: produk berdiskon (yang berakhir paling cepat dulu) mengisi lebih dulu,
   // sisa tempat diisi produk yang di-pin admin. Saat ada diskon baru, produk pin yang paling akhir tersingkir.
-  const ETALASE = 4, semuaTampil = lihatProdukKatalog();
+  const semuaTampil = lihatProdukKatalog();
   const akhirP = p => akhirDiskon(diskonBerlaku(p.diskon)) || Infinity;
   const diskonList = semuaTampil.filter(p => idPromo.has(p.id)).map((p, n) => [p, n]).sort((a, b) => akhirP(a[0]) - akhirP(b[0]) || a[1] - b[1]).map(x => x[0]);
   // Prioritas etalase: 1) diskon, 2) produk baru (terbaru dulu), 3) produk di-pin
   const baruList = semuaTampil.filter(p => !idPromo.has(p.id) && produkBaru(p)).sort((a, b) => waktuBuat(b) - waktuBuat(a));
   const idBaru = new Set(baruList.map(p => p.id));
-  const promo = [...diskonList.slice(0, ETALASE), ...baruList, ...semuaTampil.filter(p => p.pin && !idPromo.has(p.id) && !idBaru.has(p.id))].slice(0, ETALASE);
+  const promo = [...diskonList, ...baruList, ...semuaTampil.filter(p => p.pin && !idPromo.has(p.id) && !idBaru.has(p.id))]; // lebih dari 4 = bisa digeser
   // Hitung mundur etalase: satu penghitung di samping judul, memakai sisa waktu paling lama di antara produk berdiskon yang tampil
   const akhirEtalase = Math.max(0, ...promo.filter(p => idPromo.has(p.id)).map(p => akhirDiskon(diskonProduk(p))));
   const hitungEtalase = akhirEtalase ? htmlHitung(akhirEtalase).replace('class="hitung-mundur"', 'class="hitung-mundur hitung-judul"') : '';
   if (promo.length) {
-    elKatalog.insertAdjacentHTML('afterbegin', `<div class="kotak-diskon"><div class="kepala-bagikan"><strong>${diskonList.length ? '🏷️ Sedang Diskon' : baruList.length ? '✨ Produk Baru & Pilihan' : '⭐ Pilihan Toko'}</strong>${hitungEtalase} <small class="redup">(${promo.length} produk${diskonList.length > ETALASE ? `; ${diskonList.length} produk berdiskon, tampil 4 yang berakhir paling cepat` : ''})</small></div><div class="grid"></div><div class="muat-wadah"></div></div>`);
+    elKatalog.insertAdjacentHTML('afterbegin', `<div class="kotak-diskon"><div class="kepala-bagikan"><strong>${diskonList.length ? '🏷️ Sedang Diskon' : baruList.length ? '✨ Produk Baru & Pilihan' : '⭐ Pilihan Toko'}</strong>${hitungEtalase} <small class="redup">(${promo.length} produk${promo.length > 4 ? ' · geser untuk melihat semua' : ''})</small>${promo.length > 4 ? ' <span class="geser-etalase"><button type="button" class="kecil" data-geser="-1" aria-label="Geser kiri">‹</button><button type="button" class="kecil" data-geser="1" aria-label="Geser kanan">›</button></span>' : ''}</div><div class="grid"></div><div class="muat-wadah"></div></div>`);
     isiGrid(elKatalog.querySelector('.kotak-diskon .grid'), promo);
   }
   const dtk = ambilToko().diskon, dtb = diskonBerlaku(dtk);
@@ -2279,6 +2294,8 @@ function tampilKatalog() {
   segarkanHarga(elKatalog.querySelector('.kotak-bagikan form[data-id]'));
 }
 elKatalog.addEventListener('click', async e => {
+  const bg = e.target.closest('[data-geser]');
+  if (bg) { const g = bg.closest('.kotak-diskon').querySelector('.grid'); g.scrollBy({ left: Number(bg.dataset.geser) * g.clientWidth * 0.9, behavior: 'smooth' }); return; }
   if (e.target.closest('#btnLihatSemuaProduk')) {
     idBagikan = '';
     history.replaceState(null, '', location.href.split(/[?#]/)[0] + '#katalog');
