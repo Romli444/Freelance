@@ -453,7 +453,7 @@ button.bagikan:hover { background: #f2f4f7; }
       </div>
     <!-- PENGATURAN TOKO -->
     <details class="kartu isi" id="detailToko">
-      <summary><strong>Pengaturan Toko</strong> <small class="redup">(nama, alamat, telepon, teks nota)</small></summary>
+      <summary title="nama, alamat, telepon, teks nota"><strong>Pengaturan Toko</strong></summary>
       <p id="infoLisensi" class="redup" style="margin: 12px 0 0;"></p>
       <form id="formToko" style="margin-top: 16px;">
         <label>Nama toko<input name="nama" maxlength="80" required></label>
@@ -532,7 +532,7 @@ button.bagikan:hover { background: #f2f4f7; }
 
     <!-- LAPORAN KEUANGAN -->
     <details class="kartu isi" id="detailStatistik">
-      <summary><strong>Statistik Pengunjung</strong> <small class="redup">(berapa kali katalog dibuka &amp; produk yang diminati)</small></summary>
+      <summary title="berapa kali katalog dibuka &amp; produk yang diminati"><strong>Statistik Pengunjung</strong></summary>
       <div style="margin-top: 16px;">
         <div id="statistik" aria-live="polite"><p class="redup">Buka bagian ini untuk memuat data.</p></div>
         <p class="redup"><small>Satu kunjungan = satu kali katalog dibuka dalam satu sesi browser. Pengunjung unik dihitung per hari dari ID acak di browser (bukan IP, jadi tidak ada data pribadi). Perangkat yang pernah dipakai login admin tidak dihitung.</small></p>
@@ -540,7 +540,7 @@ button.bagikan:hover { background: #f2f4f7; }
     </details>
 
     <details class="kartu isi" id="detailKeuangan">
-      <summary><strong>Laporan Keuangan</strong> <small class="redup">(omzet, modal, laba &amp; margin per pelanggan)</small></summary>
+      <summary title="omzet, modal, laba &amp; margin per pelanggan"><strong>Laporan Keuangan</strong></summary>
       <div style="margin-top: 16px;">
         <div class="tab-periode" id="tabPeriode">
           <button type="button" data-periode="harian" class="aktif">Harian</button>
@@ -566,7 +566,7 @@ button.bagikan:hover { background: #f2f4f7; }
 
     <!-- KATEGORI PRODUK -->
     <details class="kartu isi" id="detailKategori">
-      <summary><strong>Kategori Produk</strong> <small class="redup">(pengelompokan di katalog)</small></summary>
+      <summary title="pengelompokan di katalog"><strong>Kategori Produk</strong></summary>
       <div style="margin-top: 16px;">
         <form id="formKategori" class="filter-rekap" novalidate>
           <label>Nama kategori baru<input name="nama" maxlength="40" placeholder="Contoh: Kertas Buket"></label>
@@ -578,7 +578,7 @@ button.bagikan:hover { background: #f2f4f7; }
 
     <!-- SATUAN PRODUK -->
     <details class="kartu isi" id="detailSatuan">
-      <summary><strong>Satuan Produk</strong> <small class="redup">(pcs, lembar, dus, … dipilih saat menambah produk)</small></summary>
+      <summary title="pcs, lembar, dus, … dipilih saat menambah produk"><strong>Satuan Produk</strong></summary>
       <div style="margin-top: 16px;">
         <form id="formSatuan" class="filter-rekap" novalidate>
           <label>Satuan baru<input name="nama" maxlength="20" placeholder="Contoh: lusin" autocomplete="off"></label>
@@ -590,7 +590,7 @@ button.bagikan:hover { background: #f2f4f7; }
 
     <!-- PELANGGAN -->
     <details class="kartu isi" id="detailPelanggan">
-      <summary><strong>Pelanggan</strong> <small class="redup">(nomor urut PLG, riwayat order)</small></summary>
+      <summary title="nomor urut PLG, riwayat order"><strong>Pelanggan</strong></summary>
       <div style="margin-top: 16px;">
         <form id="formPelanggan" class="filter-rekap" novalidate>
           <label>Nama pelanggan *<input name="nama" maxlength="80" autocomplete="off"></label>
@@ -608,7 +608,7 @@ button.bagikan:hover { background: #f2f4f7; }
 
     <!-- PRODUK & STOK -->
     <details class="kartu isi" id="detailProduk">
-      <summary><strong>Produk</strong> <small class="redup">(deskripsi, harga, warna/ukuran, foto)</small></summary>
+      <summary title="deskripsi, harga, warna/ukuran, foto"><strong>Produk</strong></summary>
       <div style="margin-top: 16px;">
         <div style="margin-bottom: 16px; padding: 12px; background: #f9fafb; border-radius: 8px; border: 1px solid #e5e8ec;">
           <label style="margin: 0;">Import Produk dari Excel (.xlsx atau CSV)
@@ -628,9 +628,9 @@ button.bagikan:hover { background: #f2f4f7; }
 
     <!-- HISTORY -->
     <details class="kartu isi" id="detailHistory">
-      <summary><strong>History</strong> <small class="redup">(pesanan per pelanggan / tanggal, nota selesai, pembelian)</small></summary>
+      <summary title="pesanan per pelanggan / tanggal, nota selesai, pembelian"><strong>History</strong></summary>
       <div style="margin-top: 16px;" id="isiHistory">
-        <details class="kel-pesanan" data-his="pesanan"><summary><strong>📋 Riwayat Pesanan</strong> <small class="redup">per pelanggan atau per tanggal</small></summary>
+        <details class="kel-pesanan" data-his="pesanan"><summary title="per pelanggan atau per tanggal"><strong>📋 Riwayat Pesanan</strong></summary>
           <div class="filter-rekap" style="margin-top:10px;">
             <label>Kelompokkan<select class="h-mode"><option value="plg">Per pelanggan</option><option value="tgl">Per tanggal order</option></select></label>
             <label>Status<select class="h-status"><option value="">Semua</option><option>Baru</option><option>Diproses</option><option>Selesai</option></select></label>
@@ -639,14 +639,14 @@ button.bagikan:hover { background: #f2f4f7; }
             <label>Cari<input type="search" class="h-cari" placeholder="Nomor, nama, barang…" autocomplete="off"></label>
           </div>
           <div class="h-isi" aria-live="polite"></div></details>
-        <details class="kel-pesanan" data-his="nota"><summary><strong>🧾 History Nota Selesai</strong> <small class="redup">nota yang sudah selesai &amp; bisa dicetak ulang</small></summary>
+        <details class="kel-pesanan" data-his="nota"><summary title="nota yang sudah selesai &amp; bisa dicetak ulang"><strong>🧾 History Nota Selesai</strong></summary>
           <div class="filter-rekap" style="margin-top:10px;">
             <label>Dari tanggal selesai<input type="date" class="h-dari"></label>
             <label>Sampai tanggal selesai<input type="date" class="h-sampai"></label>
             <label>Cari<input type="search" class="h-cari" placeholder="Nomor, pelanggan, kode PLG…" autocomplete="off"></label>
           </div>
           <div class="h-isi" aria-live="polite"></div></details>
-        <details class="kel-pesanan" data-his="beli"><summary><strong>🛒 History Pembelian</strong> <small class="redup">per tanggal atau per supplier</small></summary>
+        <details class="kel-pesanan" data-his="beli"><summary title="per tanggal atau per supplier"><strong>🛒 History Pembelian</strong></summary>
           <div class="filter-rekap" style="margin-top:10px;">
             <label>Kelompokkan<select class="h-mode"><option value="tgl">Per tanggal</option><option value="sup">Per supplier</option></select></label>
             <label>Dari tanggal<input type="date" class="h-dari"></label>
@@ -659,7 +659,7 @@ button.bagikan:hover { background: #f2f4f7; }
 
     <!-- PEMBELIAN -->
     <details class="kartu isi" id="detailPembelian">
-      <summary><strong>Pembelian</strong> <small class="redup">(isi stok: barang, harga beli, supplier, biaya tambahan)</small></summary>
+      <summary title="isi stok: barang, harga beli, supplier, biaya tambahan"><strong>Pembelian</strong></summary>
       <div style="margin-top: 16px;">
         <form id="formPembelian" novalidate>
           <div class="filter-rekap">
@@ -671,7 +671,7 @@ button.bagikan:hover { background: #f2f4f7; }
             <label>Produk<input id="bProduk" list="daftarProdukBeli" autocomplete="off" placeholder="Ketik nama produk"><datalist id="daftarProdukBeli"></datalist></label>
             <div id="opsiBeli" hidden>
               <label>Satuan beli<select id="bKemasan"></select></label>
-              <label>Harga beli per satuan beli (Rp) <small class="redup">(sama untuk semua warna/ukuran di bawah)</small><input type="number" id="bHarga" min="0" step="1"></label>
+              <label>Harga beli per satuan beli (Rp) <small class="redup">(sama untuk semua warna/ukuran di bawah)</small><input type="number" class="uang" id="bHarga" min="0" step="1"></label>
               <p style="margin:6px 0 2px;"><strong>Jumlah per warna / ukuran</strong> <small class="redup">(kosongkan yang tidak dibeli: stoknya tidak berubah)</small></p>
               <div id="bVarianDaftar" class="gulir" style="max-height:320px;overflow:auto;"></div>
               <button type="button" class="utama" id="btnBTambah" style="margin-top:8px;">Tambah ke daftar</button>
@@ -682,7 +682,7 @@ button.bagikan:hover { background: #f2f4f7; }
           <fieldset class="bayar-kotak"><legend>Biaya tambahan (opsional): parkir, bensin, ongkir, dll.</legend>
             <div class="filter-rekap">
               <label>Keterangan<input id="bBiayaKet" list="daftarBiaya" maxlength="60" autocomplete="off" placeholder="Bensin"><datalist id="daftarBiaya"><option value="Parkir"><option value="Bensin"><option value="Ongkir"><option value="Kuli / bongkar muat"><option value="Tol"></datalist></label>
-              <label>Jumlah (Rp)<input type="number" id="bBiayaJml" min="0" step="1"></label>
+              <label>Jumlah (Rp)<input type="number" class="uang" id="bBiayaJml" min="0" step="1"></label>
               <button type="button" id="btnBBiaya">Tambah biaya</button>
             </div>
           </fieldset>
@@ -698,7 +698,7 @@ button.bagikan:hover { background: #f2f4f7; }
 
     <!-- STOK PRODUK -->
     <details class="kartu isi" id="detailStok">
-      <summary><strong>Stok Produk</strong> <small class="redup">(atur jumlah stok per warna/ukuran)</small></summary>
+      <summary title="atur jumlah stok per warna/ukuran"><strong>Stok Produk</strong></summary>
       <div style="margin-top: 16px;">
         <div style="margin-bottom: 16px; padding: 12px; background: #f9fafb; border-radius: 8px; border: 1px solid #e5e8ec;">
           <div style="margin-bottom: 12px;"><button type="button" id="btnEksporProduk" class="utama">Export semua produk (.xlsx)</button>
@@ -725,21 +725,21 @@ button.bagikan:hover { background: #f2f4f7; }
         <label>Nama produk<input name="nama" required></label>
         <label>Kategori <small class="redup">(atur di bagian Kategori Produk)</small><select name="kategori"><option value="Umum">Umum</option></select></label>
         <label>Satuan terkecil <small class="redup">(pilih dari daftar; tambah baru di menu Satuan Produk)</small><select name="satuan"><option value="pcs">pcs</option></select></label>
-        <label>Harga modal per satuan terkecil (Rp)<input name="modal" type="number" min="0" step="1" required></label>
+        <label>Harga modal per satuan terkecil (Rp)<input name="modal" class="uang" type="number" min="0" step="1" required></label>
         <label>Batas bawah harga jual per satuan terkecil (Rp) <small class="redup" id="infoBatasForm">(kosongkan = ikuti aturan toko, atau isi angka batas minimal sendiri)</small>
           <div style="display:flex;gap:6px;align-items:center;margin-top:4px;">
-            <input name="batasHarga" type="number" min="0" step="1" placeholder="Otomatis dari modal" style="margin-top:0;">
+            <input name="batasHarga" class="uang" type="number" min="0" step="1" placeholder="Otomatis dari modal" style="margin-top:0;">
             <button type="button" id="btnHitungBatas" class="kecil" style="white-space:nowrap;">Hitung dari modal</button>
           </div>
         </label>
-        <label>Harga jual standar per satuan terkecil (Rp)<input name="harga" type="number" min="0" step="1" required></label>
+        <label>Harga jual standar per satuan terkecil (Rp)<input name="harga" class="uang" type="number" min="0" step="1" required></label>
         <fieldset class="kemasan-form"><legend>Per Pak (opsional)</legend>
           <label>Isi 1 pak (jumlah satuan terkecil)<input name="isiPak" type="number" min="1" step="1"></label>
-          <label>Harga per pak (Rp)<input name="hargaPak" type="number" min="0" step="1"></label>
+          <label>Harga per pak (Rp)<input name="hargaPak" class="uang" type="number" min="0" step="1"></label>
         </fieldset>
         <fieldset class="kemasan-form"><legend>Per Dus (opsional)</legend>
           <label>Isi 1 dus (jumlah satuan terkecil)<input name="isiDus" type="number" min="1" step="1"></label>
-          <label>Harga per dus (Rp)<input name="hargaDus" type="number" min="0" step="1"></label>
+          <label>Harga per dus (Rp)<input name="hargaDus" class="uang" type="number" min="0" step="1"></label>
         </fieldset>
         <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="tampil" checked style="width:auto;margin:0;"> Tampilkan di katalog (hilangkan centang untuk menyembunyikan dari pelanggan)</label>
         <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="pin" style="width:auto;margin:0;"> 📌 Pin ke etalase depan katalog (etalase maksimal 4 produk; urutan prioritas: diskon, produk baru, lalu pin)</label>
@@ -944,6 +944,34 @@ const TOKO_AWAL = { nama: 'Toko Saya', alamat: '', telepon: '', catatanNota: 'Te
   // Kesiapan multi-tenant & lisensi. Nilai ini harus ditetapkan/divalidasi di server (lihat aturan Firestore), bukan di browser.
   tenantId: 'toko-utama',
   lisensi: { statusLisensi: 'trial', trialEndsAt: null } }; // statusLisensi: trial | aktif | kedaluwarsa | ditangguhkan
+/* Kolom nominal rupiah: titik pemisah ribuan otomatis saat mengetik (class "uang").
+   Nilai yang dibaca program (.value) tetap angka murni tanpa titik; saat diisi lewat program otomatis diberi titik. */
+(() => {
+  const asli = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  const titik = v => String(v ?? '').replace(/\D/g, '').replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  function pasang(el) {
+    if (el.dataset.uang) return;
+    el.dataset.uang = '1';
+    const awal = asli.get.call(el);
+    el.type = 'text'; el.inputMode = 'numeric'; el.autocomplete = 'off';
+    ['min', 'max', 'step'].forEach(a => el.removeAttribute(a));
+    Object.defineProperty(el, 'value', { get() { return asli.get.call(el).replace(/\./g, ''); }, set(v) { asli.set.call(el, titik(v)); }, configurable: true });
+    asli.set.call(el, titik(awal));
+    el.addEventListener('input', () => {
+      const lama = asli.get.call(el), pos = el.selectionStart ?? lama.length;
+      const digitSebelum = lama.slice(0, pos).replace(/\D/g, '').length;
+      const baru = titik(lama);
+      if (baru === lama) return;
+      asli.set.call(el, baru);
+      let n = 0, k = 0;
+      while (k < baru.length && n < digitSebelum) { if (/\d/.test(baru[k])) n++; k++; }
+      try { el.setSelectionRange(k, k); } catch (e) { /* abaikan */ }
+    });
+  }
+  const pindai = akar => (akar.matches && akar.matches('input.uang') ? [akar] : []).concat([...(akar.querySelectorAll ? akar.querySelectorAll('input.uang') : [])]).forEach(pasang);
+  const mulai = () => { pindai(document.body); new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => n.nodeType === 1 && pindai(n)))).observe(document.body, { childList: true, subtree: true }); };
+  if (document.body) mulai(); else document.addEventListener('DOMContentLoaded', mulai);
+})();
 const ambilToko = () => ({ ...TOKO_AWAL, ...baca(KUNCI.toko, {}) });
 // Daftar kategori: urutan dari pengaturan, lalu kategori yang hanya dipakai produk (mis. dari import CSV)
 // Pencocokan disamakan tanpa membedakan huruf besar/kecil (case-insensitive) & rapikan spasi ganda
@@ -996,6 +1024,18 @@ const ambilPelanggan = () => baca(KUNCI.pelanggan, []);
 const simpanPelanggan = d => tulis(KUNCI.pelanggan, d);
 const kodePelanggan = n => 'PLG-' + String(n).padStart(4, '0');
 const normNama = x => String(x || '').trim().replace(/\s+/g, ' ').toLowerCase();
+/* Membaca angka dari teks impor: 15000 | 15.000 | Rp 1.250.000 | 1.250.000,50 | 1,250,000 | 12,5 | 12.5 */
+function bacaAngkaID(teks) {
+  let b = String(teks ?? '').replace(/rp/gi, '').replace(/[^0-9.,-]/g, '');
+  if (!/\d/.test(b)) return NaN;
+  const minus = b.startsWith('-'); b = b.replace(/-/g, '');
+  const koma = b.lastIndexOf(','), titik = b.lastIndexOf('.');
+  if (koma >= 0 && titik >= 0) b = koma > titik ? b.replace(/\./g, '').replace(',', '.') : b.replace(/,/g, '');
+  else if (koma >= 0) b = /^\d{1,3}(,\d{3})+$/.test(b) ? b.replace(/,/g, '') : b.replace(',', '.');
+  else if (titik >= 0 && /^\d{1,3}(\.\d{3})+$/.test(b)) b = b.replace(/\./g, '');
+  const n = Number(b);
+  return Number.isFinite(n) ? (minus ? -n : n) : NaN;
+}
 const angkaKode = k => Number(String(k || '').replace(/\D/g, '')) || 0;
 // Nomor juga mempertimbangkan kode yang tercatat di pesanan, supaya nomor pelanggan yang dihapus tidak dipakai ulang
 const nomorPelangganBerikut = (daftar = ambilPelanggan()) => {
@@ -2914,10 +2954,7 @@ if (fileImportCsv) {
         };
         if (k.nama < 0) return alert('Kolom "nama" tidak ditemukan di baris pertama (header).');
         const ambil = (r, i) => (i >= 0 && r[i] !== undefined ? r[i].trim() : '');
-        const angka = s => {
-          const bersih = String(s ?? '').replace(/[^0-9.-]/g, '');
-          return bersih === '' ? NaN : Number(bersih);
-        };
+        const angka = bacaAngkaID;
         const daftar = s => s.split(/[;|,]/).map(x => x.trim()).filter(Boolean);
         const produkGlobal = ambilProduk();
         let jmlUpdate = 0, jmlBaru = 0, dilewati = 0;
@@ -3282,7 +3319,7 @@ function tampilDaftarPesanan() {
   elPesanan.innerHTML = KELOMPOK_PESANAN.map(([k, nama, kosong, ket]) => {
     const buka = kelBuka.has(k), daftar = grup[k], tampil = daftar.slice(0, batasPesanan);
     return `<details class="kel-pesanan" data-kel="${k}"${buka ? ' open' : ''}>
-      <summary><strong>${nama}</strong> <span class="lencana-kel${k === 'baru' && daftar.length ? ' merah' : ''}">${daftar.length}</span> <small class="redup">${ket}</small></summary>
+      <summary title="${aman(ket)}"><strong>${nama}</strong> <span class="lencana-kel${k === 'baru' && daftar.length ? ' merah' : ''}">${daftar.length}</span></summary>
       <div class="isi-kel">${buka ? (tampil.map(kartuPesanan).join('') || `<p class="redup">${kosong}</p>`) + (daftar.length > tampil.length ? lagi(daftar.length - tampil.length) : '') : ''}</div></details>`;
   }).join('');
 }
@@ -3603,7 +3640,7 @@ function gambarEdit() {
   document.getElementById('isiEdit').innerHTML = `<table><thead><tr><th>Barang</th><th>Jumlah</th><th>Harga / satuan</th><th>Catatan</th><th></th></tr></thead><tbody>${
     draf.items.map((i, k) => `<tr data-k="${k}"><td>${aman(i.nama)}<br><small class="redup">${aman([labelVarian(i), i.satuan || 'pcs'].filter(Boolean).join(' · '))}${i.__asal === null ? ' · <b>baru</b>' : ''}</small></td>
       <td><input type="number" class="e-qty" min="1" step="1" value="${Number.isFinite(i.qty) ? i.qty : ''}"${draf.mode === 'harga' ? ' disabled' : ''} style="width:80px;margin:0" aria-label="Jumlah ${aman(i.nama)}"></td>
-      <td><input type="number" class="e-harga" min="0" step="1" value="${Number.isFinite(i.harga) ? i.harga : ''}" style="width:110px;margin:0" aria-label="Harga ${aman(i.nama)}"></td>
+      <td><input type="number" class="e-harga uang" min="0" step="1" value="${Number.isFinite(i.harga) ? i.harga : ''}" style="width:110px;margin:0" aria-label="Harga ${aman(i.nama)}"></td>
       <td><input class="e-cat" maxlength="200" value="${aman(i.catatan || '')}" style="margin:0" aria-label="Catatan ${aman(i.nama)}"></td>
       <td>${draf.mode === 'harga' ? '' : `<button type="button" class="kecil bahaya" data-hapus-baris="${k}" aria-label="Hapus baris">✕</button>`}</td></tr>`).join('')}</tbody></table>`;
   hitungTotalEdit();
