@@ -160,6 +160,43 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e5e8ec; verti
 .isi-kel { padding: 8px 10px 12px; }
 .lencana-kel { background: #e5e8ec; color: #344054; border-radius: 999px; padding: 1px 10px; font-size: .85rem; font-weight: 600; }
 .lencana-kel.merah { background: #d92d20; color: #fff; }
+/* Tema nota */
+.nk { display: block; }
+.tema-modern, .tema-ringkas, .tema-faktur { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.tema-modern .nk, .tema-faktur .nk { display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: space-between; align-items: flex-start; }
+.tema-modern .nk-info, .tema-faktur .nk-info { text-align: right; }
+.tema-modern .nk-info .label-nota, .tema-faktur .nk-info .label-nota { display: inline-block; }
+.tema-modern .nk { background: #1f3a5f; color: #fff; padding: 10px 12px; border-radius: 8px; }
+.tema-modern .nk .redup, .tema-modern .nk h2 { color: #fff; }
+.tema-modern .nk .label-nota { color: #fff; border-color: #fff; }
+.tema-modern .nk-plg { background: #f2f5fa; padding: 8px 10px; border-radius: 6px; }
+.tema-modern thead th { background: #e8eef7; color: #1f3a5f; border-bottom: 2px solid #1f3a5f; }
+.tema-modern tbody tr:nth-child(even) td { background: #f8fafc; }
+.tema-modern .total { background: #1f3a5f; color: #fff; padding: 6px 10px; border-radius: 6px; width: fit-content; margin-left: auto; }
+.tema-ringkas { line-height: 1.3; }
+.tema-ringkas h2 { font-size: 1.15rem; margin: 2px 0; }
+.tema-ringkas p { margin: 3px 0; }
+.tema-ringkas th, .tema-ringkas td { padding: 3px 6px; }
+.tema-ringkas .logo-nota { max-height: 48px; }
+.tema-faktur .nk { border: 1.5px solid #222; padding: 8px 10px; }
+.tema-faktur .nk-plg { border: 1.5px solid #222; border-top: 0; margin: 0 0 8px; padding: 6px 10px; }
+.tema-faktur table { border: 1.5px solid #222; }
+.tema-faktur th, .tema-faktur td { border: 1px solid #555; }
+.tema-faktur thead th { background: #eee; }
+.tema-faktur .total { border: 1.5px solid #222; padding: 6px 10px; width: fit-content; margin-left: auto; }
+.struk-jelas { font-family: Arial, Helvetica, sans-serif; font-size: 10pt; line-height: 1.35; }
+.nota-80.struk-jelas { font-size: 11pt; }
+.struk-jelas .s-item > div:first-child { font-weight: 700; }
+.struk-jelas hr { border-top: 1.5px solid #000; }
+.struk-jelas h2 { font-size: 1.35em; }
+.struk-jelas .s-total { font-size: 1.25em; }
+.struk .s-satu { display: flex; justify-content: space-between; gap: 2mm; align-items: flex-start; }
+.struk .s-satu .s-nm { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.struk .s-satu span:last-child { white-space: nowrap; }
+.struk-ringkas { line-height: 1.2; }
+.struk-ringkas .s-item { margin-bottom: .8mm; }
+.pilih-tema { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: .9rem; }
+.pilih-tema select { width: auto; }
 .label-nota { text-align: center; font-weight: 700; letter-spacing: .08em; border: 2px dashed #667085; color: #475467; padding: 4px 6px; margin: 8px 0; }
 .label-nota small { display: block; font-weight: 400; letter-spacing: 0; font-size: .75em; }
 .label-nota.asli { border: 2px solid #1f3a5f; color: #1f3a5f; }
@@ -425,6 +462,19 @@ button.bagikan:hover { background: #f2f4f7; }
         <div id="pratinjauStempel" class="pratinjau-logo"></div>
         <label>Alamat (opsional)<textarea name="alamat" rows="2" maxlength="200"></textarea></label>
         <label>Telepon / WhatsApp (opsional)<input name="telepon" maxlength="40"></label>
+        <label>Tampilan nota (untuk ukuran A4 / A5)
+          <select name="temaNota">
+            <option value="klasik">Klasik (bawaan)</option>
+            <option value="modern">Modern (pita warna, baris belang)</option>
+            <option value="ringkas">Ringkas (kolom hemat tempat)</option>
+            <option value="faktur">Faktur (kotak bergaris)</option>
+          </select></label>
+        <label>Tampilan struk (untuk printer portable 58 / 80 mm)
+          <select name="temaStruk">
+            <option value="klasik">Klasik (huruf mesin ketik)</option>
+            <option value="jelas">Jelas (huruf tebal, mudah dibaca)</option>
+            <option value="ringkas">Ringkas (satu baris per barang)</option>
+          </select></label>
         <label>Ukuran nota
           <select name="ukuranNota">
             <option value="58">Struk 58 mm (printer thermal kecil)</option>
@@ -790,6 +840,13 @@ button.bagikan:hover { background: #f2f4f7; }
   </dialog>
 
 <dialog id="dialogNota">
+    <label class="pilih-tema" id="wadahTema" hidden>Tampilan nota
+      <select id="pilihTemaNota">
+        <option value="klasik">Klasik (bawaan)</option>
+        <option value="modern">Modern (pita warna, baris belang)</option>
+        <option value="ringkas">Ringkas (kolom hemat tempat)</option>
+        <option value="faktur">Faktur (kotak bergaris)</option>
+      </select></label>
     <div id="isiNota" class="nota"></div>
     <div class="aksi">
       <button class="utama" id="btnCetakNota">Cetak ke printer</button>
@@ -1733,23 +1790,40 @@ function htmlStempel(p, toko) {
   return `<div class="stempel-timpa"><div class="stempel">${logoUrl ? `<img class="st-logo" src="${aman(logoUrl)}" alt="Stempel ${aman(toko.nama)}">` : `<div class="st-nama">${aman(toko.nama)}</div>`}</div></div>`;
 }
 const teksWm = p => p.pembayaran && p.pembayaran.metode === 'Tempo' ? 'TEMPO' : 'LUNAS';
+/* Tema tampilan nota (untuk A4/A5): klasik, modern, ringkas, faktur */
+const TEMA_NOTA = { klasik: 'Klasik (bawaan)', modern: 'Modern (pita warna, baris belang)', ringkas: 'Ringkas (kolom hemat tempat)', faktur: 'Faktur (kotak bergaris)' };
+/* Tema struk 58/80 mm: klasik, jelas (sans-serif, huruf tebal), ringkas (satu baris per barang) */
+const TEMA_STRUK = { klasik: 'Klasik (huruf mesin ketik)', jelas: 'Jelas (huruf tebal, mudah dibaca)', ringkas: 'Ringkas (satu baris per barang)' };
+const temaStruk = toko => { const t = toko || ambilToko(); return TEMA_STRUK[t.temaStruk] ? t.temaStruk : 'klasik'; };
+const temaNota = toko => TEMA_NOTA[(toko || ambilToko()).temaNota] ? (toko || ambilToko()).temaNota : 'klasik';
 function htmlNotaBiasa(p, toko, jenis) {
+  const tema = temaNota(toko);
+  const ringkas = tema === 'ringkas';
+  const adaUkuran = p.items.some(i => i.ukuran), adaWarna = p.items.some(i => teksWarna(i.warna));
+  const sel = i => `<td>${i.hargaAsal > i.harga ? `<s>${rupiah(i.hargaAsal)}</s><br>` : ''}${rupiah(i.harga)}</td><td>${rupiah(i.harga * i.qty)}</td></tr>`;
+  const jml = i => `${aman(teksJumlah(i))}${i.isi > 1 ? `<br><small>isi ${i.isi} ${aman(satuanDasar(i))}</small>` : ''}`;
+  const tabel = ringkas ? `<table>
+      <thead><tr><th>Barang</th><th>Jml</th><th>Harga</th><th>Subtotal</th></tr></thead>
+      <tbody>${p.items.map(i => { const v = [teksWarna(i.warna), i.ukuran].filter(Boolean).join(', '); return `<tr><td>${aman(i.nama)}${v ? ` <small>(${aman(v)})</small>` : ''}${i.catatan ? `<br><small>Catatan: ${aman(i.catatan)}</small>` : ''}</td><td>${jml(i)}</td>${sel(i)}`; }).join('')}</tbody>
+    </table>` : `<table>
+      <thead><tr><th>Produk</th>${adaWarna ? '<th>Warna</th>' : ''}${adaUkuran ? '<th>Ukuran</th>' : ''}<th>Jml</th><th>Harga</th><th>Subtotal</th></tr></thead>
+      <tbody>${p.items.map(i => `<tr><td>${aman(i.nama)}${i.catatan ? `<br><small>Catatan: ${aman(i.catatan)}</small>` : ''}</td>${adaWarna ? `<td>${aman(teksWarna(i.warna))}</td>` : ''}${adaUkuran ? `<td>${aman(i.ukuran || '–')}</td>` : ''}<td>${jml(i)}</td>${sel(i)}`).join('')}</tbody>
+    </table>`;
   return `
+    <div class="nk"><div class="nk-toko">
     ${toko.logo ? `<img class="logo-nota" src="${aman(toko.logo)}" alt="Logo ${aman(toko.nama)}">` : ''}
     <h2>${aman(toko.nama)}</h2>
     ${toko.alamat ? `<p class="redup">${aman(toko.alamat).replace(/\n/g, '<br>')}${toko.telepon ? `<br>Telp/WA: ${aman(toko.telepon)}` : ''}</p>`
       : toko.telepon ? `<p class="redup">Telp/WA: ${aman(toko.telepon)}</p>` : ''}
+    </div><div class="nk-info">
     ${labelNota(jenis)}
     <p>No: ${aman(p.nomor)}<br>Tanggal order: ${tanggal(p.dibuat)}${jenis === 'asli' ? `<br>Tanggal nota: ${tanggal(p.selesaiPada || p.dibuat)}` : `<br>Status: ${aman(p.status)}`}</p>
-    <p>Nama pelanggan: <strong>${aman(p.namaPelanggan)}</strong>${p.pelangganKode ? ` (${aman(p.pelangganKode)})` : ''}
+    </div></div>
+    <p class="nk-plg">Nama pelanggan: <strong>${aman(p.namaPelanggan)}</strong>${p.pelangganKode ? ` (${aman(p.pelangganKode)})` : ''}
       ${p.telepon ? `<br>Telepon: ${aman(p.telepon)}` : ''}
       ${p.alamat ? `<br>Alamat: ${aman(p.alamat).replace(/\n/g, '<br>')}` : ''}
       ${p.catatan ? `<br>Catatan: ${aman(p.catatan)}` : ''}</p>
-    <table>
-      <thead><tr><th>Produk</th><th>Warna</th><th>Ukuran</th><th>Jml</th><th>Harga</th><th>Subtotal</th></tr></thead>
-      <tbody>${p.items.map(i => `<tr><td>${aman(i.nama)}${i.catatan ? `<br><small>Catatan: ${aman(i.catatan)}</small>` : ''}</td><td>${aman(teksWarna(i.warna))}</td><td>${aman(i.ukuran || '–')}</td><td>${aman(teksJumlah(i))}${i.isi > 1 ? `<br><small>isi ${i.isi} ${aman(satuanDasar(i))}</small>` : ''}</td>
-        <td>${i.hargaAsal > i.harga ? `<s>${rupiah(i.hargaAsal)}</s><br>` : ''}${rupiah(i.harga)}</td><td>${rupiah(i.harga * i.qty)}</td></tr>`).join('')}</tbody>
-    </table>
+    ${tabel}
     <div class="area-tt">${jenis === 'asli' ? htmlStempel(p, toko) : ''}
     ${hematNota(p) > 0 ? `<p style="text-align:right;margin:2px 0;">Total sebelum diskon: <s>${rupiah(sebelumDiskonNota(p))}</s></p><p style="text-align:right;margin:2px 0;">Diskon: −${rupiah(hematNota(p))}</p>` : ''}
     <p class="total">Total${hematNota(p) > 0 ? ' setelah diskon' : ''}: ${rupiah(p.total)}</p>
@@ -1762,7 +1836,12 @@ function htmlNotaBiasa(p, toko, jenis) {
 /* Ukuran nota: a4, a5, 80 (struk 80 mm), 58 (struk 58 mm) */
 function htmlStruk(p, toko, jenis) {
   const rp = n => rupiah(n).replace(' ', '\u00a0'); // 'Rp 75.000' tidak boleh terpotong
-  const baris = p.items.map(i => `<div class="s-item">
+  const ringkasS = temaStruk(toko) === 'ringkas';
+  const baris = ringkasS ? p.items.map(i => `<div class="s-item">
+      <div class="s-satu"><span class="s-nm">${aman(i.qty)} ${aman(i.nama)}${labelVarian(i) ? `${aman(kurungVar(i))}` : ''}</span><span>${rp(i.harga * i.qty)}</span></div>
+      ${i.catatan ? `<div class="s-cat">* ${aman(i.catatan)}</div>` : ''}
+      ${i.hargaAsal > i.harga ? `<div class="s-cat">Normal ${rp(i.hargaAsal)}, diskon ${rp(i.hargaAsal - i.harga)}/satuan</div>` : ''}</div>`).join('')
+    : p.items.map(i => `<div class="s-item">
       <div>${aman(i.nama)}${labelVarian(i) ? `${aman(kurungVar(i))}` : ''}</div>
       ${i.catatan ? `<div class="s-cat">* ${aman(i.catatan)}</div>` : ''}
       ${i.hargaAsal > i.harga ? `<div class="s-cat">Normal ${rp(i.hargaAsal)}, diskon ${rp(i.hargaAsal - i.harga)}/satuan</div>` : ''}
@@ -1794,7 +1873,7 @@ function htmlNotaRetur(p, r, k) {
   const toko = ambilToko(), u = toko.ukuranNota, no = `${p.nomor}-R${k + 1}`;
   const total = r.items.reduce((t, i) => t + i.qty * i.harga, 0);
   const rp = n => rupiah(n).replace(' ', '\u00a0');
-  if (u === '58' || u === '80') return `<div class="nota-${u} struk">
+  if (u === '58' || u === '80') return `<div class="nota-${u} struk struk-${temaStruk(toko)}">
     ${logoStruk(toko)}<h2>${aman(toko.nama)}</h2>
     ${labelNota('retur', true)}
     <div>No : ${aman(no)}</div><div>Tgl: ${tanggal(r.tanggal)}</div><div>Ref: ${aman(p.nomor)}</div><div>Order: ${tanggal(p.dibuat)}</div>
@@ -1802,7 +1881,7 @@ function htmlNotaRetur(p, r, k) {
     ${r.items.map(i => `<div class="s-item"><div>${aman(i.nama)}${labelVarian(i) ? `${aman(kurungVar(i))}` : ''}</div><div class="s-baris"><span>${aman(teksJumlah(i))} x ${rp(i.harga)}</span><span>${rp(i.qty * i.harga)}</span></div></div>`).join('')}<hr>
     <div class="s-baris s-total"><span>TOTAL RETUR</span><span>${rp(total)}</span></div>
     <div>Kembali ke stok: ${r.kembaliStok ? 'Ya' : 'Tidak'}</div>${r.alasan ? `<div>Alasan: ${aman(r.alasan)}</div>` : ''}</div>`;
-  return `<div class="nota-${u === 'a5' ? 'a5' : 'a4'}">
+  return `<div class="nota-${u === 'a5' ? 'a5' : 'a4'} tema-${temaNota(toko)}">
     ${toko.logo ? `<img class="logo-nota" src="${aman(toko.logo)}" alt="Logo ${aman(toko.nama)}">` : ''}<h2>${aman(toko.nama)}</h2>
     ${toko.alamat ? `<p class="redup">${aman(toko.alamat).replace(/\n/g, '<br>')}${toko.telepon ? `<br>Telp/WA: ${aman(toko.telepon)}` : ''}</p>` : ''}
     ${labelNota('retur')}
@@ -1819,8 +1898,8 @@ function htmlNota(p, jenis = p.status === 'Selesai' ? 'asli' : 'order', ukuranPa
   const toko = ambilToko();
   const u = ukuranPaksa || (jenis === 'order' ? 'a4' : toko.ukuranNota); // nota order selalu A4 (dicetak sendiri untuk persiapan)
   const wm = jenis === 'asli' ? `<div class="wm-nota" aria-hidden="true">${teksWm(p)}</div>` : '';
-  if (u === '58' || u === '80') return `<div class="nota-${u} struk ber-wm">${wm}${htmlStruk(p, toko, jenis)}</div>`;
-  return `<div class="nota-${u === 'a5' ? 'a5' : 'a4'} ber-wm">${wm}${htmlNotaBiasa(p, toko, jenis)}</div>`;
+  if (u === '58' || u === '80') return `<div class="nota-${u} struk ber-wm struk-${temaStruk(toko)}">${wm}${htmlStruk(p, toko, jenis)}</div>`;
+  return `<div class="nota-${u === 'a5' ? 'a5' : 'a4'} ber-wm tema-${temaNota(toko)}">${wm}${htmlNotaBiasa(p, toko, jenis)}</div>`;
 }
 
 // Ukuran kertas cetak mengikuti pilihan di Pengaturan Toko
@@ -3453,10 +3532,26 @@ async function bukaNota(id, dariAdmin = false, jenis = 'order') {
   const isi = jenis === 'asli' ? htmlNota(pesananNota(p), 'asli') : htmlNota(p, 'order');
   dialogNota.dataset.ukuran = jenis === 'asli' ? '' : 'a4';
   dialogNota.dataset.judul = judulBerkas(jenis === 'asli' ? '' : 'Order', p.namaPelanggan, jenis === 'asli' ? (p.selesaiPada || p.dibuat) : p.dibuat);
-  document.getElementById('isiNota').innerHTML = isi;
-  areaCetak.innerHTML = isi;
+  ulangNota = () => (jenis === 'asli' ? htmlNota(pesananNota(cariPesanan(id) || p), 'asli') : htmlNota(cariPesanan(id) || p, 'order'));
+  tampilIsiNota(isi);
   dialogNota.showModal();
 }
+// Isi nota + pilihan tampilan (hanya admin, hanya untuk nota ukuran A4/A5; pilihan disimpan sebagai tampilan bawaan)
+let ulangNota = null;
+function tampilIsiNota(isi) {
+  document.getElementById('isiNota').innerHTML = isi;
+  areaCetak.innerHTML = isi;
+  const pil = document.getElementById('pilihTemaNota');
+  const struk = Boolean(document.querySelector('#isiNota .struk')), daftar = struk ? TEMA_STRUK : TEMA_NOTA;
+  document.getElementById('wadahTema').hidden = !(userAdmin && (struk ? document.querySelector('#isiNota .struk-klasik, #isiNota .struk-jelas, #isiNota .struk-ringkas') : document.querySelector('#isiNota [class*="tema-"]')));
+  pil.innerHTML = Object.entries(daftar).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+  pil.value = struk ? temaStruk() : temaNota();
+}
+document.getElementById('pilihTemaNota').addEventListener('change', e => {
+  const t = ambilToko();
+  simpanToko({ ...t, [document.querySelector('#isiNota .struk') ? 'temaStruk' : 'temaNota']: e.target.value });
+  if (ulangNota) tampilIsiNota(ulangNota());
+});
 function bukaNotaRetur(id, idRetur) {
   const p = cariPesanan(id);
   const k = p ? (p.retur || []).findIndex(r => r.id === idRetur) : -1;
@@ -3464,8 +3559,8 @@ function bukaNotaRetur(id, idRetur) {
   const isi = htmlNotaRetur(p, p.retur[k], k);
   dialogNota.dataset.ukuran = '';
   dialogNota.dataset.judul = judulBerkas('Retur', p.namaPelanggan, p.retur[k].tanggal);
-  document.getElementById('isiNota').innerHTML = isi;
-  areaCetak.innerHTML = isi;
+  ulangNota = () => { const q = cariPesanan(id) || p, kk = (q.retur || []).findIndex(r => r.id === idRetur); return htmlNotaRetur(q, q.retur[kk < 0 ? k : kk], kk < 0 ? k : kk); };
+  tampilIsiNota(isi);
   dialogNota.showModal();
 }
 
@@ -4464,6 +4559,8 @@ const formToko = document.getElementById('formToko');
 function isiFormToko() {
   const t = ambilToko();
   for (const k of ['nama', 'alamat', 'telepon', 'catatanNota', 'ukuranNota', 'rekening']) formToko.elements[k].value = t[k] ?? '';
+  formToko.elements.temaNota.value = TEMA_NOTA[t.temaNota] ? t.temaNota : 'klasik';
+  formToko.elements.temaStruk.value = TEMA_STRUK[t.temaStruk] ? t.temaStruk : 'klasik';
   const dk = t.diskon || {};
   formToko.elements.diskonTokoTipe.value = dk.tipe || '';
   formToko.elements.diskonTokoNilai.value = dk.nilai || '';
@@ -4499,7 +4596,7 @@ formToko.addEventListener('submit', e => {
   }
   simpanToko({ ...t0, nama, alamat: formToko.elements.alamat.value.trim(), telepon: formToko.elements.telepon.value.trim(),
     rekening: formToko.elements.rekening.value.trim(), diskon,
-    catatanNota: formToko.elements.catatanNota.value.trim(), ukuranNota: formToko.elements.ukuranNota.value,
+    catatanNota: formToko.elements.catatanNota.value.trim(), ukuranNota: formToko.elements.ukuranNota.value, temaNota: formToko.elements.temaNota.value, temaStruk: formToko.elements.temaStruk.value,
     jenisBatasDefault, nilaiBatasDefault, logo, logoBW, stempel: '' });
   logoEdit = null;
   gambarStempel();
