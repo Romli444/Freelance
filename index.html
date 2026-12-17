@@ -298,6 +298,9 @@ button.bagikan:hover { background: #f2f4f7; }
 .cetak-rekap th { background: #eee; }
 .lencana-diskon { position: absolute; top: 8px; left: 8px; background: #d92d20; color: #fff; font-weight: 700; padding: 3px 10px; border-radius: 999px; font-size: .85rem; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
 .harga-coret { color: #98a2b3; font-weight: 400; font-size: .85em; margin-right: 4px; text-decoration: line-through; }
+.label-promo { display: inline-block; background: #fff1f0; color: #b42318; border: 1px solid #f5b5af; border-radius: 6px; padding: 1px 8px; font-size: .78rem; font-weight: 700; margin: 2px 0; }
+.hitung-mundur { font-size: .8rem; color: #b42318; margin: 2px 0 6px; }
+.hitung-mundur strong { font-variant-numeric: tabular-nums; }
 .banner-diskon { background: #fff1f0; border: 1px solid #f5b5af; color: #912018; border-radius: 10px; padding: 10px 12px; margin: 0 0 12px; }
 .kotak-diskon { border: 2px solid #f04438; border-radius: 12px; padding: 8px 10px 10px; margin: 0 0 14px; background: #fffafa; }
 .kotak-diskon .kepala-bagikan { margin-bottom: 8px; }
@@ -441,6 +444,7 @@ button.bagikan:hover { background: #f2f4f7; }
           <label>Nilai diskon<input name="diskonTokoNilai" type="number" min="0" step="any"></label>
           <label>Mulai tanggal (opsional)<input name="diskonTokoMulai" type="date"></label>
           <label>Sampai tanggal (opsional)<input name="diskonTokoSelesai" type="date"></label>
+          <label>Label promo (opsional, mis. "Promo 12/12")<input name="diskonTokoLabel" maxlength="40" placeholder="Promo 12/12"></label>
           <p class="redup"><small>Berlaku untuk semua produk yang tidak punya diskon sendiri. Produk tertentu bisa dikecualikan atau diberi diskon lain di form produk. Kosongkan tanggal agar berlaku terus sampai dimatikan.</small></p>
         </fieldset>
         <label>Teks di bawah nota (opsional)<textarea name="catatanNota" rows="2" maxlength="200"></textarea></label>
@@ -680,6 +684,7 @@ button.bagikan:hover { background: #f2f4f7; }
           <label>Harga per dus (Rp)<input name="hargaDus" type="number" min="0" step="1"></label>
         </fieldset>
         <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="tampil" checked style="width:auto;margin:0;"> Tampilkan di katalog (hilangkan centang untuk menyembunyikan dari pelanggan)</label>
+        <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="pin" style="width:auto;margin:0;"> 📌 Pin ke etalase depan katalog (etalase maksimal 4 produk; produk berdiskon didahulukan dan menyingkirkan yang di-pin)</label>
         <fieldset class="kemasan-form"><legend>Diskon produk (opsional)</legend>
           <label>Jenis diskon
             <select name="diskonTipe">
@@ -691,6 +696,7 @@ button.bagikan:hover { background: #f2f4f7; }
           <label>Nilai diskon<input name="diskonNilai" type="number" min="0" step="any"></label>
           <label>Mulai tanggal (opsional)<input name="diskonMulai" type="date"></label>
           <label>Sampai tanggal (opsional)<input name="diskonSelesai" type="date"></label>
+          <label>Label promo (opsional, mis. "Promo 12/12")<input name="diskonLabel" maxlength="40" placeholder="Promo 12/12"></label>
           <p class="redup" id="infoDiskonForm"><small>Produk berdiskon tampil paling atas di katalog.</small></p>
         </fieldset>
         <label>Ukuran (opsional, pisahkan dengan koma)
@@ -1092,7 +1098,16 @@ function diskonBerlaku(d) {
   const h = hariIni();
   if (d.mulai && h < d.mulai) return null;
   if (d.selesai && h > d.selesai) return null;
-  return { tipe: d.tipe, nilai: n };
+  return { tipe: d.tipe, nilai: n, selesai: d.selesai || '', label: String(d.label || '').trim() };
+}
+/* Hitung mundur diskon: berakhir di akhir hari tanggal "Sampai tanggal" (waktu setempat) */
+const akhirDiskon = d => d && d.selesai ? new Date(d.selesai + 'T23:59:59.999').getTime() : 0;
+const htmlHitung = ms => ms ? `<div class="hitung-mundur" data-akhir="${ms}">⏳ Berakhir dalam <strong>${teksSisaWaktu(ms - Date.now())}</strong></div>` : '';
+function teksSisaWaktu(ms) {
+  let d = Math.max(0, Math.floor(ms / 1000));
+  const hari = Math.floor(d / 86400); d %= 86400;
+  const dua = n => String(n).padStart(2, '0');
+  return `${hari ? hari + ' hari ' : ''}${dua(Math.floor(d / 3600))}:${dua(Math.floor(d % 3600 / 60))}:${dua(d % 60)}`;
 }
 function diskonProduk(p, diskonToko) {
   if (p.diskon && p.diskon.tipe === 'tanpa') return null;
@@ -2111,6 +2126,7 @@ const kartuProduk = p => `
           <span class="harga-klik"></span>
           <small class="satuan-harga"></small>
         </div>
+        ${(() => { const dk = diskonProduk(p); return dk && daftarKemasan(p)[0].hargaAsal ? (dk.label ? `<div class="label-promo">🏷️ ${aman(dk.label)}</div>` : '') + htmlHitung(akhirDiskon(dk)) : ''; })()}
         ${p.pak || p.dus ? `<label>Satuan<select class="kemasan">${daftarKemasan(p).map(k =>
           `<option value="${k.kode}">${aman(k.satuan)}</option>`).join('')}</select></label>` : ''}
         <div class="baris-aksi"><button class="utama lebar">+ Tambah</button></div>
@@ -2189,15 +2205,20 @@ function tampilKatalog() {
   tampilKatalogInti();
   tampilHubungi();
   // Diskon paling atas: kotak produk berdiskon + spanduk diskon seluruh toko
-  const promo = lihatProdukKatalog().filter(p => idPromo.has(p.id));
+  // Etalase depan selalu maksimal 4 produk: produk berdiskon (yang berakhir paling cepat dulu) mengisi lebih dulu,
+  // sisa tempat diisi produk yang di-pin admin. Saat ada diskon baru, produk pin yang paling akhir tersingkir.
+  const ETALASE = 4, semuaTampil = lihatProdukKatalog();
+  const akhirP = p => akhirDiskon(diskonBerlaku(p.diskon)) || Infinity;
+  const diskonList = semuaTampil.filter(p => idPromo.has(p.id)).map((p, n) => [p, n]).sort((a, b) => akhirP(a[0]) - akhirP(b[0]) || a[1] - b[1]).map(x => x[0]);
+  const promo = [...diskonList.slice(0, ETALASE), ...semuaTampil.filter(p => p.pin && !idPromo.has(p.id))].slice(0, ETALASE);
   if (promo.length) {
-    elKatalog.insertAdjacentHTML('afterbegin', `<div class="kotak-diskon"><div class="kepala-bagikan"><strong>🏷️ Sedang Diskon</strong> <small class="redup">(${promo.length} produk)</small></div><div class="grid"></div><div class="muat-wadah"></div></div>`);
+    elKatalog.insertAdjacentHTML('afterbegin', `<div class="kotak-diskon"><div class="kepala-bagikan"><strong>${diskonList.length ? '🏷️ Sedang Diskon' : '⭐ Pilihan Toko'}</strong> <small class="redup">(${promo.length} produk${diskonList.length > ETALASE ? `; ${diskonList.length} produk berdiskon, tampil 4 yang berakhir paling cepat` : ''})</small></div><div class="grid"></div><div class="muat-wadah"></div></div>`);
     isiGrid(elKatalog.querySelector('.kotak-diskon .grid'), promo);
   }
   const dtk = ambilToko().diskon, dtb = diskonBerlaku(dtk);
   if (dtb && !cariKat.trim()) {
     const fmt = t => new Date(t + 'T00:00:00').toLocaleDateString('id-ID', { dateStyle: 'medium' });
-    elKatalog.insertAdjacentHTML('afterbegin', `<div class="banner-diskon">🏷️ <strong>Diskon ${dtb.tipe === 'persen' ? dtb.nilai + '%' : 'Rp ' + dtb.nilai.toLocaleString('id-ID') + ' per satuan'}</strong> untuk semua produk${dtk.selesai ? ` sampai ${fmt(dtk.selesai)}` : ''}.</div>`);
+    elKatalog.insertAdjacentHTML('afterbegin', `<div class="banner-diskon">🏷️ <strong>Diskon ${dtb.tipe === 'persen' ? dtb.nilai + '%' : 'Rp ' + dtb.nilai.toLocaleString('id-ID') + ' per satuan'}</strong>${dtb.label ? ` — <strong>${aman(dtb.label)}</strong>` : ''} untuk semua produk${dtk.selesai ? ` sampai ${fmt(dtk.selesai)}` : ''}.${htmlHitung(akhirDiskon(dtb))}</div>`);
   }
   pulihkanMuat(peta);
   if (peta.size) window.scrollTo(0, y);
@@ -2568,6 +2589,18 @@ dialogFoto.addEventListener('touchend', e => {
 
 elPesan.addEventListener('click', e => { if (e.target.dataset.lihat) bukaNota(e.target.dataset.lihat); });
 segarkanKatalog = () => { tampilKatalog(); tampilKeranjang(); };
+// Hitung mundur diskon berdetak tiap detik; saat habis, katalog disegarkan (harga kembali normal)
+let terakhirSegar = 0;
+setInterval(() => {
+  const sekarang = Date.now();
+  let habis = false;
+  document.querySelectorAll('.hitung-mundur[data-akhir]').forEach(el => {
+    const sisa = Number(el.dataset.akhir) - sekarang;
+    if (sisa <= 0) { habis = true; return; }
+    el.querySelector('strong').textContent = teksSisaWaktu(sisa);
+  });
+  if (habis && sekarang - terakhirSegar > 5000) { terakhirSegar = sekarang; segarkanKatalog(); }
+}, 1000);
 
 })();
 
@@ -3166,10 +3199,11 @@ function tampilProduk() {
       <tr${p.tampil === false ? ' class="baris-sembunyi"' : ''}>
         <td class="angka"><strong>${nomorProduk.get(p.id)}</strong></td>
         <td><img class="mini" src="${aman(p.gambar)}" alt="" loading="lazy" decoding="async">${p.galeri?.length ? `<br><small class="redup">+${p.galeri.length} foto</small>` : ''}</td>
-        <td>${aman(p.nama)}${p.kategori ? `<br><small class="redup">${aman(p.kategori)}</small>` : ''}${p.tampil === false ? '<br><span class="lencana s-Hutang">Disembunyikan dari katalog</span>' : ''}</td>
+        <td>${p.pin ? '📌 ' : ''}${aman(p.nama)}${p.kategori ? `<br><small class="redup">${aman(p.kategori)}</small>` : ''}${p.tampil === false ? '<br><span class="lencana s-Hutang">Disembunyikan dari katalog</span>' : ''}</td>
         <td>${(() => { const dk = diskonProduk(p); const k0 = daftarKemasan(p)[0]; return dk && k0.hargaAsal ? `<span class="lencana s-Hutang">Diskon −${k0.persen}%${dk.asal === 'toko' ? ' (toko)' : ''}</span><br>` : ''; })()}${daftarKemasan(p, true).map(k => `${rupiah(k.harga)} / ${aman(k.satuan)}${k.isi > 1 ? ` <small>(isi ${k.isi})</small>` : ''}`).join('<br>')}${p.modal || p.batasHarga ? `<br><small class="redup">${p.modal ? `Modal ${rupiah(p.modal)} · ` : ''}batas ${rupiah(batasHarga(p))} (${aman(teksAturanBatas(p))})</small>` : '<br><small class="habis">Modal belum diisi</small>'}</td>
         <td><small>${aman(ringkasVarian(p))}</small></td>
         <td><button class="kecil" data-edit="${aman(p.id)}">Edit</button>
+          <button class="kecil" data-pin="${aman(p.id)}">${p.pin ? 'Lepas pin' : '📌 Pin'}</button>
           <button class="kecil" data-ubah-tampil="${aman(p.id)}">${p.tampil === false ? 'Tampilkan' : 'Sembunyikan'}</button>
           <button class="kecil bahaya" data-buang="${aman(p.id)}">Hapus</button></td>
       </tr>${idEdit === p.id ? `<tr class="baris-edit"><td colspan="6"><div class="slot-form"><strong>Edit produk: ${aman(p.nama)}</strong></div></td></tr>` : ''}`).join('')}</tbody></table>${cocok.length > tampil.length
@@ -3774,7 +3808,15 @@ function kosongkanForm() {
 }
 
 elProduk.addEventListener('click', e => {
-  const { edit, buang, lagi, ubahTampil, massal } = e.target.dataset;
+  const { edit, buang, lagi, ubahTampil, massal, pin } = e.target.dataset;
+  if (pin) {
+    const semua = ambilProduk();
+    const pr = semua.find(x => x.id === pin);
+    if (!pr) return tampilProduk();
+    if (pr.pin) delete pr.pin; else pr.pin = true;
+    simpanProduk(semua);
+    return tampilProduk();
+  }
   if (lagi) { batasProduk += 50; return tampilProduk(); }
   if (ubahTampil) {
     const semua = ambilProduk();
@@ -3800,7 +3842,8 @@ elProduk.addEventListener('click', e => {
     pilihKategoriForm(p.kategori);
     formProduk.elements.harga.value = p.harga;
     formProduk.elements.tampil.checked = p.tampil !== false;
-    { const dp = p.diskon || {}; formProduk.elements.diskonTipe.value = dp.tipe || ''; formProduk.elements.diskonNilai.value = dp.nilai || ''; formProduk.elements.diskonMulai.value = dp.mulai || ''; formProduk.elements.diskonSelesai.value = dp.selesai || ''; segarkanInfoDiskonForm(); }
+    formProduk.elements.pin.checked = Boolean(p.pin);
+    { const dp = p.diskon || {}; formProduk.elements.diskonTipe.value = dp.tipe || ''; formProduk.elements.diskonNilai.value = dp.nilai || ''; formProduk.elements.diskonMulai.value = dp.mulai || ''; formProduk.elements.diskonSelesai.value = dp.selesai || ''; formProduk.elements.diskonLabel.value = dp.label || ''; segarkanInfoDiskonForm(); }
     formProduk.elements.modal.value = p.modal ?? '';
     formProduk.elements.batasHarga.value = p.batasHarga ?? '';
     pilihSatuanForm(p.satuan);
@@ -3884,7 +3927,7 @@ formProduk.addEventListener('submit', async e => {
     let diskonProd;
     if (f.diskonTipe.value === 'tanpa') diskonProd = { tipe: 'tanpa' };
     else if (f.diskonTipe.value) {
-      diskonProd = bacaDiskonForm(f.diskonTipe.value, f.diskonNilai.value, f.diskonMulai.value, f.diskonSelesai.value);
+      diskonProd = bacaDiskonForm(f.diskonTipe.value, f.diskonNilai.value, f.diskonMulai.value, f.diskonSelesai.value, f.diskonLabel.value);
       const dd = { tipe: diskonProd.tipe, nilai: diskonProd.nilai };
       const bawah = cek.filter(([, h, isi]) => potongHarga(h, isi, dd) < batasHarga(produkCek, isi)).map(([sat, h, isi]) => `${sat}: ${rupiah(potongHarga(h, isi, dd))} (batas ${rupiah(batasHarga(produkCek, isi))})`);
       if ((modal > 0 || (batasKhusus ?? 0) > 0) && bawah.length && !confirm('PERINGATAN: setelah diskon, harga jual di bawah batas:\n\n' + bawah.join('\n') + '\n\nTetap simpan?')) return;
@@ -3903,6 +3946,7 @@ formProduk.addEventListener('submit', async e => {
       ...(batasKhusus !== undefined ? { batasHarga: batasKhusus } : {}),
       ...(diskonProd ? { diskon: diskonProd } : {}),
       ...(f.tampil.checked ? {} : { tampil: false }),
+      ...(f.pin.checked ? { pin: true } : {}),
       satuan, pak, dus, warna, galeri: galeriFinal,
       gambar: gambarBaru || (lama ? lama.gambar : gambarContoh('Produk', '#667085'))
     };
@@ -4358,16 +4402,17 @@ function isiFormToko() {
   formToko.elements.diskonTokoNilai.value = dk.nilai || '';
   formToko.elements.diskonTokoMulai.value = dk.mulai || '';
   formToko.elements.diskonTokoSelesai.value = dk.selesai || '';
+  formToko.elements.diskonTokoLabel.value = dk.label || '';
   formToko.elements.jenisBatasDefault.value = t.jenisBatasDefault || 'persen';
   formToko.elements.nilaiBatasDefault.value = t.nilaiBatasDefault ?? 2;
 }
-function bacaDiskonForm(tipe, nilaiRaw, mulai, selesai) {
+function bacaDiskonForm(tipe, nilaiRaw, mulai, selesai, label) {
   const nilai = Number(nilaiRaw);
   if (!(nilai > 0)) throw new Error('Nilai diskon harus lebih dari 0.');
   if (tipe === 'persen' && nilai > 100) throw new Error('Diskon persen maksimal 100.');
   if (tipe === 'rupiah' && !Number.isSafeInteger(nilai)) throw new Error('Diskon rupiah harus angka bulat.');
   if (mulai && selesai && selesai < mulai) throw new Error('Tanggal selesai diskon tidak boleh sebelum tanggal mulai.');
-  return { tipe, nilai, mulai: mulai || '', selesai: selesai || '' };
+  return { tipe, nilai, mulai: mulai || '', selesai: selesai || '', ...(String(label || '').trim() ? { label: String(label).trim().slice(0, 40) } : {}) };
 }
 formToko.addEventListener('submit', e => {
   e.preventDefault();
@@ -4382,7 +4427,7 @@ formToko.addEventListener('submit', e => {
   let diskon = { tipe: '', nilai: 0, mulai: '', selesai: '' };
   const tipeD = formToko.elements.diskonTokoTipe.value;
   if (tipeD) {
-    try { diskon = bacaDiskonForm(tipeD, formToko.elements.diskonTokoNilai.value, formToko.elements.diskonTokoMulai.value, formToko.elements.diskonTokoSelesai.value); }
+    try { diskon = bacaDiskonForm(tipeD, formToko.elements.diskonTokoNilai.value, formToko.elements.diskonTokoMulai.value, formToko.elements.diskonTokoSelesai.value, formToko.elements.diskonTokoLabel.value); }
     catch (err) { return alert(err.message); }
   }
   simpanToko({ ...t0, nama, alamat: formToko.elements.alamat.value.trim(), telepon: formToko.elements.telepon.value.trim(),
