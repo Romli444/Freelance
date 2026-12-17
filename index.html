@@ -30,6 +30,7 @@ h2 { font-size: 1.1rem; margin-top: 0; }
 .pilih-plg input { display: inline-block; width: auto; margin: 0 6px 0 0; }
 .kembar-plg { border: 1px solid #f0d58a; background: #fff8e1; border-radius: 8px; padding: 8px 10px; margin: 8px 0; }
 .kembar-plg > div { padding: 4px 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; }
+.logo-hubungi { display: block; max-height: 72px; max-width: 220px; width: auto; height: auto; object-fit: contain; }
 .warna-buka { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: left; margin: 4px 0 8px; }
 .warna-buka .warna-ringkas { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #697586; font-size: .85rem; text-align: right; }
 .warna-buka .warna-ringkas.isi-ada { color: #1f6f43; font-weight: 600; }
@@ -2165,7 +2166,7 @@ function tampilHubungi() {
   const wa = tautanWA(t, `Halo ${t.nama}, saya ingin bertanya.`);
   if (!t.alamat && !t.telepon) { el.hidden = true; return; }
   const nomorTel = nomorWA(t.telepon);
-  el.innerHTML = `<h3>Hubungi kami</h3><p><strong>${aman(t.nama)}</strong></p>
+  el.innerHTML = `<h3>Hubungi kami</h3>${t.logo ? `<p><img class="logo-hubungi" src="${aman(t.logo)}" alt="${aman(t.nama)}"></p>` : `<p><strong>${aman(t.nama)}</strong></p>`}
     ${t.alamat ? `<p>📍 ${aman(t.alamat).replace(/\n/g, '<br>')}</p>` : ''}
     ${t.telepon ? `<p>📞 ${nomorTel ? `<a href="tel:+${nomorTel}">${aman(t.telepon)}</a>` : aman(t.telepon)}</p>` : ''}
     ${wa ? `<p><a class="tombol-wa" href="${aman(wa)}" target="_blank" rel="noopener">💬 Chat WhatsApp</a></p>` : ''}`;
