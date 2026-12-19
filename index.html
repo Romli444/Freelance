@@ -2289,10 +2289,11 @@ awan = {
   },
 
   // Baca buku mutasi stok (terbaru dulu); hanya untuk admin
-  async bacaMutasi(batas = 400) {
+  // Hanya filter rentang pada id dokumen (urut naik bawaan, tanpa orderBy): tidak butuh indeks tambahan di Firestore.
+  async bacaMutasi(batas = 400, sejak = '') {
     const FP = firebase.firestore.FieldPath.documentId();
-    const snap = await dbAwan.collection('toko').where(FP, '>=', 'mutasi_').where(FP, '<', 'mutasi`').orderBy(FP, 'desc').limit(batas).get();
-    return snap.docs.map(d => ({ ...d.data(), id: d.id }));
+    const snap = await dbAwan.collection('toko').where(FP, '>=', 'mutasi_' + sejak).where(FP, '<', 'mutasi`').get();
+    return snap.docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => b.id.localeCompare(a.id)).slice(0, batas);
   },
 
   // Beberapa penyimpanan sekaligus: berhasil semua atau gagal semua
@@ -5421,10 +5422,14 @@ const GRUP_ADMIN = [
 /* ---- Buku mutasi stok (tampilan) ---- */
 const namaVarMut = i => [i.warna && i.warna.toLowerCase() !== 'universal' ? i.warna : '', i.ukuran].filter(Boolean).join(' ');
 let dataMutasi = null;
+let mutasiSejak = '';
 async function muatMutasi() {
   const el = document.getElementById('mIsi');
   el.innerHTML = '<p class="redup">Memuat…</p>';
-  try { dataMutasi = await awan.bacaMutasi(400); } catch (err) { el.innerHTML = `<p class="habis">Gagal memuat: ${aman(err.code || err.message)}</p>`; return; }
+  const dari = document.getElementById('mDari').value, d90 = new Date(Date.now() - 90 * 864e5);
+  // Pengambilan data memakai tanggal UTC; mundur 1 hari supaya tidak ada yang terlewat karena beda zona waktu.
+  mutasiSejak = new Date(Math.min(dari ? new Date(dari + 'T00:00:00').getTime() : Infinity, d90.getTime()) - 864e5).toISOString().slice(0, 10);
+  try { dataMutasi = await awan.bacaMutasi(400, mutasiSejak); } catch (err) { el.innerHTML = `<p class="habis">Gagal memuat: ${aman(err.code || err.message)}</p>`; return; }
   gambarMutasi();
 }
 function gambarMutasi() {
@@ -5445,6 +5450,7 @@ document.getElementById('detailMutasi').addEventListener('toggle', e => { if (e.
 document.getElementById('mMuat').addEventListener('click', muatMutasi);
 ['mCari'].forEach(i => document.getElementById(i).addEventListener('input', gambarMutasi));
 ['mJenis', 'mDari', 'mSampai'].forEach(i => document.getElementById(i).addEventListener('change', gambarMutasi));
+document.getElementById('mDari').addEventListener('change', e => { const v = e.target.value; if (v && dataMutasi && v < mutasiSejak) muatMutasi(); });
 let grupAdmin = 'pesanan';
 try { const g = localStorage.getItem('app_admin_grup'); if (GRUP_ADMIN.some(x => x[0] === g)) grupAdmin = g; } catch (e) { /* abaikan */ }
 function pilihGrupAdmin(id) {
