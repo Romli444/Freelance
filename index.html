@@ -778,6 +778,8 @@ button.bagikan:hover { background: #f2f4f7; }
         <h3 style="margin-top:20px;">Riwayat pembelian</h3>
         <div class="bar-cari"><input type="search" id="cariBeli" placeholder="Cari: nama produk, supplier, nomor, catatan…" aria-label="Cari pembelian" autocomplete="off"></div>
         <div id="riwayatBeli" aria-live="polite"></div>
+        <h3 style="margin-top:24px;">Riwayat retur ke supplier</h3>
+        <div id="riwayatReturSup" aria-live="polite"></div>
       </div>
     </details>
 
@@ -907,6 +909,22 @@ button.bagikan:hover { background: #f2f4f7; }
       <div class="aksi" style="margin-top:12px">
         <button type="submit" class="utama">Simpan Perubahan</button>
         <button type="button" id="btnBatalEdit">Batal</button>
+      </div>
+    </form>
+  </dialog>
+
+<dialog id="dialogReturSup">
+    <form id="formReturSup" method="dialog">
+      <h3 style="margin-top:0">Retur ke supplier</h3>
+      <p id="infoReturSup" class="redup"></p>
+      <div id="isiReturSup" class="gulir"></div>
+      <label>Tanggal retur<input type="date" name="tanggal" required></label>
+      <label>Alasan retur (wajib)<input name="alasan" maxlength="150" required placeholder="mis. rusak, salah barang, kadaluarsa"></label>
+      <label>Pengembalian dari supplier<select name="bentuk"></select></label>
+      <p class="redup"><small>Stok berkurang sesuai jumlah retur dan tercatat di Buku Mutasi Stok. Retur yang sudah disimpan tidak bisa dihapus. Harga modal produk tidak berubah.</small></p>
+      <div class="aksi" style="margin-top:12px">
+        <button type="submit" class="utama">Simpan Retur</button>
+        <button type="button" id="btnBatalReturSup">Batal</button>
       </div>
     </form>
   </dialog>
@@ -1186,7 +1204,7 @@ const simpanProduk = p => tulis(KUNCI.produk, p);
    dengan konteks dari pemanggil. Perubahan stok tanpa konteks tetap dicatat sebagai jenis 'lain' supaya tidak ada yang lolos. */
 let konteksStok = null;
 function stokKonteks(ctx, fn) { const lama = konteksStok; konteksStok = ctx; try { return fn(); } finally { konteksStok = lama; } }
-const JENIS_MUTASI = { beli: 'Pembelian', 'batal-beli': 'Batal pembelian', jual: 'Penjualan', kasir: 'Penjualan kasir', retur: 'Retur', opname: 'Stok opname', 'edit-pesanan': 'Ubah pesanan', baru: 'Produk baru', hapus: 'Produk dihapus', lain: 'Lainnya (tanpa keterangan)' };
+const JENIS_MUTASI = { beli: 'Pembelian', 'batal-beli': 'Batal pembelian', 'retur-sup': 'Retur ke supplier', jual: 'Penjualan', kasir: 'Penjualan kasir', retur: 'Retur', opname: 'Stok opname', 'edit-pesanan': 'Ubah pesanan', baru: 'Produk baru', hapus: 'Produk dihapus', lain: 'Lainnya (tanpa keterangan)' };
 const ambilKeranjang = () => baca(KUNCI.keranjang, []);
 const simpanKeranjang = k => tulis(KUNCI.keranjang, k);
 let userAdmin = null; // pengguna admin yang sedang login (dideklarasikan di awal karena dipakai banyak fungsi)
@@ -1264,6 +1282,12 @@ const siapPembelian = () => !awan || pembelianSiap;
 const totalBarangBeli = b => b.items.reduce((t, i) => t + i.qty * i.harga, 0);
 const totalBiayaBeli = b => (b.biaya || []).reduce((t, x) => t + x.jumlah, 0);
 const totalBeli = b => totalBarangBeli(b) + totalBiayaBeli(b);
+// Retur ke supplier disimpan di dalam nota pembelian (b.returSup), tidak pernah dihapus: jadi riwayat lengkap.
+const nilaiReturSup = b => (b.returSup || []).reduce((t, r) => t + r.items.reduce((u, i) => u + i.qty * i.harga, 0), 0);
+const qtyReturSup = (b, n) => (b.returSup || []).reduce((t, r) => t + r.items.filter(i => i.n === n).reduce((u, i) => u + i.qty, 0), 0);
+const maksReturSup = (b, n) => b.items[n].qty - qtyReturSup(b, n);
+const totalBeliBersih = b => totalBeli(b) - nilaiReturSup(b);
+const BENTUK_RETUR_SUP = { uang: 'Uang dikembalikan supplier', potong: 'Dipotong dari tagihan / pembelian berikutnya', ganti: 'Diganti barang (catat sebagai Pembelian saat barang datang)', belum: 'Belum diputuskan' };
 function catatPembelian({ tanggal, supplier, catatan, items, biaya, perbaruiModal }) {
   if (!siapPembelian()) throw new Error('Riwayat pembelian masih dimuat. Coba lagi sebentar.');
   if (!items.length) throw new Error('Tambahkan minimal satu barang yang dibeli.');
@@ -1315,12 +1339,48 @@ function kenaikanModal(modalBaru, produkLama) { // produk yang modalnya naik leb
   return modalBaru.map(m => { const pr = produkLama.find(x => x.id === m.productId); return pr && pr.modal > 0 && m.modalBaru > pr.modal * (1 + BATAS_NAIK_MODAL)
     ? { productId: m.productId, nama: m.nama, lama: pr.modal, baru: m.modalBaru, persen: Math.round((m.modalBaru / pr.modal - 1) * 100), harga: pr.harga, saran: saranHargaJual(pr.harga, pr.modal, m.modalBaru), satuan: m.satuan } : null; }).filter(Boolean);
 }
+// Retur ke supplier: stok berkurang (tidak boleh minus), tercatat di Buku Mutasi, dan di riwayat nota pembelian.
+function buatReturSupplier(id, daftar, tanggal, alasan, bentuk) {
+  if (!siapPembelian()) throw new Error('Riwayat pembelian masih dimuat.');
+  if (!userAdmin) throw new Error('Login admin dulu untuk mencatat retur.');
+  if (!daftar.length) throw new Error('Isi jumlah retur minimal pada satu barang.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(tanggal || '')) throw new Error('Tanggal retur wajib diisi.');
+  alasan = String(alasan || '').trim();
+  if (!alasan) throw new Error('Alasan retur wajib diisi (mis. rusak, salah barang, kadaluarsa).');
+  if (!BENTUK_RETUR_SUP[bentuk]) bentuk = 'belum';
+  if (new Set(daftar.map(d => d.n)).size !== daftar.length) throw new Error('Barang yang sama terisi dua kali.');
+  let retur;
+  atomik(() => {
+    const semua = ambilPembelian(), b = semua.find(x => x.id === id);
+    if (!b) throw new Error('Pembelian tidak ditemukan.');
+    const produk = ambilProduk(), items = [];
+    for (const d of daftar) {
+      const i = b.items[d.n];
+      if (!i) throw new Error('Barang di nota tidak ditemukan.');
+      if (!Number.isSafeInteger(d.qty) || d.qty < 1) throw new Error(`Jumlah retur ${i.nama} harus bilangan bulat minimal 1.`);
+      if (d.qty > maksReturSup(b, d.n)) throw new Error(`Retur ${i.nama} melebihi sisa yang bisa diretur (${maksReturSup(b, d.n)} ${i.satuan}).`);
+      const w = cariWarna(produk, i);
+      if (!w) throw new Error(`Varian ${i.nama} ${[i.warna, i.ukuran].filter(Boolean).join(' ')} sudah tidak ada di produk.`);
+      w.stok -= d.qty * (i.isi || 1);
+      if (w.stok < 0) throw new Error(`Stok ${i.nama} ${[i.warna, i.ukuran].filter(Boolean).join(' ')} tidak cukup untuk diretur (sebagian sudah terjual atau terpakai).`);
+      items.push({ n: d.n, productId: i.productId, nama: i.nama, warna: i.warna, ukuran: i.ukuran || '', kemasan: i.kemasan, satuan: i.satuan, isi: i.isi || 1, qty: d.qty, harga: i.harga });
+    }
+    const urut = semua.reduce((m, x) => Math.max(m, ...(x.returSup || []).map(r => r.urut || 0)), 0) + 1;
+    const nomor = 'RTS-' + String(urut).padStart(4, '0');
+    stokKonteks({ j: 'retur-sup', r: nomor, k: `${b.nomor} · ${b.supplier || 'Tanpa supplier'} · ${alasan}`.slice(0, 160) }, () => simpanProduk(produk));
+    retur = { id: 'rs' + Date.now() + '-' + urut, urut, nomor, tanggal, dibuat: new Date().toISOString(), alasan, bentuk, items };
+    b.returSup = [...(b.returSup || []), retur];
+    tulis(KUNCI.pembelian, semua);
+  });
+  return retur;
+}
 // Membatalkan pembelian: stok yang dulu ditambahkan dikurangi lagi (tidak boleh jadi minus). Harga modal tidak dikembalikan.
 function hapusPembelian(id) {
   if (!siapPembelian()) throw new Error('Riwayat pembelian masih dimuat.');
   atomik(() => {
     const semua = ambilPembelian(), b = semua.find(x => x.id === id);
     if (!b) throw new Error('Pembelian tidak ditemukan.');
+    if ((b.returSup || []).length) throw new Error('Pembelian ini sudah punya retur ke supplier, jadi tidak bisa dibatalkan (retur yang tercatat tidak boleh dihapus).');
     const produk = ambilProduk();
     for (const i of b.items) {
       const w = cariWarna(produk, i);
@@ -4970,6 +5030,39 @@ formBeli.addEventListener('submit', e => {
   alert(`Pembelian ${b.nomor} tersimpan. Stok sudah bertambah.`
     + (b.naikModal.length ? `\n\n⚠️ HARGA MODAL NAIK lebih dari 5% — pertimbangkan menaikkan harga jual:\n\n` + b.naikModal.map(n => `• ${n.nama}: modal ${rupiah(n.lama)} → ${rupiah(n.baru)} (+${n.persen}%)\n  Harga jual sekarang ${rupiah(n.harga)}${n.saran ? `, saran minimal ${rupiah(n.saran)} per ${n.satuan} (margin tetap)` : ''}`).join('\n') : ''));
 });
+const dialogReturSup = document.getElementById('dialogReturSup'), formReturSup = document.getElementById('formReturSup');
+let idReturSup = null;
+formReturSup.elements.bentuk.innerHTML = Object.entries(BENTUK_RETUR_SUP).map(([k, v]) => `<option value="${k}">${aman(v)}</option>`).join('');
+function bukaReturSup(id) {
+  const b = ambilPembelian().find(x => x.id === id);
+  if (!b) return alert('Pembelian tidak ditemukan.');
+  if (!userAdmin) return alert('Login admin dulu untuk mencatat retur.');
+  const baris = b.items.map((i, n) => ({ i, n, maks: maksReturSup(b, n) })).filter(x => x.maks > 0);
+  if (!baris.length) return alert('Semua barang di nota ini sudah diretur.');
+  idReturSup = id;
+  document.getElementById('infoReturSup').textContent = `${b.nomor} · ${b.supplier || 'Tanpa supplier'} · ${tglBeli(b.tanggal)}. Isi jumlah barang yang dikembalikan ke supplier.`;
+  document.getElementById('isiReturSup').innerHTML = `<table><thead><tr><th>Barang</th><th class="angka">Maks.</th><th>Retur</th></tr></thead><tbody>${baris.map(({ i, n, maks }) =>
+    `<tr><td>${aman(i.nama)}<br><small class="redup">${aman([namaVar(i), rupiah(i.harga) + '/' + i.satuan].filter(Boolean).join(' · '))}</small></td><td class="angka">${maks} ${aman(i.satuan)}</td>
+     <td><input type="number" class="qty-retur-sup" data-n="${n}" min="0" max="${maks}" step="1" placeholder="0" style="width:80px;margin:0"></td></tr>`).join('')}</tbody></table>`;
+  formReturSup.elements.tanggal.value = tglHariIni();
+  formReturSup.elements.alasan.value = '';
+  formReturSup.elements.bentuk.value = 'belum';
+  dialogReturSup.showModal();
+}
+document.getElementById('btnBatalReturSup').addEventListener('click', () => dialogReturSup.close());
+formReturSup.addEventListener('submit', e => {
+  e.preventDefault();
+  const inputs = [...formReturSup.querySelectorAll('.qty-retur-sup')];
+  if (inputs.some(x => x.validity.badInput)) return alert('Jumlah retur harus angka.');
+  const daftar = inputs.map(x => ({ n: Number(x.dataset.n), qty: Number(x.value || 0) })).filter(x => x.qty !== 0);
+  if (daftar.some(x => !Number.isSafeInteger(x.qty) || x.qty < 0)) return alert('Jumlah retur harus bilangan bulat positif.');
+  let r;
+  try { r = buatReturSupplier(idReturSup, daftar, formReturSup.elements.tanggal.value, formReturSup.elements.alasan.value, formReturSup.elements.bentuk.value); }
+  catch (err) { return alert(err.message); }
+  dialogReturSup.close();
+  tampilPembelian(); tampilProduk();
+  alert(`Retur ${r.nomor} tersimpan. Stok sudah dikurangi dan tercatat di Buku Mutasi Stok.`);
+});
 const dialogBeliTerbuka = () => document.getElementById('detailPembelian').open;
 function tampilPembelian() {
   const el = document.getElementById('riwayatBeli');
@@ -4979,23 +5072,40 @@ function tampilPembelian() {
   const kata = document.getElementById('cariBeli').value.trim().toLowerCase();
   const cocok = b => !kata || [b.nomor, b.supplier, b.catatan, ...b.items.map(i => `${i.nama} ${i.warna} ${i.ukuran}`), ...(b.biaya || []).map(x => x.ket)].join(' ').toLowerCase().includes(kata);
   const hasil = semua.filter(cocok).sort((a, b) => (b.tanggal || '').localeCompare(a.tanggal || '') || b.urutan - a.urutan);
-  const jumlahTotal = hasil.reduce((t, b) => t + totalBeli(b), 0);
+  const jumlahTotal = hasil.reduce((t, b) => t + totalBeliBersih(b), 0);
   el.innerHTML = !semua.length ? '<p class="redup">Belum ada pembelian.</p>' : !hasil.length ? '<p class="redup">Tidak ada pembelian yang cocok.</p>'
     : `<p><small class="redup">${hasil.length} pembelian${kata ? ' (hasil pencarian)' : ''} · total ${rupiah(jumlahTotal)}</small></p>` + hasil.slice(0, batasBeli).map(b => `
     <article class="pesanan"><div class="kepala"><div><strong>${aman(b.supplier || 'Tanpa supplier')}</strong><br><small class="redup">${aman(b.nomor)} · ${tglBeli(b.tanggal)}</small></div>
-      <div><strong>${rupiah(totalBeli(b))}</strong></div></div>
+      <div><strong>${rupiah(totalBeliBersih(b))}</strong>${nilaiReturSup(b) ? `<br><small class="redup">awal ${rupiah(totalBeli(b))} · retur −${rupiah(nilaiReturSup(b))}</small>` : ''}</div></div>
       ${b.catatan ? `<div><small>Catatan: ${aman(b.catatan)}</small></div>` : ''}
       ${(b.modal || []).length ? `<div><small class="redup">Modal per satuan terkecil: ${aman(b.modal.map(m => `${m.nama} ${rupiah(m.modalBaru)}`).join(', '))}${b.modalDiperbarui ? '' : ' (modal produk tidak diubah)'}</small></div>` : ''}
       ${(b.naikModal || []).length ? `<div class="habis"><small>⚠️ Modal naik: ${aman(b.naikModal.map(n => `${n.nama} +${n.persen}%`).join(', '))} — cek harga jual.</small></div>` : ''}
       <div class="gulir"><table><thead><tr><th>Barang</th><th class="angka">Jumlah</th><th class="angka">Harga beli</th><th class="angka">Subtotal</th></tr></thead><tbody>${
         b.items.map(i => `<tr><td>${aman(i.nama)}<br><small class="redup">${aman(namaVar(i) || '–')}</small></td><td class="angka">${i.qty} ${aman(i.satuan)}</td><td class="angka">${rupiah(i.harga)}</td><td class="angka">${rupiah(i.qty * i.harga)}</td></tr>`).join('')}${
         (b.biaya || []).map(x => `<tr><td colspan="3"><small>Biaya: ${aman(x.ket)}</small></td><td class="angka">${rupiah(x.jumlah)}</td></tr>`).join('')}</tbody></table></div>
-      <div class="aksi"><button class="bahaya" data-hapus-beli="${aman(b.id)}">Batalkan pembelian</button></div></article>`).join('')
+      <div class="aksi"><button type="button" data-retur-beli="${aman(b.id)}">Retur ke supplier</button> <button class="bahaya" data-hapus-beli="${aman(b.id)}">Batalkan pembelian</button></div>
+      ${(b.returSup || []).length ? `<div><small class="redup">Retur: ${(b.returSup).map(r => aman(r.nomor)).join(', ')} (lihat di Riwayat retur ke supplier)</small></div>` : ''}</article>`).join('')
       + (hasil.length > batasBeli ? `<button type="button" class="lebar" id="beliLagi">Tampilkan lebih banyak</button>` : '');
+  tampilReturSup(semua, kata);
+}
+function tampilReturSup(semua, kata) {
+  const el = document.getElementById('riwayatReturSup');
+  const baris = semua.flatMap(b => (b.returSup || []).map(r => ({ b, r })))
+    .filter(({ b, r }) => !kata || [r.nomor, b.nomor, b.supplier, r.alasan, BENTUK_RETUR_SUP[r.bentuk], ...r.items.map(i => `${i.nama} ${i.warna} ${i.ukuran}`)].join(' ').toLowerCase().includes(kata))
+    .sort((x, y) => (y.r.tanggal || '').localeCompare(x.r.tanggal || '') || (y.r.urut || 0) - (x.r.urut || 0));
+  if (!baris.length) { el.innerHTML = `<p class="redup">${kata ? 'Tidak ada retur yang cocok.' : 'Belum ada retur ke supplier.'}</p>`; return; }
+  el.innerHTML = `<p><small class="redup">${baris.length} retur · total ${rupiah(baris.reduce((t, { r }) => t + r.items.reduce((u, i) => u + i.qty * i.harga, 0), 0))}</small></p>
+    <div class="gulir"><table><thead><tr><th>No / tanggal</th><th>Supplier / nota</th><th>Barang</th><th class="angka">Nilai</th><th>Alasan / pengembalian</th></tr></thead><tbody>${baris.map(({ b, r }) => `<tr>
+      <td><strong>${aman(r.nomor)}</strong><br><small class="redup">${tglBeli(r.tanggal)}</small></td>
+      <td>${aman(b.supplier || 'Tanpa supplier')}<br><small class="redup">${aman(b.nomor)}</small></td>
+      <td><small>${aman(r.items.map(i => `${i.nama} ${namaVar(i)} ×${i.qty} ${i.satuan}`.replace(/\s+/g, ' ')).join(', '))}</small></td>
+      <td class="angka">${rupiah(r.items.reduce((u, i) => u + i.qty * i.harga, 0))}</td>
+      <td><small>${aman(r.alasan)}<br><span class="redup">${aman(BENTUK_RETUR_SUP[r.bentuk] || '')}</span></small></td></tr>`).join('')}</tbody></table></div>`;
 }
 document.getElementById('cariBeli').addEventListener('input', () => { batasBeli = 30; tampilPembelian(); });
 document.getElementById('riwayatBeli').addEventListener('click', e => {
   if (e.target.id === 'beliLagi') { batasBeli += 30; return tampilPembelian(); }
+  if (e.target.dataset.returBeli) return bukaReturSup(e.target.dataset.returBeli);
   const id = e.target.dataset.hapusBeli;
   if (!id) return;
   if (!confirm('Batalkan pembelian ini? Stok yang tadi ditambahkan akan dikurangi lagi (harga modal produk tidak dikembalikan).')) return;
@@ -5064,13 +5174,13 @@ function gambarHis(d) {
     if (!daftar.length) { el.innerHTML = '<p class="redup">Tidak ada pembelian yang cocok.</p>'; return; }
     const peta = hisKelompok(daftar, b => mode === 'sup' ? normNama(b.supplier) : b.tanggal);
     const grup = [...peta.values()].slice(0, HIS_MAKS_KELOMPOK);
-    el.innerHTML = `<p><small class="redup">${daftar.length} pembelian dalam ${peta.size} ${mode === 'sup' ? 'supplier' : 'tanggal'} · total ${rupiah(daftar.reduce((t, b) => t + totalBeli(b), 0))}</small></p>` + grup.map(g => {
+    el.innerHTML = `<p><small class="redup">${daftar.length} pembelian dalam ${peta.size} ${mode === 'sup' ? 'supplier' : 'tanggal'} · total ${rupiah(daftar.reduce((t, b) => t + totalBeliBersih(b), 0))} (setelah retur supplier)</small></p>` + grup.map(g => {
       const judul = mode === 'sup' ? aman(g[0].supplier || 'Tanpa supplier') : tglPanjangHis(g[0].tanggal);
-      return `<details class="h-grup"><summary><strong>${judul}</strong> <small class="redup">${g.length} pembelian · ${rupiah(g.reduce((t, b) => t + totalBeli(b), 0))}</small></summary>
+      return `<details class="h-grup"><summary><strong>${judul}</strong> <small class="redup">${g.length} pembelian · ${rupiah(g.reduce((t, b) => t + totalBeliBersih(b), 0))}</small></summary>
         <div class="gulir"><table><thead><tr><th>No</th><th>${mode === 'sup' ? 'Tanggal' : 'Supplier'}</th><th>Barang</th><th class="angka">Total</th></tr></thead><tbody>${g.map(b => `<tr><td>${aman(b.nomor)}</td>
           <td>${mode === 'sup' ? tglBeli(b.tanggal) : aman(b.supplier || '–')}</td>
           <td><small>${aman(b.items.map(i => `${i.nama} ${namaVar(i)} ×${i.qty} ${i.satuan}`.replace(/\s+/g, ' ')).join(', ')).slice(0, 220)}</small>${(b.biaya || []).length ? `<br><small class="redup">Biaya: ${aman(b.biaya.map(x => `${x.ket} ${rupiah(x.jumlah)}`).join(', '))}</small>` : ''}</td>
-          <td class="angka">${rupiah(totalBeli(b))}</td></tr>`).join('')}</tbody></table></div></details>`;
+          <td class="angka">${rupiah(totalBeliBersih(b))}${nilaiReturSup(b) ? `<br><small class="habis">retur −${rupiah(nilaiReturSup(b))}</small>` : ''}</td></tr>`).join('')}</tbody></table></div></details>`;
     }).join('');
   }
 }
@@ -5402,6 +5512,15 @@ function kasirCariProduk(teks) {
   const semua = lihatProduk();
   const kode = cariProdukKode(semua, teks);
   if (kode) return [kode];
+  // Hasil scan sering membawa tambahan (spasi, tanda hubung, awalan/akhiran, atau isi QR berupa tautan/teks panjang):
+  // cocokkan tanpa tanda baca, lalu cari kode produk yang "terkandung" di hasil scan.
+  const rapat = x => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const tr = rapat(teks);
+  if (tr) {
+    const sama = semua.filter(p => p.kode && rapat(p.kode) === tr);
+    if (sama.length === 1) return sama;
+    if (tr.length >= 6) { const isi = semua.filter(p => p.kode && rapat(p.kode).length >= 4 && tr.includes(rapat(p.kode))); if (isi.length === 1) return isi; }
+  }
   const kata = teks.toLowerCase().split(/\s+/).filter(Boolean);
   return semua.filter(p => { const t = [p.nama, p.kode, p.kategori, ...p.warna.map(w => w.nama)].join(' ').toLowerCase(); return kata.every(k => t.includes(k)); });
 }
@@ -5572,23 +5691,55 @@ function pasangKasir() {
   const tutupKamera = () => { jalan = false; if (aliran) aliran.getTracks().forEach(t => t.stop()); aliran = null; if (kEl('dialogKamera').open) kEl('dialogKamera').close(); kEl('kScan').focus(); };
   kEl('kTutupKamera').addEventListener('click', tutupKamera);
   kEl('dialogKamera').addEventListener('close', () => { jalan = false; if (aliran) aliran.getTracks().forEach(t => t.stop()); aliran = null; });
+  // Pembaca: BarcodeDetector bawaan browser (Chrome Android/PC); jika tidak ada, pakai jsQR (khusus QR) yang dimuat dari internet
+  let jsqrMuat = null;
+  const muatJsQR = () => jsqrMuat || (jsqrMuat = new Promise((ok, tak) => {
+    if (window.jsQR) return ok(window.jsQR);
+    const sc = document.createElement('script');
+    sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js';
+    sc.onload = () => window.jsQR ? ok(window.jsQR) : tak(new Error('pustaka QR tidak termuat'));
+    sc.onerror = () => { jsqrMuat = null; tak(new Error('gagal memuat pustaka QR (periksa internet)')); };
+    document.head.appendChild(sc);
+  }));
+  const info = t => { kEl('kInfoKamera').textContent = t; };
   kEl('kKamera').addEventListener('click', async () => {
-    if (!('BarcodeDetector' in window)) return alert('Browser ini belum mendukung scan kamera. Pakai alat scan barcode (USB/Bluetooth) atau ketik kodenya. Chrome di Android/PC biasanya mendukung.');
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return alert('Kamera tidak bisa diakses (butuh https dan izin kamera).');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return alert('Kamera tidak bisa diakses. Halaman harus dibuka lewat https dan kamera harus diizinkan di browser.');
     try {
-      aliran = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      aliran = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+      try { const tr = aliran.getVideoTracks()[0]; const kap = tr.getCapabilities ? tr.getCapabilities() : {}; if (kap.focusMode && kap.focusMode.includes('continuous')) await tr.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch (e) { /* fokus otomatis tidak bisa diatur: abaikan */ }
       const v = kEl('kVideo'); v.srcObject = aliran; await v.play();
       kEl('dialogKamera').showModal();
-      const det = new BarcodeDetector();
+      let baca; // fungsi yang mengembalikan teks hasil baca dari frame saat ini (atau '')
+      if ('BarcodeDetector' in window) {
+        const det = new BarcodeDetector();
+        baca = async () => { const h = await det.detect(v); return (h[0] && h[0].rawValue) || ''; };
+        info('Kamera aktif. Arahkan barcode / QR, dekatkan sampai tajam…');
+      } else {
+        info('Memuat pembaca QR…');
+        const jsQR = await muatJsQR();
+        const kanvas = document.createElement('canvas'), ctx2 = kanvas.getContext('2d', { willReadFrequently: true });
+        baca = async () => {
+          if (!v.videoWidth) return '';
+          const skala = Math.min(1, 900 / v.videoWidth);
+          kanvas.width = Math.round(v.videoWidth * skala); kanvas.height = Math.round(v.videoHeight * skala);
+          ctx2.drawImage(v, 0, 0, kanvas.width, kanvas.height);
+          const d = ctx2.getImageData(0, 0, kanvas.width, kanvas.height);
+          const h = jsQR(d.data, d.width, d.height, { inversionAttempts: 'attemptBoth' });
+          return h ? h.data : '';
+        };
+        info('Kamera aktif (mode QR). Arahkan QR, dekatkan sampai tajam…');
+      }
       jalan = true;
+      let sepi = 0, kosongSejak = 0;
       const putar = async () => {
         if (!jalan) return;
         try {
-          const hasil = await det.detect(v);
-          const kode = hasil[0] && hasil[0].rawValue;
-          if (kode && (kode !== terakhir.kode || Date.now() - terakhir.t > 1800)) { terakhir = { kode, t: Date.now() }; kEl('kInfoKamera').textContent = 'Terbaca: ' + kode; kasirProses(kode); }
+          const kode = await baca();
+          // kode yang sama baru dihitung lagi setelah sempat hilang dari pandangan kamera (±1 detik), supaya tidak bertambah sendiri saat barcode masih di depan kamera
+          if (kode) { sepi = 0; kosongSejak = 0; if (kode !== terakhir.kode || terakhir.lepas) { terakhir = { kode, t: Date.now(), lepas: false }; info('Terbaca: ' + kode.slice(0, 60)); kasirProses(kode); } }
+          else { if (!kosongSejak) kosongSejak = Date.now(); if (Date.now() - kosongSejak > 1000) terakhir.lepas = true; if (++sepi === 50) info('Belum terbaca. Dekatkan / jauhkan sedikit sampai gambar tajam, pastikan cukup terang.'); }
         } catch (e) { /* frame belum siap */ }
-        setTimeout(putar, 250);
+        setTimeout(putar, 200);
       };
       putar();
     } catch (err) { tutupKamera(); alert('Kamera tidak bisa dibuka: ' + (err.message || err.name)); }
