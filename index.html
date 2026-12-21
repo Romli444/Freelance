@@ -595,6 +595,7 @@ button.bagikan:hover { background: #f2f4f7; }
         <fieldset class="kemasan-form"><legend>Printer Bluetooth (percobaan)</legend>
           <small class="redup">Untuk mengecek apakah printer thermal Anda bisa dicetak langsung dari Chrome di Android tanpa aplikasi tambahan. Nyalakan printer, lalu tekan tombol di bawah dan pilih printernya dari daftar. Hanya berfungsi untuk printer Bluetooth BLE, di Chrome (Android atau PC), lewat HTTPS.</small>
           <div class="aksi" style="margin-top:8px"><button type="button" id="btnTesPrinter" class="kecil">Sambung printer &amp; tes cetak</button></div>
+          <label>Cara cetak langsung <select id="pilihModeBT"><option value="gambar">Gambar (rapi seperti RawBT, sedikit lebih lama)</option><option value="teks">Teks (cepat, huruf bawaan printer)</option></select></label>
           <pre id="infoPrinter" class="redup" style="white-space:pre-wrap;font-size:.8rem;margin:8px 0 0"></pre>
         </fieldset>
         <button class="utama">Simpan Pengaturan</button>
@@ -6072,53 +6073,120 @@ async function bitmapLogoPrinter(src, lebarMaks) {
     return [...[0x1d, 0x76, 0x30, 0, bpb & 255, bpb >> 8, h & 255, h >> 8], ...out];
   } catch (e) { return null; }
 }
-// Susun struk (58 mm = 32 kolom, 80 mm = 48 kolom) sebagai perintah ESC/POS. Isinya mengikuti struk di layar.
-async function escposNota(p, toko, jenis) {
+// Susunan isi struk (bahan untuk dua cara cetak: huruf printer atau gambar). Isinya mengikuti struk di layar.
+function susunStruk(p, toko, jenis) {
+  const o = [], rp = n => rupiah(n).replace(/\u00a0/g, ' ');
+  const t = (s, x = {}) => o.push({ k: 't', s: String(s ?? ''), ...x });
+  const kk = (l, r, x = {}) => o.push({ k: 'kk', l: String(l ?? ''), r: String(r ?? ''), ...x });
+  const g = () => o.push({ k: 'g' });
+  if (toko.logoBW || toko.logo) o.push({ k: 'logo' }); else t(toko.nama, { c: 1, b: 1, z: 2 });
+  if (toko.alamat) t(toko.alamat, { c: 1 });
+  if (toko.telepon) t('Telp/WA: ' + toko.telepon, { c: 1 });
+  o.push({ k: 'sp', n: 1 });
+  if (jenis !== 'asli') t('NOTA ORDER', { c: 1, b: 1 });
+  t('No : ' + p.nomor); t('Order: ' + tanggal(p.dibuat));
+  if (jenis === 'asli') t('Nota : ' + tanggal(p.selesaiPada || p.dibuat));
+  t('Plg: ' + p.namaPelanggan + (p.pelangganKode ? ' (' + p.pelangganKode + ')' : ''));
+  if (p.telepon) t('Telp: ' + p.telepon);
+  if (p.alamat) t('Almt: ' + p.alamat);
+  if (p.catatan) t('Cat : ' + p.catatan);
+  g();
+  for (const i of p.items) {
+    t(i.nama + kurungVar(i), { b: 1 });
+    if (i.catatan) t('* ' + i.catatan);
+    if (i.hargaAsal > i.harga) t(`Normal ${rp(i.hargaAsal)}, diskon ${rp(i.hargaAsal - i.harga)}/satuan`);
+    kk(`${teksJumlah(i)} x ${rp(i.harga)}`, rp(i.harga * i.qty));
+  }
+  g();
+  if (hematNota(p) > 0) { kk('Sebelum diskon', rp(sebelumDiskonNota(p))); kk('Diskon', '-' + rp(hematNota(p))); }
+  kk('TOTAL' + (hematNota(p) > 0 ? ' BAYAR' : ''), rp(p.total), { b: 1, z: 1.3 });
+  if ((p.retur || []).length) { g(); t('Retur:'); for (const i of p.retur.flatMap(r => r.items)) kk(`${i.nama} x${i.qty}`, '-' + rp(i.qty * i.harga)); kk('SETELAH RETUR', rp(p.total - nilaiRetur(p)), { b: 1 }); }
+  g();
+  t('Pembayaran:'); t(teksBayarNota(p), { b: 1 });
+  if (toko.rekening && jenis !== 'order') { g(); t('TRANSFER KE REKENING', { c: 1 }); t(toko.rekening, { c: 1, b: 1 }); }
+  if (toko.catatanNota) { g(); t(toko.catatanNota, { c: 1 }); }
+  o.push({ k: 'sp', n: 3 });
+  return o;
+}
+const modeCetakBT = () => { try { return localStorage.getItem('app_mode_bt') === 'teks' ? 'teks' : 'gambar'; } catch (e) { return 'gambar'; } };
+// Cara 1 (teks): huruf bawaan printer, data kecil dan cepat
+async function escposTeks(p, toko, jenis) {
   const kol = toko.ukuranNota === '80' ? 48 : 32, b = [];
-  // Garis pemisah digambar sebagai bitmap padat (bukan deretan tanda '-', yang tampak putus-putus)
-  const garisPadat = () => { const bpb = kol * 3 / 2; b.push(0x1d, 0x76, 0x30, 0, bpb & 255, bpb >> 8, 3, 0); for (let n = 0; n < bpb * 3; n++) b.push(0xff); b.push(0x0a); };
-  const rp = n => asciiPrinter(rupiah(n));
+  const garisPadat = () => { const bpb = kol * 3 / 2; b.push(0x1d, 0x76, 0x30, 0, bpb & 255, bpb >> 8, 2, 0); for (let n = 0; n < bpb * 2; n++) b.push(0xff); b.push(0x0a); };
   const teks = t => { for (const c of new TextEncoder().encode(asciiPrinter(t))) b.push(c); };
   const bungkus = (t, w = kol) => { const hasil = []; for (const para of asciiPrinter(t).split('\n')) { let sisa = para.trim(); if (!sisa) { hasil.push(''); continue; } while (sisa.length > w) { let k = sisa.lastIndexOf(' ', w); if (k < w / 3) k = w; hasil.push(sisa.slice(0, k).trimEnd()); sisa = sisa.slice(k).trimStart(); } hasil.push(sisa); } return hasil; };
   const baris = t => { for (const l of bungkus(t)) { teks(l); b.push(0x0a); } };
-  const kiKa = (kiri, kanan) => { kiri = asciiPrinter(kiri); kanan = asciiPrinter(kanan); if (kiri.length + kanan.length + 1 > kol) { const ls = bungkus(kiri, kol); const terakhir = ls.pop(); ls.forEach(l => { teks(l); b.push(0x0a); }); if (terakhir.length + kanan.length + 1 <= kol) { teks(terakhir + ' '.repeat(kol - terakhir.length - kanan.length) + kanan); b.push(0x0a); } else { teks(terakhir); b.push(0x0a); teks(' '.repeat(Math.max(0, kol - kanan.length)) + kanan); b.push(0x0a); } return; } teks(kiri + ' '.repeat(kol - kiri.length - kanan.length) + kanan); b.push(0x0a); };
+  const kiKa = (kiri, kanan) => { kiri = asciiPrinter(kiri); kanan = asciiPrinter(kanan); const ls = bungkus(kiri, kol); const terakhir = ls.pop() || ''; ls.forEach(l => { teks(l); b.push(0x0a); }); if (terakhir.length + kanan.length + 1 <= kol) { teks(terakhir + ' '.repeat(kol - terakhir.length - kanan.length) + kanan); b.push(0x0a); } else { teks(terakhir); b.push(0x0a); teks(' '.repeat(Math.max(0, kol - kanan.length)) + kanan); b.push(0x0a); } };
   const rata = n => b.push(0x1b, 0x61, n), tebal = a => b.push(0x1b, 0x45, a ? 1 : 0), besar = a => b.push(0x1d, 0x21, a ? 0x01 : 0x00);
   b.push(0x1b, 0x40);
-  const sumberLogo = toko.logoBW || toko.logo || '';
-  const logo = sumberLogo ? await bitmapLogoPrinter(sumberLogo, kol === 48 ? 320 : 240) : null;
-  rata(1);
-  if (logo) { b.push(...logo, 0x0a); } else { tebal(true); besar(true); baris(toko.nama); besar(false); tebal(false); }
-  if (toko.alamat) baris(toko.alamat);
-  if (toko.telepon) baris('Telp/WA: ' + toko.telepon);
-  rata(0);
-  b.push(0x0a);
-  if (jenis !== 'asli') { rata(1); tebal(true); baris('NOTA ORDER'); tebal(false); rata(0); }
-  baris('No : ' + p.nomor); baris('Order: ' + tanggal(p.dibuat));
-  if (jenis === 'asli') baris('Nota : ' + tanggal(p.selesaiPada || p.dibuat));
-  baris('Plg: ' + p.namaPelanggan + (p.pelangganKode ? ' (' + p.pelangganKode + ')' : ''));
-  if (p.telepon) baris('Telp: ' + p.telepon);
-  if (p.alamat) baris('Almt: ' + p.alamat);
-  if (p.catatan) baris('Cat : ' + p.catatan);
-  garisPadat();
-  for (const i of p.items) {
-    tebal(true); baris(i.nama + kurungVar(i)); tebal(false);
-    if (i.catatan) baris('* ' + i.catatan);
-    if (i.hargaAsal > i.harga) baris(`Normal ${rp(i.hargaAsal)}, diskon ${rp(i.hargaAsal - i.harga)}/satuan`);
-    kiKa(`${teksJumlah(i)} x ${rp(i.harga)}`, rp(i.harga * i.qty));
+  for (const op of susunStruk(p, toko, jenis)) {
+    if (op.k === 'logo') { const l = await bitmapLogoPrinter(toko.logoBW || toko.logo, kol === 48 ? 320 : 240); rata(1); if (l) b.push(...l, 0x0a); else baris(toko.nama); rata(0); }
+    else if (op.k === 'sp') for (let n = 0; n < op.n; n++) b.push(0x0a);
+    else if (op.k === 'g') garisPadat();
+    else if (op.k === 't') { rata(op.c ? 1 : 0); tebal(op.b); besar(op.z >= 2); baris(op.s); besar(false); tebal(false); rata(0); }
+    else if (op.k === 'kk') { tebal(op.b); kiKa(op.l, op.r); tebal(false); }
   }
-  garisPadat();
-  if (hematNota(p) > 0) { kiKa('Sebelum diskon', rp(sebelumDiskonNota(p))); kiKa('Diskon', '-' + rp(hematNota(p))); }
-  tebal(true); besar(kol === 32 ? false : true); kiKa('TOTAL' + (hematNota(p) > 0 ? ' BAYAR' : ''), rp(p.total)); besar(false); tebal(false);
-  if ((p.retur || []).length) { garisPadat(); baris('Retur:'); for (const i of p.retur.flatMap(r => r.items)) kiKa(`${i.nama} x${i.qty}`, '-' + rp(i.qty * i.harga)); tebal(true); kiKa('SETELAH RETUR', rp(p.total - nilaiRetur(p))); tebal(false); }
-  garisPadat();
-  baris('Pembayaran:'); tebal(true); baris(teksBayarNota(p)); tebal(false);
-  if (toko.rekening && jenis !== 'order') { garisPadat(); rata(1); baris('TRANSFER KE REKENING'); tebal(true); baris(toko.rekening); tebal(false); rata(0); }
-  if (toko.catatanNota) { garisPadat(); rata(1); baris(toko.catatanNota); rata(0); }
-  b.push(0x0a, 0x0a, 0x0a, 0x0a);
+  b.push(0x0a, 0x0a, 0x0a, 0x0a, 0x0a, 0x0a);
   return new Uint8Array(b);
 }
+// Cara 2 (gambar): seluruh struk digambar lalu dikirim sebagai gambar, jadi huruf dan garisnya halus seperti hasil RawBT
+async function escposGambar(p, toko, jenis) {
+  const W = toko.ukuranNota === '80' ? 576 : 384, M = 6, area = W - 2 * M, FONT = 'Roboto, "Helvetica Neue", Arial, sans-serif';
+  const dasar = W === 576 ? 27 : 23, ops = susunStruk(p, toko, jenis);
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = 4000;
+  const cx = cv.getContext('2d', { willReadFrequently: true });
+  cx.fillStyle = '#fff'; cx.fillRect(0, 0, W, cv.height); cx.fillStyle = '#000'; cx.textBaseline = 'top';
+  let y = 6;
+  const atur = x => { const uk = Math.round(dasar * (x.z || 1)); cx.font = `${x.b ? '700 ' : '500 '}${uk}px ${FONT}`; return uk; };
+  const bungkus = (teks, lebar) => {
+    const hasil = [];
+    for (const para of String(teks).split('\n')) {
+      let baris = '';
+      for (const kata of para.split(' ')) {
+        const coba = baris ? baris + ' ' + kata : kata;
+        if (cx.measureText(coba).width <= lebar || !baris) baris = coba; else { hasil.push(baris); baris = kata; }
+      }
+      hasil.push(baris);
+    }
+    return hasil;
+  };
+  for (const op of ops) {
+    if (op.k === 'sp') y += op.n * 14;
+    else if (op.k === 'g') { cx.fillRect(M, y + 5, area, 2); y += 12; }
+    else if (op.k === 'logo') {
+      try {
+        const img = await new Promise((ok, tak) => { const im = new Image(); im.onload = () => ok(im); im.onerror = tak; im.src = toko.logoBW || toko.logo; });
+        const sk = Math.min(area * 0.66 / img.naturalWidth, 130 / img.naturalHeight, 2), w = Math.round(img.naturalWidth * sk), h = Math.round(img.naturalHeight * sk);
+        cx.drawImage(img, Math.round((W - w) / 2), y, w, h); y += h + 8;
+      } catch (e) { const uk = atur({ b: 1, z: 1.4 }); cx.textAlign = 'center'; cx.fillText(toko.nama, W / 2, y); y += uk * 1.3; cx.textAlign = 'left'; }
+    } else if (op.k === 't') {
+      const uk = atur(op);
+      for (const l of bungkus(op.s, area)) { cx.textAlign = op.c ? 'center' : 'left'; cx.fillText(l, op.c ? W / 2 : M, y); y += Math.round(uk * 1.28); }
+      cx.textAlign = 'left';
+    } else if (op.k === 'kk') {
+      const uk = atur(op), lh = Math.round(uk * 1.28), lr = cx.measureText(op.r).width;
+      const ls = bungkus(op.l, area), akhir = ls.pop() || '';
+      for (const l of ls) { cx.textAlign = 'left'; cx.fillText(l, M, y); y += lh; }
+      cx.textAlign = 'left'; cx.fillText(akhir, M, y);
+      if (cx.measureText(akhir).width + lr + 10 > area) y += lh;
+      cx.textAlign = 'right'; cx.fillText(op.r, W - M, y); cx.textAlign = 'left'; y += lh;
+    }
+  }
+  y += 20;
+  const H = Math.min(4000, Math.ceil(y / 8) * 8), px = cx.getImageData(0, 0, W, H).data, bpb = W / 8, hasil = [0x1b, 0x40];
+  for (let y0 = 0; y0 < H; y0 += 96) {
+    const h = Math.min(96, H - y0), pita = new Array(bpb * h).fill(0);
+    for (let r = 0; r < h; r++) for (let x = 0; x < W; x++) { const k = ((y0 + r) * W + x) * 4; if ((px[k] * 0.299 + px[k + 1] * 0.587 + px[k + 2] * 0.114) < 170) pita[r * bpb + (x >> 3)] |= 0x80 >> (x & 7); }
+    hasil.push(0x1d, 0x76, 0x30, 0, bpb & 255, bpb >> 8, h & 255, h >> 8, ...pita);
+  }
+  hasil.push(0x1b, 0x64, 5);
+  return new Uint8Array(hasil);
+}
+const escposNota = (p, toko, jenis) => modeCetakBT() === 'teks' ? escposTeks(p, toko, jenis) : escposGambar(p, toko, jenis);
 /* Tombol tes di Pengaturan */
 (() => {
+  const pm = document.getElementById('pilihModeBT');
+  if (pm) { pm.value = modeCetakBT(); pm.addEventListener('change', () => { try { localStorage.setItem('app_mode_bt', pm.value); } catch (e) {} }); }
   const tombol = document.getElementById('btnTesPrinter'), info = document.getElementById('infoPrinter');
   if (!tombol) return;
   const catat = t => { info.textContent += t + '\n'; };
