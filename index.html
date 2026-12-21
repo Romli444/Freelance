@@ -2152,7 +2152,7 @@ function htmlStruk(p, toko, jenis) {
     <div>No : ${aman(p.nomor)}</div>
     <div>Order: ${tanggal(p.dibuat)}</div>
     ${jenis === 'asli' ? `<div>Nota : ${tanggal(p.selesaiPada || p.dibuat)}</div>` : ''}
-    <div>Plg: ${aman(p.namaPelanggan)}${p.pelangganKode ? ' (' + aman(p.pelangganKode) + ')' : ''}</div>
+    <div>Plg: ${aman(p.namaPelanggan)}</div>
     ${p.telepon ? `<div>Telp: ${aman(p.telepon)}</div>` : ''}
     ${p.alamat ? `<div>Almt: ${aman(p.alamat).replace(/\n/g, '<br>')}</div>` : ''}
     ${p.catatan ? `<div>Cat : ${aman(p.catatan)}</div>` : ''}
@@ -6086,17 +6086,18 @@ function susunStruk(p, toko, jenis) {
   if (jenis !== 'asli') t('NOTA ORDER', { c: 1, b: 1 });
   t('No : ' + p.nomor); t('Order: ' + tanggal(p.dibuat));
   if (jenis === 'asli') t('Nota : ' + tanggal(p.selesaiPada || p.dibuat));
-  t('Plg: ' + p.namaPelanggan + (p.pelangganKode ? ' (' + p.pelangganKode + ')' : ''));
+  t('Plg: ' + p.namaPelanggan);
   if (p.telepon) t('Telp: ' + p.telepon);
   if (p.alamat) t('Almt: ' + p.alamat);
   if (p.catatan) t('Cat : ' + p.catatan);
   g();
-  for (const i of p.items) {
-    t(i.nama + kurungVar(i), { b: 1 });
+  p.items.forEach((i, n) => {
+    if (n) o.push({ k: 'sp', n: 0.7 });
+    o.push({ k: 'nm', nama: i.nama, v: labelVarian(i) });
     if (i.catatan) t('* ' + i.catatan);
     if (i.hargaAsal > i.harga) t(`Normal ${rp(i.hargaAsal)}, diskon ${rp(i.hargaAsal - i.harga)}/satuan`);
     kk(`${teksJumlah(i)} x ${rp(i.harga)}`, rp(i.harga * i.qty));
-  }
+  });
   g();
   if (hematNota(p) > 0) { kk('Sebelum diskon', rp(sebelumDiskonNota(p))); kk('Diskon', '-' + rp(hematNota(p))); }
   kk('TOTAL' + (hematNota(p) > 0 ? ' BAYAR' : ''), rp(p.total), { b: 1, z: 1.3 });
@@ -6123,6 +6124,7 @@ async function escposTeks(p, toko, jenis) {
     if (op.k === 'logo') { const l = await bitmapLogoPrinter(toko.logoBW || toko.logo, kol === 48 ? 320 : 240); rata(1); if (l) b.push(...l, 0x0a); else baris(toko.nama); rata(0); }
     else if (op.k === 'sp') for (let n = 0; n < op.n; n++) b.push(0x0a);
     else if (op.k === 'g') garisPadat();
+    else if (op.k === 'nm') { tebal(true); baris(op.nama + (op.v ? ' (' + op.v + ')' : '')); tebal(false); }
     else if (op.k === 't') { rata(op.c ? 1 : 0); tebal(op.b); besar(op.z >= 2); baris(op.s); besar(false); tebal(false); rata(0); }
     else if (op.k === 'kk') { tebal(op.b); kiKa(op.l, op.r); tebal(false); }
   }
@@ -6163,6 +6165,21 @@ async function escposGambar(p, toko, jenis) {
       const uk = atur(op);
       for (const l of bungkus(op.s, area)) { cx.textAlign = op.c ? 'center' : 'left'; cx.fillText(l, op.c ? W / 2 : M, y); y += Math.round(uk * 1.28); }
       cx.textAlign = 'left';
+    } else if (op.k === 'nm') {
+      // Nama barang tebal; warna/ukuran dikecilkan supaya muat satu baris. Kalau tetap tidak muat, turun ke baris berikutnya (tetap kecil).
+      const uk = atur({ b: 1 }), lh = Math.round(uk * 1.28), ls = bungkus(op.nama, area), akhir = ls.pop() || '';
+      for (const l of ls) { cx.fillText(l, M, y); y += lh; }
+      cx.font = `700 ${uk}px ${FONT}`; const wn = cx.measureText(akhir).width;
+      cx.fillText(akhir, M, y);
+      if (!op.v) { y += lh; continue; }
+      const tv = '(' + op.v + ')';
+      let ukv = Math.round(uk * 0.86), muat = false;
+      for (; ukv >= Math.round(uk * 0.62); ukv--) { cx.font = `500 ${ukv}px ${FONT}`; if (wn + 6 + cx.measureText(tv).width <= area) { muat = true; break; } }
+      if (muat) { cx.fillText(tv, M + wn + 6, y + (uk - ukv) * 0.8); y += lh; }
+      else {
+        y += lh; const uk2 = Math.round(uk * 0.82); cx.font = `500 ${uk2}px ${FONT}`;
+        for (const l of bungkus(tv, area)) { cx.fillText(l, M, y); y += Math.round(uk2 * 1.28); }
+      }
     } else if (op.k === 'kk') {
       const uk = atur(op), lh = Math.round(uk * 1.28), lr = cx.measureText(op.r).width;
       const ls = bungkus(op.l, area), akhir = ls.pop() || '';
