@@ -6104,6 +6104,7 @@ function susunStruk(p, toko, jenis) {
   if ((p.retur || []).length) { g(); t('Retur:'); for (const i of p.retur.flatMap(r => r.items)) kk(`${i.nama} x${i.qty}`, '-' + rp(i.qty * i.harga)); kk('SETELAH RETUR', rp(p.total - nilaiRetur(p)), { b: 1 }); }
   g();
   t('Pembayaran:'); t(teksBayarNota(p), { b: 1 });
+  if (jenis === 'asli') o.push({ k: 'stat', s: teksWm(p) === 'TEMPO' ? 'BELUM LUNAS' : 'LUNAS' });
   if (toko.rekening && jenis !== 'order') { g(); t('TRANSFER KE REKENING', { c: 1 }); t(toko.rekening, { c: 1, b: 1 }); }
   if (toko.catatanNota) { g(); t(toko.catatanNota, { c: 1 }); }
   o.push({ k: 'sp', n: 3 });
@@ -6124,6 +6125,7 @@ async function escposTeks(p, toko, jenis) {
     if (op.k === 'logo') { const l = await bitmapLogoPrinter(toko.logoBW || toko.logo, kol === 48 ? 320 : 240); rata(1); if (l) b.push(...l, 0x0a); else baris(toko.nama); rata(0); }
     else if (op.k === 'sp') for (let n = 0; n < op.n; n++) b.push(0x0a);
     else if (op.k === 'g') garisPadat();
+    else if (op.k === 'stat') { rata(1); tebal(true); besar(true); baris('[ ' + op.s + ' ]'); besar(false); tebal(false); rata(0); }
     else if (op.k === 'nm') { tebal(true); baris(op.nama + (op.v ? ' (' + op.v + ')' : '')); tebal(false); }
     else if (op.k === 't') { rata(op.c ? 1 : 0); tebal(op.b); besar(op.z >= 2); baris(op.s); besar(false); tebal(false); rata(0); }
     else if (op.k === 'kk') { tebal(op.b); kiKa(op.l, op.r); tebal(false); }
@@ -6138,7 +6140,7 @@ async function escposGambar(p, toko, jenis) {
   const cv = document.createElement('canvas'); cv.width = W; cv.height = 4000;
   const cx = cv.getContext('2d', { willReadFrequently: true });
   cx.fillStyle = '#fff'; cx.fillRect(0, 0, W, cv.height); cx.fillStyle = '#000'; cx.textBaseline = 'top';
-  let y = 6;
+  let y = 6, yTotal = 0, statTeks = '';
   const atur = x => { const uk = Math.round(dasar * (x.z || 1)); cx.font = `${x.b ? '700 ' : '500 '}${uk}px ${FONT}`; return uk; };
   const bungkus = (teks, lebar) => {
     const hasil = [];
@@ -6165,6 +6167,8 @@ async function escposGambar(p, toko, jenis) {
       const uk = atur(op);
       for (const l of bungkus(op.s, area)) { cx.textAlign = op.c ? 'center' : 'left'; cx.fillText(l, op.c ? W / 2 : M, y); y += Math.round(uk * 1.28); }
       cx.textAlign = 'left';
+    } else if (op.k === 'stat') {
+      statTeks = op.s; // digambar sebagai tanda air miring di bawah
     } else if (op.k === 'nm') {
       // Nama barang tebal; warna/ukuran dikecilkan supaya muat satu baris. Kalau tetap tidak muat, turun ke baris berikutnya (tetap kecil).
       const uk = atur({ b: 1 }), lh = Math.round(uk * 1.28), ls = bungkus(op.nama, area), akhir = ls.pop() || '';
@@ -6182,6 +6186,7 @@ async function escposGambar(p, toko, jenis) {
       }
     } else if (op.k === 'kk') {
       const uk = atur(op), lh = Math.round(uk * 1.28), lr = cx.measureText(op.r).width;
+      if (/^TOTAL/.test(op.l)) yTotal = y;
       const ls = bungkus(op.l, area), akhir = ls.pop() || '';
       for (const l of ls) { cx.textAlign = 'left'; cx.fillText(l, M, y); y += lh; }
       cx.textAlign = 'left'; cx.fillText(akhir, M, y);
@@ -6191,9 +6196,25 @@ async function escposGambar(p, toko, jenis) {
   }
   y += 20;
   const H = Math.min(4000, Math.ceil(y / 8) * 8), px = cx.getImageData(0, 0, W, H).data, bpb = W / 8, hasil = [0x1b, 0x40];
+  // Tanda air (LUNAS / BELUM LUNAS): printer thermal hanya hitam/putih, jadi dibuat berpola titik tipis supaya tulisan di bawahnya tetap terbaca
+  const lapis = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
+  let dataWm = null;
+  if (statTeks) {
+    const cw = lapis(), x = cw.getContext('2d');
+    x.translate(W / 2, Math.round(H * 0.45)); x.rotate(-50 * Math.PI / 180); x.fillStyle = '#000'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.font = `900 100px ${FONT}`; const pj = x.measureText(statTeks).width, L = Math.min(380, H * 0.7);
+    x.font = `900 ${Math.round(100 * L / pj)}px ${FONT}`; x.fillText(statTeks, 0, 0);
+    dataWm = x.getImageData(0, 0, W, H).data;
+  }
+  const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
   for (let y0 = 0; y0 < H; y0 += 96) {
     const h = Math.min(96, H - y0), pita = new Array(bpb * h).fill(0);
-    for (let r = 0; r < h; r++) for (let x = 0; x < W; x++) { const k = ((y0 + r) * W + x) * 4; if ((px[k] * 0.299 + px[k + 1] * 0.587 + px[k + 2] * 0.114) < 170) pita[r * bpb + (x >> 3)] |= 0x80 >> (x & 7); }
+    for (let r = 0; r < h; r++) for (let x = 0; x < W; x++) {
+      const yy = y0 + r, k = (yy * W + x) * 4, ambang = (bayer[(yy & 3) * 4 + (x & 3)] + 0.5) / 16;
+      let hitam = (px[k] * 0.299 + px[k + 1] * 0.587 + px[k + 2] * 0.114) < 170;
+      if (!hitam && dataWm && dataWm[k + 3] > 128 && ambang < 0.125) hitam = true;
+      if (hitam) pita[r * bpb + (x >> 3)] |= 0x80 >> (x & 7);
+    }
     hasil.push(0x1d, 0x76, 0x30, 0, bpb & 255, bpb >> 8, h & 255, h >> 8, ...pita);
   }
   hasil.push(0x1b, 0x64, 5);
