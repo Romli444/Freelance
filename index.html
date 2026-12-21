@@ -592,6 +592,11 @@ button.bagikan:hover { background: #f2f4f7; }
           <p class="redup"><small>Berlaku untuk semua produk yang tidak punya diskon sendiri. Produk tertentu bisa dikecualikan atau diberi diskon lain di form produk. Kosongkan tanggal agar berlaku terus sampai dimatikan.</small></p>
         </fieldset>
         <label>Teks di bawah nota (opsional)<textarea name="catatanNota" rows="2" maxlength="200"></textarea></label>
+        <fieldset class="kemasan-form"><legend>Printer Bluetooth (percobaan)</legend>
+          <small class="redup">Untuk mengecek apakah printer thermal Anda bisa dicetak langsung dari Chrome di Android tanpa aplikasi tambahan. Nyalakan printer, lalu tekan tombol di bawah dan pilih printernya dari daftar. Hanya berfungsi untuk printer Bluetooth BLE, di Chrome (Android atau PC), lewat HTTPS.</small>
+          <div class="aksi" style="margin-top:8px"><button type="button" id="btnTesPrinter" class="kecil">Sambung printer &amp; tes cetak</button></div>
+          <pre id="infoPrinter" class="redup" style="white-space:pre-wrap;font-size:.8rem;margin:8px 0 0"></pre>
+        </fieldset>
         <button class="utama">Simpan Pengaturan</button>
         <span id="pesanToko" role="status"></span>
       </form>
@@ -2138,8 +2143,7 @@ function htmlStruk(p, toko, jenis) {
       ${i.hargaAsal > i.harga ? `<div class="s-cat">Normal ${rp(i.hargaAsal)}, diskon ${rp(i.hargaAsal - i.harga)}/satuan</div>` : ''}
       <div class="s-baris"><span>${aman(teksJumlah(i))} x ${rp(i.harga)}</span><span>${rp(i.harga * i.qty)}</span></div></div>`).join('');
   return `
-    ${logoStruk(toko)}
-    <h2>${aman(toko.nama)}</h2>
+    ${logoStruk(toko)}${logoStruk(toko) ? '' : `<h2>${aman(toko.nama)}</h2>`}
     ${toko.alamat ? `<div class="tengah">${aman(toko.alamat).replace(/\n/g, '<br>')}</div>` : ''}
     ${toko.telepon ? `<div class="tengah">Telp/WA: ${aman(toko.telepon)}</div>` : ''}
     ${labelNota(jenis, true)}
@@ -2165,7 +2169,7 @@ function htmlNotaRetur(p, r, k) {
   const total = r.items.reduce((t, i) => t + i.qty * i.harga, 0);
   const rp = n => rupiah(n).replace(' ', '\u00a0');
   if (u === '58' || u === '80') return `<div class="nota-${u} struk struk-${temaStruk(toko)}">
-    ${logoStruk(toko)}<h2>${aman(toko.nama)}</h2>
+    ${logoStruk(toko)}${logoStruk(toko) ? '' : `<h2>${aman(toko.nama)}</h2>`}
     ${labelNota('retur', true)}
     <div>No : ${aman(no)}</div><div>Tgl: ${tanggal(r.tanggal)}</div><div>Ref: ${aman(p.nomor)}</div><div>Order: ${tanggal(p.dibuat)}</div>
     <div>Plg: ${aman(p.namaPelanggan)}</div><hr>
@@ -5998,6 +6002,41 @@ async function mulaiAplikasi() {
   segarkanToko();
   tampilkanHalaman();
 }
+/* Tes cetak langsung lewat Bluetooth BLE (Web Bluetooth) tanpa aplikasi perantara. Hanya percobaan: mengirim teks sederhana (ESC/POS). */
+(() => {
+  const tombol = document.getElementById('btnTesPrinter'), info = document.getElementById('infoPrinter');
+  if (!tombol) return;
+  const catat = t => { info.textContent += t + '\n'; };
+  const LAYANAN = ['000018f0-0000-1000-8000-00805f9b34fb', '0000ff00-0000-1000-8000-00805f9b34fb', '0000fee7-0000-1000-8000-00805f9b34fb', '0000ae30-0000-1000-8000-00805f9b34fb', '0000fff0-0000-1000-8000-00805f9b34fb', '0000ffe0-0000-1000-8000-00805f9b34fb', '0000ffe5-0000-1000-8000-00805f9b34fb', '49535343-fe7d-4ae5-8fa9-9fafd205e455', 'e7810a71-73ae-499d-8c15-faa9aef0c3f2', '00001101-0000-1000-8000-00805f9b34fb', '0000ffb0-0000-1000-8000-00805f9b34fb', '0000fea0-0000-1000-8000-00805f9b34fb'];
+  tombol.addEventListener('click', async () => {
+    info.textContent = '';
+    if (!navigator.bluetooth) return catat('Browser ini tidak mendukung Web Bluetooth. Pakai Chrome (Android atau PC) lewat HTTPS.');
+    try {
+      const alat = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: LAYANAN });
+      catat('Terpilih: ' + (alat.name || '(tanpa nama)'));
+      const server = await alat.gatt.connect();
+      const layanan = await server.getPrimaryServices();
+      catat('Layanan terbaca: ' + (layanan.length ? layanan.map(x => x.uuid.slice(4, 8)).join(', ') : 'tidak ada (printer mungkin memakai layanan lain)'));
+      let tulis = null;
+      for (const l of layanan) {
+        for (const c of await l.getCharacteristics()) { if (c.properties.write || c.properties.writeWithoutResponse) { tulis = c; break; } }
+        if (tulis) break;
+      }
+      if (!tulis) return catat('Tidak ditemukan jalur tulis. Printer ini tidak bisa dicetak langsung dari browser; pakai RawBT.');
+      const data = new TextEncoder().encode('\x1b@\n--- TES CETAK ---\nToko: ' + (document.title || 'Toko') + '\nJika ini tercetak, printer\nbisa dipakai langsung.\n\n\n\n');
+      for (let i = 0; i < data.length; i += 100) {
+        const bagian = data.slice(i, i + 100);
+        if (tulis.properties.writeWithoutResponse) await tulis.writeValueWithoutResponse(bagian); else await tulis.writeValue(bagian);
+        await new Promise(r => setTimeout(r, 30));
+      }
+      catat('Perintah cetak terkirim. Kalau kertas keluar bertuliskan TES CETAK, printer Anda cocok.');
+      alat.gatt.disconnect();
+    } catch (err) {
+      catat('Gagal: ' + (err && err.message ? err.message : err));
+      if (err && err.name === 'NotFoundError') catat('Printer tidak muncul atau tidak dipilih. Jika printer tidak ada di daftar sama sekali, kemungkinan memakai Bluetooth klasik (tidak didukung browser).');
+    }
+  });
+})();
 mulaiAplikasi();
 
 </script>
