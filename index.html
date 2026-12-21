@@ -6047,13 +6047,14 @@ window.sambungPrinterBT = async () => {
   return tulis;
 };
 window.kirimPrinterBT = async (tulis, data) => {
-  let ukuran = 100;
+  // Kirim cukup cepat: kalau data datang lebih lambat dari kecepatan cetak, kertas berhenti-jalan dan hasilnya tampak tertarik/bergaris.
+  let ukuran = 180, jeda = 8;
   for (let i = 0; i < data.length;) {
     const bagian = data.slice(i, i + ukuran);
     try { if (tulis.properties.writeWithoutResponse) await tulis.writeValueWithoutResponse(bagian); else await tulis.writeValue(bagian); }
-    catch (err) { if (ukuran > 20) { ukuran = 20; continue; } throw err; }
+    catch (err) { if (ukuran > 20) { ukuran = ukuran > 100 ? 100 : 20; jeda = ukuran === 100 ? 12 : 25; continue; } throw err; }
     i += bagian.length;
-    await new Promise(r => setTimeout(r, 25));
+    await new Promise(r => setTimeout(r, jeda));
   }
 };
 // Teks untuk printer: hanya ASCII (huruf beraksen disederhanakan)
@@ -6073,7 +6074,9 @@ async function bitmapLogoPrinter(src, lebarMaks) {
 }
 // Susun struk (58 mm = 32 kolom, 80 mm = 48 kolom) sebagai perintah ESC/POS. Isinya mengikuti struk di layar.
 async function escposNota(p, toko, jenis) {
-  const kol = toko.ukuranNota === '80' ? 48 : 32, b = [], garis = '-'.repeat(kol);
+  const kol = toko.ukuranNota === '80' ? 48 : 32, b = [];
+  // Garis pemisah digambar sebagai bitmap padat (bukan deretan tanda '-', yang tampak putus-putus)
+  const garisPadat = () => { const bpb = kol * 3 / 2; b.push(0x1d, 0x76, 0x30, 0, bpb & 255, bpb >> 8, 3, 0); for (let n = 0; n < bpb * 3; n++) b.push(0xff); b.push(0x0a); };
   const rp = n => asciiPrinter(rupiah(n));
   const teks = t => { for (const c of new TextEncoder().encode(asciiPrinter(t))) b.push(c); };
   const bungkus = (t, w = kol) => { const hasil = []; for (const para of asciiPrinter(t).split('\n')) { let sisa = para.trim(); if (!sisa) { hasil.push(''); continue; } while (sisa.length > w) { let k = sisa.lastIndexOf(' ', w); if (k < w / 3) k = w; hasil.push(sisa.slice(0, k).trimEnd()); sisa = sisa.slice(k).trimStart(); } hasil.push(sisa); } return hasil; };
@@ -6096,21 +6099,21 @@ async function escposNota(p, toko, jenis) {
   if (p.telepon) baris('Telp: ' + p.telepon);
   if (p.alamat) baris('Almt: ' + p.alamat);
   if (p.catatan) baris('Cat : ' + p.catatan);
-  baris(garis);
+  garisPadat();
   for (const i of p.items) {
     tebal(true); baris(i.nama + kurungVar(i)); tebal(false);
     if (i.catatan) baris('* ' + i.catatan);
     if (i.hargaAsal > i.harga) baris(`Normal ${rp(i.hargaAsal)}, diskon ${rp(i.hargaAsal - i.harga)}/satuan`);
     kiKa(`${teksJumlah(i)} x ${rp(i.harga)}`, rp(i.harga * i.qty));
   }
-  baris(garis);
+  garisPadat();
   if (hematNota(p) > 0) { kiKa('Sebelum diskon', rp(sebelumDiskonNota(p))); kiKa('Diskon', '-' + rp(hematNota(p))); }
   tebal(true); besar(kol === 32 ? false : true); kiKa('TOTAL' + (hematNota(p) > 0 ? ' BAYAR' : ''), rp(p.total)); besar(false); tebal(false);
-  if ((p.retur || []).length) { baris(garis); baris('Retur:'); for (const i of p.retur.flatMap(r => r.items)) kiKa(`${i.nama} x${i.qty}`, '-' + rp(i.qty * i.harga)); tebal(true); kiKa('SETELAH RETUR', rp(p.total - nilaiRetur(p))); tebal(false); }
-  baris(garis);
+  if ((p.retur || []).length) { garisPadat(); baris('Retur:'); for (const i of p.retur.flatMap(r => r.items)) kiKa(`${i.nama} x${i.qty}`, '-' + rp(i.qty * i.harga)); tebal(true); kiKa('SETELAH RETUR', rp(p.total - nilaiRetur(p))); tebal(false); }
+  garisPadat();
   baris('Pembayaran:'); tebal(true); baris(teksBayarNota(p)); tebal(false);
-  if (toko.rekening && jenis !== 'order') { baris(garis); rata(1); baris('TRANSFER KE REKENING'); tebal(true); baris(toko.rekening); tebal(false); rata(0); }
-  if (toko.catatanNota) { baris(garis); rata(1); baris(toko.catatanNota); rata(0); }
+  if (toko.rekening && jenis !== 'order') { garisPadat(); rata(1); baris('TRANSFER KE REKENING'); tebal(true); baris(toko.rekening); tebal(false); rata(0); }
+  if (toko.catatanNota) { garisPadat(); rata(1); baris(toko.catatanNota); rata(0); }
   b.push(0x0a, 0x0a, 0x0a, 0x0a);
   return new Uint8Array(b);
 }
