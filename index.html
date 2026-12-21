@@ -1006,6 +1006,7 @@ button.bagikan:hover { background: #f2f4f7; }
     <div id="isiNota" class="nota"></div>
     <div class="aksi">
       <button class="utama" id="btnCetakNota">Cetak ke printer</button>
+      <button id="btnCetakBT" hidden title="Kirim langsung ke printer thermal Bluetooth (BLE) lewat Chrome, tanpa RawBT">Cetak langsung (Bluetooth)</button>
       <button id="btnSimpanPdf">Simpan PDF (dengan stempel)</button>
       <button id="btnTutupNota">Tutup</button>
     </div>
@@ -3929,11 +3930,13 @@ async function bukaNota(id, dariAdmin = false, jenis = 'order') {
   dialogNota.dataset.ukuran = jenis === 'asli' ? '' : 'a4';
   dialogNota.dataset.judul = judulBerkas(jenis === 'asli' ? '' : 'Order', p.namaPelanggan, jenis === 'asli' ? (p.selesaiPada || p.dibuat) : p.dibuat);
   ulangNota = () => (jenis === 'asli' ? htmlNota(pesananNota(cariPesanan(id) || p), 'asli') : htmlNota(cariPesanan(id) || p, 'order'));
+  dataNotaCetak = () => ({ p: jenis === 'asli' ? pesananNota(cariPesanan(id) || p) : (cariPesanan(id) || p), jenis });
   tampilIsiNota(isi);
+  aturTombolBT(jenis);
   dialogNota.showModal();
 }
 // Isi nota + pilihan tampilan (hanya admin, hanya untuk nota ukuran A4/A5; pilihan disimpan sebagai tampilan bawaan)
-let ulangNota = null;
+let ulangNota = null, dataNotaCetak = null;
 function tampilIsiNota(isi) {
   document.getElementById('isiNota').innerHTML = isi;
   areaCetak.innerHTML = isi;
@@ -3956,10 +3959,32 @@ function bukaNotaRetur(id, idRetur) {
   dialogNota.dataset.ukuran = '';
   dialogNota.dataset.judul = judulBerkas('Retur', p.namaPelanggan, p.retur[k].tanggal);
   ulangNota = () => { const q = cariPesanan(id) || p, kk = (q.retur || []).findIndex(r => r.id === idRetur); return htmlNotaRetur(q, q.retur[kk < 0 ? k : kk], kk < 0 ? k : kk); };
+  dataNotaCetak = null;
   tampilIsiNota(isi);
+  aturTombolBT('retur');
   dialogNota.showModal();
 }
 
+const btnCetakBT = document.getElementById('btnCetakBT');
+// Cetak langsung hanya untuk nota pelanggan (struk 58 / 80 mm) dan bila browser mendukung Web Bluetooth
+function aturTombolBT(jenis) {
+  const u = ambilToko().ukuranNota;
+  btnCetakBT.hidden = !(navigator.bluetooth && jenis === 'asli' && (u === '58' || u === '80') && dataNotaCetak);
+}
+btnCetakBT.addEventListener('click', async () => {
+  const d = dataNotaCetak && dataNotaCetak();
+  if (!d) return;
+  const teks0 = btnCetakBT.textContent;
+  btnCetakBT.disabled = true;
+  try {
+    btnCetakBT.textContent = 'Menyambung printer…';
+    const tulis = await window.sambungPrinterBT();
+    btnCetakBT.textContent = 'Mencetak…';
+    await window.kirimPrinterBT(tulis, await escposNota(d.p, ambilToko(), d.jenis));
+  } catch (err) {
+    alert('Cetak langsung gagal: ' + (err && err.message ? err.message : err) + '\n\nPastikan printer menyala dan dekat, lalu coba lagi. Atau pakai tombol "Cetak ke printer" (RawBT).');
+  } finally { btnCetakBT.disabled = false; btnCetakBT.textContent = teks0; }
+});
 document.getElementById('btnTutupNota').addEventListener('click', () => dialogNota.close());
 // Stempel toko hanya untuk PDF; cetak ke printer (mis. struk thermal) tanpa stempel
 document.getElementById('btnSimpanPdf').addEventListener('click', () => cetakNota(true));
@@ -6002,38 +6027,108 @@ async function mulaiAplikasi() {
   segarkanToko();
   tampilkanHalaman();
 }
-/* Tes cetak langsung lewat Bluetooth BLE (Web Bluetooth) tanpa aplikasi perantara. Hanya percobaan: mengirim teks sederhana (ESC/POS). */
+/* ---- Cetak langsung ke printer thermal Bluetooth BLE (Web Bluetooth + ESC/POS), tanpa aplikasi perantara ---- */
+const LAYANAN_PRINTER = ['000018f0-0000-1000-8000-00805f9b34fb', '0000ff00-0000-1000-8000-00805f9b34fb', '0000fee7-0000-1000-8000-00805f9b34fb', '0000ae30-0000-1000-8000-00805f9b34fb', '0000fff0-0000-1000-8000-00805f9b34fb', '0000ffe0-0000-1000-8000-00805f9b34fb', '0000ffe5-0000-1000-8000-00805f9b34fb', '49535343-fe7d-4ae5-8fa9-9fafd205e455', 'e7810a71-73ae-499d-8c15-faa9aef0c3f2', '00001101-0000-1000-8000-00805f9b34fb', '0000ffb0-0000-1000-8000-00805f9b34fb', '0000fea0-0000-1000-8000-00805f9b34fb'];
+const printerBT = { alat: null, tulis: null };
+async function cariJalurTulis(alat) {
+  const server = alat.gatt.connected ? alat.gatt : await alat.gatt.connect();
+  const layanan = await server.getPrimaryServices();
+  for (const l of layanan) for (const c of await l.getCharacteristics()) if (c.properties.write || c.properties.writeWithoutResponse) return { tulis: c, layanan: layanan.map(x => x.uuid.slice(4, 8)) };
+  const e = new Error('Tidak ditemukan jalur tulis di printer ini (layanan: ' + (layanan.map(x => x.uuid.slice(4, 8)).join(', ') || 'tidak ada') + ').'); e.layanan = layanan; throw e;
+}
+window.sambungPrinterBT = async () => {
+  if (!navigator.bluetooth) throw new Error('Browser ini tidak mendukung Bluetooth. Pakai Chrome lewat HTTPS.');
+  if (printerBT.alat && printerBT.tulis && printerBT.alat.gatt.connected) return printerBT.tulis;
+  if (printerBT.alat) { try { printerBT.tulis = (await cariJalurTulis(printerBT.alat)).tulis; return printerBT.tulis; } catch (e) { printerBT.alat = null; printerBT.tulis = null; } }
+  const alat = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: LAYANAN_PRINTER });
+  alat.addEventListener && alat.addEventListener('gattserverdisconnected', () => { printerBT.tulis = null; });
+  const { tulis } = await cariJalurTulis(alat);
+  printerBT.alat = alat; printerBT.tulis = tulis;
+  return tulis;
+};
+window.kirimPrinterBT = async (tulis, data) => {
+  let ukuran = 100;
+  for (let i = 0; i < data.length;) {
+    const bagian = data.slice(i, i + ukuran);
+    try { if (tulis.properties.writeWithoutResponse) await tulis.writeValueWithoutResponse(bagian); else await tulis.writeValue(bagian); }
+    catch (err) { if (ukuran > 20) { ukuran = 20; continue; } throw err; }
+    i += bagian.length;
+    await new Promise(r => setTimeout(r, 25));
+  }
+};
+// Teks untuk printer: hanya ASCII (huruf beraksen disederhanakan)
+const asciiPrinter = t => String(t ?? '').replace(/[×✕]/g, 'x').replace(/[−–—]/g, '-').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\u00a0/g, ' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x20-\x7e\n]/g, '');
+// Gambar logo -> bitmap 1-bit (GS v 0), lebar maks. 256 titik; null bila gagal
+async function bitmapLogoPrinter(src, lebarMaks) {
+  try {
+    const img = await new Promise((ok, tak) => { const im = new Image(); im.onload = () => ok(im); im.onerror = tak; im.src = src; });
+    const skala = Math.min(1, lebarMaks / img.naturalWidth, 160 / img.naturalHeight);
+    const w = Math.max(8, Math.floor(img.naturalWidth * skala / 8) * 8), h = Math.max(1, Math.round(img.naturalHeight * skala));
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, w, h); cx.drawImage(img, 0, 0, w, h);
+    const px = cx.getImageData(0, 0, w, h).data, bpb = w / 8, out = new Uint8Array(bpb * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = (y * w + x) * 4; if ((px[k] * 0.299 + px[k + 1] * 0.587 + px[k + 2] * 0.114) < 140) out[y * bpb + (x >> 3)] |= 0x80 >> (x & 7); }
+    return [...[0x1d, 0x76, 0x30, 0, bpb & 255, bpb >> 8, h & 255, h >> 8], ...out];
+  } catch (e) { return null; }
+}
+// Susun struk (58 mm = 32 kolom, 80 mm = 48 kolom) sebagai perintah ESC/POS. Isinya mengikuti struk di layar.
+async function escposNota(p, toko, jenis) {
+  const kol = toko.ukuranNota === '80' ? 48 : 32, b = [], garis = '-'.repeat(kol);
+  const rp = n => asciiPrinter(rupiah(n));
+  const teks = t => { for (const c of new TextEncoder().encode(asciiPrinter(t))) b.push(c); };
+  const bungkus = (t, w = kol) => { const hasil = []; for (const para of asciiPrinter(t).split('\n')) { let sisa = para.trim(); if (!sisa) { hasil.push(''); continue; } while (sisa.length > w) { let k = sisa.lastIndexOf(' ', w); if (k < w / 3) k = w; hasil.push(sisa.slice(0, k).trimEnd()); sisa = sisa.slice(k).trimStart(); } hasil.push(sisa); } return hasil; };
+  const baris = t => { for (const l of bungkus(t)) { teks(l); b.push(0x0a); } };
+  const kiKa = (kiri, kanan) => { kiri = asciiPrinter(kiri); kanan = asciiPrinter(kanan); if (kiri.length + kanan.length + 1 > kol) { const ls = bungkus(kiri, kol); const terakhir = ls.pop(); ls.forEach(l => { teks(l); b.push(0x0a); }); if (terakhir.length + kanan.length + 1 <= kol) { teks(terakhir + ' '.repeat(kol - terakhir.length - kanan.length) + kanan); b.push(0x0a); } else { teks(terakhir); b.push(0x0a); teks(' '.repeat(Math.max(0, kol - kanan.length)) + kanan); b.push(0x0a); } return; } teks(kiri + ' '.repeat(kol - kiri.length - kanan.length) + kanan); b.push(0x0a); };
+  const rata = n => b.push(0x1b, 0x61, n), tebal = a => b.push(0x1b, 0x45, a ? 1 : 0), besar = a => b.push(0x1d, 0x21, a ? 0x01 : 0x00);
+  b.push(0x1b, 0x40);
+  const sumberLogo = toko.logoBW || toko.logo || '';
+  const logo = sumberLogo ? await bitmapLogoPrinter(sumberLogo, kol === 48 ? 320 : 240) : null;
+  rata(1);
+  if (logo) { b.push(...logo, 0x0a); } else { tebal(true); besar(true); baris(toko.nama); besar(false); tebal(false); }
+  if (toko.alamat) baris(toko.alamat);
+  if (toko.telepon) baris('Telp/WA: ' + toko.telepon);
+  rata(0);
+  b.push(0x0a);
+  if (jenis !== 'asli') { rata(1); tebal(true); baris('NOTA ORDER'); tebal(false); rata(0); }
+  baris('No : ' + p.nomor); baris('Order: ' + tanggal(p.dibuat));
+  if (jenis === 'asli') baris('Nota : ' + tanggal(p.selesaiPada || p.dibuat));
+  baris('Plg: ' + p.namaPelanggan + (p.pelangganKode ? ' (' + p.pelangganKode + ')' : ''));
+  if (p.telepon) baris('Telp: ' + p.telepon);
+  if (p.alamat) baris('Almt: ' + p.alamat);
+  if (p.catatan) baris('Cat : ' + p.catatan);
+  baris(garis);
+  for (const i of p.items) {
+    tebal(true); baris(i.nama + kurungVar(i)); tebal(false);
+    if (i.catatan) baris('* ' + i.catatan);
+    if (i.hargaAsal > i.harga) baris(`Normal ${rp(i.hargaAsal)}, diskon ${rp(i.hargaAsal - i.harga)}/satuan`);
+    kiKa(`${teksJumlah(i)} x ${rp(i.harga)}`, rp(i.harga * i.qty));
+  }
+  baris(garis);
+  if (hematNota(p) > 0) { kiKa('Sebelum diskon', rp(sebelumDiskonNota(p))); kiKa('Diskon', '-' + rp(hematNota(p))); }
+  tebal(true); besar(kol === 32 ? false : true); kiKa('TOTAL' + (hematNota(p) > 0 ? ' BAYAR' : ''), rp(p.total)); besar(false); tebal(false);
+  if ((p.retur || []).length) { baris(garis); baris('Retur:'); for (const i of p.retur.flatMap(r => r.items)) kiKa(`${i.nama} x${i.qty}`, '-' + rp(i.qty * i.harga)); tebal(true); kiKa('SETELAH RETUR', rp(p.total - nilaiRetur(p))); tebal(false); }
+  baris(garis);
+  baris('Pembayaran:'); tebal(true); baris(teksBayarNota(p)); tebal(false);
+  if (toko.rekening && jenis !== 'order') { baris(garis); rata(1); baris('TRANSFER KE REKENING'); tebal(true); baris(toko.rekening); tebal(false); rata(0); }
+  if (toko.catatanNota) { baris(garis); rata(1); baris(toko.catatanNota); rata(0); }
+  b.push(0x0a, 0x0a, 0x0a, 0x0a);
+  return new Uint8Array(b);
+}
+/* Tombol tes di Pengaturan */
 (() => {
   const tombol = document.getElementById('btnTesPrinter'), info = document.getElementById('infoPrinter');
   if (!tombol) return;
   const catat = t => { info.textContent += t + '\n'; };
-  const LAYANAN = ['000018f0-0000-1000-8000-00805f9b34fb', '0000ff00-0000-1000-8000-00805f9b34fb', '0000fee7-0000-1000-8000-00805f9b34fb', '0000ae30-0000-1000-8000-00805f9b34fb', '0000fff0-0000-1000-8000-00805f9b34fb', '0000ffe0-0000-1000-8000-00805f9b34fb', '0000ffe5-0000-1000-8000-00805f9b34fb', '49535343-fe7d-4ae5-8fa9-9fafd205e455', 'e7810a71-73ae-499d-8c15-faa9aef0c3f2', '00001101-0000-1000-8000-00805f9b34fb', '0000ffb0-0000-1000-8000-00805f9b34fb', '0000fea0-0000-1000-8000-00805f9b34fb'];
   tombol.addEventListener('click', async () => {
     info.textContent = '';
-    if (!navigator.bluetooth) return catat('Browser ini tidak mendukung Web Bluetooth. Pakai Chrome (Android atau PC) lewat HTTPS.');
     try {
-      const alat = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: LAYANAN });
-      catat('Terpilih: ' + (alat.name || '(tanpa nama)'));
-      const server = await alat.gatt.connect();
-      const layanan = await server.getPrimaryServices();
-      catat('Layanan terbaca: ' + (layanan.length ? layanan.map(x => x.uuid.slice(4, 8)).join(', ') : 'tidak ada (printer mungkin memakai layanan lain)'));
-      let tulis = null;
-      for (const l of layanan) {
-        for (const c of await l.getCharacteristics()) { if (c.properties.write || c.properties.writeWithoutResponse) { tulis = c; break; } }
-        if (tulis) break;
-      }
-      if (!tulis) return catat('Tidak ditemukan jalur tulis. Printer ini tidak bisa dicetak langsung dari browser; pakai RawBT.');
-      const data = new TextEncoder().encode('\x1b@\n--- TES CETAK ---\nToko: ' + (document.title || 'Toko') + '\nJika ini tercetak, printer\nbisa dipakai langsung.\n\n\n\n');
-      for (let i = 0; i < data.length; i += 100) {
-        const bagian = data.slice(i, i + 100);
-        if (tulis.properties.writeWithoutResponse) await tulis.writeValueWithoutResponse(bagian); else await tulis.writeValue(bagian);
-        await new Promise(r => setTimeout(r, 30));
-      }
+      const tulis = await window.sambungPrinterBT();
+      catat('Printer tersambung' + (printerBT.alat && printerBT.alat.name ? ': ' + printerBT.alat.name : '') + '.');
+      await window.kirimPrinterBT(tulis, new TextEncoder().encode('\x1b@\n--- TES CETAK ---\nJika ini tercetak, printer\nbisa dipakai langsung.\n\n\n\n'));
       catat('Perintah cetak terkirim. Kalau kertas keluar bertuliskan TES CETAK, printer Anda cocok.');
-      alat.gatt.disconnect();
     } catch (err) {
       catat('Gagal: ' + (err && err.message ? err.message : err));
-      if (err && err.name === 'NotFoundError') catat('Printer tidak muncul atau tidak dipilih. Jika printer tidak ada di daftar sama sekali, kemungkinan memakai Bluetooth klasik (tidak didukung browser).');
+      if (err && err.name === 'NotFoundError') catat('Printer tidak dipilih atau tidak muncul. Jika tidak ada di daftar sama sekali, kemungkinan memakai Bluetooth klasik (tidak didukung browser).');
     }
   });
 })();
