@@ -121,7 +121,10 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e5e8ec; verti
 .harga-klik { padding: 2px 0; border: 0; border-radius: 6px; color: #1f6f43; font-weight: 700; font-size: 1.05rem; background: transparent; cursor: text; }
 .satuan-harga { color: #697586; }
 .foto-klik { position: relative; display: block; width: 100%; padding: 0; border: 0; border-radius: 0; background: none; cursor: zoom-in; }
-.lencana-foto { position: absolute; right: 8px; bottom: 8px; background: rgba(0,0,0,.65); color: #fff; font-size: .8rem; padding: 2px 8px; border-radius: 999px; }
+.wm-foto { position: absolute; right: 6px; bottom: 6px; display: inline-flex; align-items: center; gap: 4px; max-width: 70%; padding: 1px 7px 1px 4px; border-radius: 999px; background: rgba(0,0,0,.32); color: rgba(255,255,255,.92); font-size: .62rem; font-weight: 600; line-height: 1.5; text-transform: none !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; user-select: none; z-index: 2; }
+.wm-foto img { width: auto !important; height: 13px !important; max-height: 13px; border-radius: 3px; background: #fff; flex: none; }
+.foto-besar { position: relative; }
+.lencana-foto { position: absolute; left: 8px; bottom: 8px; background: rgba(0,0,0,.65); color: #fff; font-size: .8rem; padding: 2px 8px; border-radius: 999px; }
 #dialogFoto { width: min(880px, calc(100% - 16px)); }
 .foto-aksi { display: flex; gap: 6px; }
 .foto-aksi button.bagikan { font-size: .85rem; padding: 4px 9px; }
@@ -2061,8 +2064,9 @@ const tanggal = iso => new Date(iso).toLocaleString('id-ID', { dateStyle: 'mediu
 const tanggalSaja = iso => new Date(iso).toLocaleDateString('id-ID', { dateStyle: 'medium' });
 // Pembayaran ditentukan admin saat pesanan diproses; sebelum itu belum tampil di nota
 /* Pembayaran: Cash (sudah dibayar) | Cash bayar saat barang sampai (nanti: true) | Tempo. Dua yang terakhir belum lunas sampai admin klik Tandai lunas (lunas: true). */
-const VERSI = 'v0.3.1'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
+const VERSI = 'v0.3.2'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
 const RIWAYAT_VERSI = [
+  ['v0.3.2', 'Tanda air kecil nama/logo toko di pojok kanan bawah setiap foto katalog (kartu produk dan tampilan foto besar).'],
   ['v0.3.1', 'Awal v0.3: nota pelanggan dicetak 1x (cetak berikutnya NOTA COPY); pelunasan dengan cara bayar (Transfer/Tunai/QRIS/Lainnya) + tanggal + catatan; ditambah semua fitur v0.2 (kasir panel warna, modal dari pembelian terakhir, rincian modal, retur supplier tanpa pembatalan pembelian, cash bayar nanti, tamu vs admin).']
 ];
 const bisaBelumLunas = p => Boolean(p.pembayaran && (p.pembayaran.metode === 'Tempo' || p.pembayaran.nanti));
@@ -2634,10 +2638,13 @@ const panelWarna = p => {
       <tr class="cat-tr" data-g="${g}" hidden><td colspan="${ukuran.length + 2}">${inputCat(g)}</td></tr>`).join('')}</tbody></table>`;
 };
 
+// Tanda air toko (kecil, pojok kanan bawah) di setiap foto katalog
+const wmFoto = () => { const t = ambilToko(); return `<span class="wm-foto">${t.logo ? `<img src="${aman(t.logo)}" alt="">` : ''}${aman(t.nama || '')}</span>`; };
 const kartuProduk = p => `
     <article class="kartu produk">
       <button type="button" class="foto-klik" data-foto="${aman(p.id)}" aria-label="Lihat foto ${aman(p.nama)}">
         <img src="${aman(p.gambar)}" alt="${aman(p.nama)}" loading="lazy" decoding="async">
+        ${wmFoto()}
         ${(p.galeri || []).length ? `<span class="lencana-foto">${1 + p.galeri.length} foto</span>` : ''}
         ${produkBaru(p) ? '<span class="lencana-baru">Baru</span>' : ''}
         ${produkTerlaris(p) ? '<span class="lencana-terlaris">🔥 Best Seller</span>' : ''}
@@ -3051,6 +3058,7 @@ dialogFoto.innerHTML = `
   <div class="foto-besar">
     <button type="button" id="fotoSebelum" aria-label="Foto sebelumnya">‹</button>
     <img id="fotoUtama" alt="">
+    <span class="wm-foto" id="fotoWm"></span>
     <button type="button" id="fotoBerikut" aria-label="Foto berikutnya">›</button>
   </div>
   <div class="foto-info" id="fotoInfo"></div>
@@ -3060,8 +3068,20 @@ let fotoDaftar = [];
 let fotoIdProduk = '';
 let fotoNo = 0;
 
+// Tanda air di lightbox ditempatkan di sudut kanan bawah gambar yang tampak (bukan area hitam di sampingnya)
+function posisiWmFoto() {
+  const img = document.getElementById('fotoUtama'), wm = document.getElementById('fotoWm'), box = img.parentElement;
+  if (!img.naturalWidth || !img.clientWidth) return;
+  const b = box.getBoundingClientRect(), r = img.getBoundingClientRect();
+  const sk = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight), rw = img.naturalWidth * sk, rh = img.naturalHeight * sk;
+  const kanan = r.left + (r.width + rw) / 2, bawah = r.top + (r.height + rh) / 2;
+  wm.style.right = Math.max(0, b.right - kanan) + 6 + 'px'; wm.style.bottom = Math.max(0, b.bottom - bawah) + 6 + 'px';
+}
+document.getElementById('fotoUtama').addEventListener('load', posisiWmFoto);
+window.addEventListener('resize', posisiWmFoto);
 function tampilFoto(n) {
   fotoNo = (n + fotoDaftar.length) % fotoDaftar.length;
+  { const t = ambilToko(); document.getElementById('fotoWm').innerHTML = (t.logo ? `<img src="${aman(t.logo)}" alt="">` : '') + aman(t.nama || ''); }
   document.getElementById('fotoUtama').src = fotoDaftar[fotoNo];
   document.getElementById('fotoInfo').textContent = `Foto ${fotoNo + 1} dari ${fotoDaftar.length}`;
   document.querySelectorAll('#fotoThumb button').forEach((b, i) => b.classList.toggle('aktif', i === fotoNo));
