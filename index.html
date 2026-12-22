@@ -2061,11 +2061,9 @@ const tanggal = iso => new Date(iso).toLocaleString('id-ID', { dateStyle: 'mediu
 const tanggalSaja = iso => new Date(iso).toLocaleDateString('id-ID', { dateStyle: 'medium' });
 // Pembayaran ditentukan admin saat pesanan diproses; sebelum itu belum tampil di nota
 /* Pembayaran: Cash (sudah dibayar) | Cash bayar saat barang sampai (nanti: true) | Tempo. Dua yang terakhir belum lunas sampai admin klik Tandai lunas (lunas: true). */
-const VERSI = 'v03.03';
+const VERSI = 'v0.3.1'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
 const RIWAYAT_VERSI = [
-  ['v03.03', 'Pelunasan: tombol Lunasi dengan pilihan cara bayar (Transfer / Tunai / QRIS / Lainnya), tanggal & catatan; tercatat di nota.'],
-  ['v03.02', 'Nota pelanggan dicetak 1x: cetak berikutnya bertanda air NOTA COPY. Pesanan menampilkan jumlah cetak.'],
-  ['v03.01', 'Awal v03 (semua fitur v0.2: kasir panel warna, modal dari pembelian, rincian modal, retur supplier, tanpa pembatalan pembelian).']
+  ['v0.3.1', 'Awal v0.3: nota pelanggan dicetak 1x (cetak berikutnya NOTA COPY); pelunasan dengan cara bayar (Transfer/Tunai/QRIS/Lainnya) + tanggal + catatan; ditambah semua fitur v0.2 (kasir panel warna, modal dari pembelian terakhir, rincian modal, retur supplier tanpa pembatalan pembelian, cash bayar nanti, tamu vs admin).']
 ];
 const bisaBelumLunas = p => Boolean(p.pembayaran && (p.pembayaran.metode === 'Tempo' || p.pembayaran.nanti));
 const belumLunas = p => bisaBelumLunas(p) && !p.pembayaran.lunas;
