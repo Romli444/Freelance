@@ -4947,7 +4947,7 @@ function tampilKeuangan() {
         <td class="angka">${p.pesanan}</td><td class="angka">${rupiah(p.omzet)}</td>
         <td class="angka">${rupiah(p.modal)}${p.tanpaModal ? ' <small class="habis" title="Ada barang tanpa data modal">*</small>' : ''}</td>
         <td class="angka ${kelas(laba(p))}"><strong>${rupiah(laba(p))}</strong></td><td class="angka">${margin(p)}</td>
-        <td class="angka">${p.nBerjalan ? rupiah(p.berjalan) : '–'}</td></tr>`).join('')}</tbody>
+        <td class="angka">${p.nBerjalan ? rupiah(p.berjalan) : '–'}</td></tr>${p.daftarPlg.some(c => c.rincian && c.rincian.length) ? `<tr class="baris-rincian"><td colspan="8">${p.daftarPlg.map(rincianModalHtml).join('')}</td></tr>` : ''}`).join('')}</tbody>
       <tfoot><tr><th colspan="2">Total ${per.length} periode</th><th class="angka">${tot.pesanan}</th><th class="angka">${rupiah(tot.omzet)}</th><th class="angka">${rupiah(tot.modal)}</th>
         <th class="angka ${kelas(tot.omzet - tot.modal)}">${rupiah(tot.omzet - tot.modal)}</th><th class="angka">${tot.omzet ? ((tot.omzet - tot.modal) / tot.omzet * 100).toFixed(1).replace('.', ',') + '%' : '–'}</th><th class="angka">${rupiah(tot.berjalan)}</th></tr></tfoot>
     </table></div>
