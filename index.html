@@ -992,6 +992,20 @@ button.bagikan:hover { background: #f2f4f7; }
     </form>
   </dialog>
 
+<dialog id="dialogLunas">
+    <form id="formLunas" method="dialog">
+      <h3 style="margin-top:0">Pelunasan</h3>
+      <p id="infoLunas" class="redup"></p>
+      <label>Dibayar dengan<select name="cara"><option>Transfer</option><option>Tunai</option><option>QRIS / e-wallet</option><option>Lainnya</option></select></label>
+      <label>Tanggal bayar<input type="date" name="tgl" required></label>
+      <label>Catatan (opsional)<input name="catatan" maxlength="120" placeholder="mis. transfer BCA a/n Ratu Florist"></label>
+      <div class="aksi" style="margin-top:12px">
+        <button type="submit" class="utama">Simpan pelunasan</button>
+        <button type="button" id="btnBatalLunas">Batal</button>
+      </div>
+    </form>
+  </dialog>
+
 <dialog id="dialogBayar">
     <form id="formBayar" method="dialog">
       <h3 style="margin-top:0">Pembayaran</h3>
@@ -2047,13 +2061,20 @@ const tanggal = iso => new Date(iso).toLocaleString('id-ID', { dateStyle: 'mediu
 const tanggalSaja = iso => new Date(iso).toLocaleDateString('id-ID', { dateStyle: 'medium' });
 // Pembayaran ditentukan admin saat pesanan diproses; sebelum itu belum tampil di nota
 /* Pembayaran: Cash (sudah dibayar) | Cash bayar saat barang sampai (nanti: true) | Tempo. Dua yang terakhir belum lunas sampai admin klik Tandai lunas (lunas: true). */
+const VERSI = 'v03.03';
+const RIWAYAT_VERSI = [
+  ['v03.03', 'Pelunasan: tombol Lunasi dengan pilihan cara bayar (Transfer / Tunai / QRIS / Lainnya), tanggal & catatan; tercatat di nota.'],
+  ['v03.02', 'Nota pelanggan dicetak 1x: cetak berikutnya bertanda air NOTA COPY. Pesanan menampilkan jumlah cetak.'],
+  ['v03.01', 'Awal v03 (semua fitur v0.2: kasir panel warna, modal dari pembelian, rincian modal, retur supplier, tanpa pembatalan pembelian).']
+];
 const bisaBelumLunas = p => Boolean(p.pembayaran && (p.pembayaran.metode === 'Tempo' || p.pembayaran.nanti));
 const belumLunas = p => bisaBelumLunas(p) && !p.pembayaran.lunas;
+const sudahDicetak = p => ((p.notaCetak && p.notaCetak.jumlah) || 0) > 0; // nota pelanggan asli hanya sekali; setelah itu NOTA COPY
 const teksBayar = p => {
   if (!p.pembayaran) return 'Belum ditentukan';
   const b = p.pembayaran;
   const dasar = b.metode === 'Tempo' ? `Tempo ${b.hari} hari (jatuh tempo ${tanggalSaja(b.jatuhTempo)})` : b.nanti ? 'Cash, bayar saat barang sampai' : 'Cash';
-  return bisaBelumLunas(p) ? `${dasar} — ${b.lunas ? 'lunas' + (b.lunasPada ? ' ' + tanggalSaja(b.lunasPada) : '') : 'belum lunas'}` : dasar;
+  return bisaBelumLunas(p) ? `${dasar} — ${b.lunas ? 'lunas' + (b.lunasPada ? ' ' + tanggalSaja(b.lunasPada) : '') + (b.lunasCara ? ' (' + b.lunasCara + ')' : '') : 'belum lunas'}` : dasar;
 };
 // WhatsApp: nomor 08xx → 628xx; hanya nomor pertama bila ada beberapa
 function nomorWA(t) {
@@ -2126,7 +2147,7 @@ function htmlStempel(p, toko) {
   const logoUrl = stempelLogo.sumber && stempelLogo.sumber === toko.logoBW ? stempelLogo.url : '';
   return `<div class="stempel-timpa"><div class="stempel">${logoUrl ? `<img class="st-logo" src="${aman(logoUrl)}" alt="Stempel ${aman(toko.nama)}">` : `<div class="st-nama">${aman(toko.nama)}</div>`}</div></div>`;
 }
-const teksWm = p => belumLunas(p) ? (p.pembayaran.metode === 'Tempo' ? 'TEMPO' : 'BELUM LUNAS') : 'LUNAS';
+const teksWm = p => sudahDicetak(p) ? 'NOTA COPY' : belumLunas(p) ? (p.pembayaran.metode === 'Tempo' ? 'TEMPO' : 'BELUM LUNAS') : 'LUNAS';
 /* Tema tampilan nota (untuk A4/A5): klasik, modern, ringkas, faktur */
 const TEMA_NOTA = { klasik: 'Klasik (bawaan)', modern: 'Modern (pita warna, baris belang)', ringkas: 'Ringkas (kolom hemat tempat)', faktur: 'Faktur (kotak bergaris)' };
 /* Tema struk 58/80 mm: klasik, jelas (sans-serif, huruf tebal), ringkas (satu baris per barang) */
@@ -3606,8 +3627,9 @@ function kartuPesanan(p) {
         <div><strong>${aman(p.namaPelanggan)}</strong>${p.pelangganKode ? ` <small class="redup">${aman(p.pelangganKode)}</small>` : ''}<br><small class="redup">${p.nomor} · ${tanggal(p.dibuat)}${p.oleh ? ` · oleh ${aman(p.oleh)}` : ''}${p.tamu ? ' · pesanan tamu' : ''}${p.pengunjung ? ` · membuka katalog ${p.pengunjung.kunjungan}×` : ''}</small></div>
         <div class="lencana-kolom"><span class="lencana s-${p.status}">${p.status}</span>${lencanaSiap}</div>
       </div>
+      ${sudahDicetak(p) ? `<div><small class="redup">🖨 Nota pelanggan sudah dicetak ${p.notaCetak.jumlah}× (pertama ${aman(tanggal(p.notaCetak.pertama))}) — cetak berikutnya bertanda NOTA COPY</small></div>` : ''}
       ${userAdmin && !p.pelangganId ? `<div><button type="button" class="kecil" data-masukplg="${id}">Masukkan ke pelanggan</button></div>` : ''}
-      ${belumLunas(p) && p.status !== 'Baru' ? `<div><span class="lencana s-Hutang">Belum lunas</span> <small>${aman(teksBayar(p))}</small> <button type="button" class="kecil" data-lunas="${id}">Tandai lunas</button></div>` : ''}
+      ${belumLunas(p) && p.status !== 'Baru' ? `<div><span class="lencana s-Hutang">Belum lunas</span> <small>${aman(teksBayar(p))}</small> <button type="button" class="utama kecil" data-lunas="${id}">Lunasi</button></div>` : ''}
       ${p.status === 'Diproses' ? '' : `<div><small>Pembayaran: <strong>${aman(teksBayar(p))}</strong></small>${p.status === 'Baru' ? ` <button type="button" class="kecil" data-bayar="${id}">${p.pembayaran ? 'Ubah' : 'Atur'} pembayaran</button>` : ''}</div>`}
       ${p.ulangDari ? `<div><small class="redup">↻ Ulangan dari <strong>${aman(p.ulangDari.nomor)}</strong></small></div>` : ''}
       ${p.lanjutanDari ? `<div><small class="redup">↪ Lanjutan dari <strong>${aman(p.lanjutanDari.nomor)}</strong> (barang yang waktu itu belum siap)</small></div>` : ''}
@@ -3967,11 +3989,23 @@ const areaCetak = document.getElementById('areaCetak');
 // jenis: 'order' (lembar persiapan, selalu A4) atau 'asli' (nota untuk pelanggan, pesanan selesai). Dari katalog selalu 'order'.
 // Nama berkas PDF = judul dokumen saat dicetak: "<nama pelanggan> <tanggal>" (Order/Retur diberi awalan)
 const judulBerkas = (awalan, nama, waktu) => [awalan, String(nama || 'Pelanggan').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim(), tanggalLokal(waktu)].filter(Boolean).join(' ');
-let judulAsli = null;
+let judulAsli = null, notaAsliId = null, menungguCatat = null;
+// Cetak nota pelanggan dicatat; cetak berikutnya bertanda air NOTA COPY
+function catatCetakNota(id) {
+  if (!id || !userAdmin) return;
+  const semua = ambilPesanan(), p = semua.find(x => x.id === id);
+  if (!p) return;
+  const n = p.notaCetak || { jumlah: 0 }, kini = new Date().toISOString();
+  p.notaCetak = { jumlah: n.jumlah + 1, pertama: n.pertama || kini, terakhir: kini, oleh: userAdmin.email || '' };
+  simpanSemuaPesanan(semua);
+  if (dialogNota.open && ulangNota && notaAsliId === id) tampilIsiNota(ulangNota()); // pratinjau ikut berubah jadi NOTA COPY
+  try { tampilPesanan(); } catch (e) { /* daftar belum terbuka */ }
+}
 async function bukaNota(id, dariAdmin = false, jenis = 'order') {
   const p = cariPesanan(id);
   if (!p) { alert('Pesanan sudah tidak ada. Daftar akan dimuat ulang.'); return tampilPesanan(); }
   if (jenis === 'asli' && p.status !== 'Selesai') return alert('Nota untuk pelanggan baru bisa dicetak setelah pesanan selesai.');
+  notaAsliId = jenis === 'asli' ? id : null;
   await siapkanStempelLogo();
   const isi = jenis === 'asli' ? htmlNota(pesananNota(p), 'asli') : htmlNota(p, 'order');
   dialogNota.dataset.ukuran = jenis === 'asli' ? '' : 'a4';
@@ -4006,7 +4040,7 @@ function bukaNotaRetur(id, idRetur) {
   dialogNota.dataset.ukuran = '';
   dialogNota.dataset.judul = judulBerkas('Retur', p.namaPelanggan, p.retur[k].tanggal);
   ulangNota = () => { const q = cariPesanan(id) || p, kk = (q.retur || []).findIndex(r => r.id === idRetur); return htmlNotaRetur(q, q.retur[kk < 0 ? k : kk], kk < 0 ? k : kk); };
-  dataNotaCetak = null;
+  dataNotaCetak = null; notaAsliId = null;
   tampilIsiNota(isi);
   aturTombolBT('retur');
   dialogNota.showModal();
@@ -4028,6 +4062,7 @@ btnCetakBT.addEventListener('click', async () => {
     const tulis = await window.sambungPrinterBT();
     btnCetakBT.textContent = 'Mencetak…';
     await window.kirimPrinterBT(tulis, await escposNota(d.p, ambilToko(), d.jenis));
+    if (d.jenis === 'asli') catatCetakNota(d.p.id);
   } catch (err) {
     alert('Cetak langsung gagal: ' + (err && err.message ? err.message : err) + '\n\nPastikan printer menyala dan dekat, lalu coba lagi. Atau pakai tombol "Cetak ke printer" (RawBT).');
   } finally { btnCetakBT.disabled = false; btnCetakBT.textContent = teks0; }
@@ -4042,9 +4077,10 @@ function cetakNota(denganStempel) {
   if (judulAsli === null) judulAsli = document.title;
   if (dialogNota.dataset.judul) document.title = dialogNota.dataset.judul; // dipakai browser sebagai nama berkas saat Simpan PDF
   document.body.classList.add('cetak-nota');
+  menungguCatat = notaAsliId;
   window.print();
 }
-window.addEventListener('afterprint', () => { document.body.classList.remove('cetak-nota'); if (judulAsli !== null) { document.title = judulAsli; judulAsli = null; } });
+window.addEventListener('afterprint', () => { document.body.classList.remove('cetak-nota'); if (menungguCatat) { const m = menungguCatat; menungguCatat = null; catatCetakNota(m); } if (judulAsli !== null) { document.title = judulAsli; judulAsli = null; } });
 
 
 /* ---- Edit pesanan: jumlah, harga, catatan, tambah/hapus barang, data pelanggan ---- */
@@ -4261,13 +4297,31 @@ function masukkanKePelanggan(idPesanan) {
     simpanPelanggan(daftar);
   });
 }
-function tandaiLunas(idPesanan) {
+function tandaiLunas(idPesanan, info = {}) {
   if (!userAdmin) throw new Error('Login admin dulu untuk menandai lunas.');
   const semua = ambilPesanan(), p = semua.find(x => x.id === idPesanan);
   if (!p || !bisaBelumLunas(p)) throw new Error('Pesanan ini tidak punya tagihan yang perlu ditandai lunas.');
-  p.pembayaran = { ...p.pembayaran, lunas: true, lunasPada: new Date().toISOString(), lunasOleh: (userAdmin && userAdmin.email) || '' };
+  const tgl = /^\d{4}-\d{2}-\d{2}$/.test(info.tgl || '') ? new Date(info.tgl + 'T' + new Date().toTimeString().slice(0, 8)).toISOString() : new Date().toISOString();
+  p.pembayaran = { ...p.pembayaran, lunas: true, lunasPada: tgl, lunasCara: info.cara || '', lunasCatatan: (info.catatan || '').trim(), lunasOleh: (userAdmin && userAdmin.email) || '' };
   simpanSemuaPesanan(semua);
 }
+const dialogLunas = document.getElementById('dialogLunas'), formLunas = document.getElementById('formLunas');
+let lunasTunda = null;
+function bukaLunas(ps) {
+  lunasTunda = ps.id;
+  document.getElementById('infoLunas').innerHTML = `${aman(ps.nomor)} · <strong>${aman(ps.namaPelanggan)}</strong><br>Tagihan <strong>${rupiah(ps.total - nilaiRetur(ps))}</strong> · ${aman(teksBayar(ps))}`;
+  formLunas.elements.tgl.value = tanggalLokal(new Date().toISOString());
+  formLunas.elements.catatan.value = '';
+  dialogLunas.showModal();
+}
+document.getElementById('btnBatalLunas').addEventListener('click', () => { lunasTunda = null; dialogLunas.close(); });
+formLunas.addEventListener('submit', e => {
+  e.preventDefault();
+  if (!lunasTunda) return dialogLunas.close();
+  try { tandaiLunas(lunasTunda, { cara: formLunas.elements.cara.value, tgl: formLunas.elements.tgl.value, catatan: formLunas.elements.catatan.value }); }
+  catch (err) { return alert(err.message); }
+  lunasTunda = null; dialogLunas.close(); tampilPesanan();
+});
 document.getElementById('btnBatalBayar').addEventListener('click', () => { bayarTunda = null; dialogBayar.close(); });
 formBayar.addEventListener('submit', e => {
   e.preventDefault();
@@ -4338,9 +4392,7 @@ elPesanan.addEventListener('click', e => {
   }
   if (lunas) {
     const ps = cariPesanan(lunas); if (!ps) return;
-    if (!confirm(`Tandai lunas?\n\n${ps.nomor} · ${ps.namaPelanggan}\nTotal ${rupiah(ps.total - nilaiRetur(ps))}`)) return;
-    try { tandaiLunas(lunas); } catch (err) { alert(err.message); }
-    return tampilPesanan();
+    return bukaLunas(ps);
   }
   if (lagi) { batasPesanan += 30; return tampilDaftarPesanan(); }
   if (nota) return bukaNota(nota, true, 'asli');
@@ -5785,9 +5837,10 @@ function pasangTataAdmin() {
   isi.className = 'admin-isi';
   [...konten.children].filter(x => x !== kepala).forEach(x => isi.appendChild(x));
   sisi.querySelector('.nav-bawah').appendChild(kepala);
-  sisi.querySelector('.nav-bawah').insertAdjacentHTML('beforeend', '<span>Versi 0.2</span>');
+  sisi.querySelector('.nav-bawah').insertAdjacentHTML('beforeend', `<button type="button" id="btnVersi" class="kecil" style="align-self:flex-start;margin:4px 0 0;" title="Riwayat perubahan">${VERSI}</button>`);
   kepala.style.margin = '0'; kepala.style.flexDirection = 'column'; kepala.style.alignItems = 'flex-start';
   tata.append(sisi, isi);
+  sisi.querySelector('#btnVersi').addEventListener('click', () => alert('Versi ' + VERSI + '\n\n' + RIWAYAT_VERSI.map(v => v[0] + ' — ' + v[1]).join('\n\n')));
   konten.appendChild(tata);
   sisi.addEventListener('click', e => { const b = e.target.closest('.nav-grup'); if (b) pilihGrupAdmin(b.dataset.grup); });
   pilihGrupAdmin(grupAdmin);
@@ -6250,7 +6303,7 @@ function susunStruk(p, toko, jenis) {
   if ((p.retur || []).length) { g(); t('Retur:'); for (const i of p.retur.flatMap(r => r.items)) kk(`${i.nama} x${i.qty}`, '-' + rp(i.qty * i.harga)); kk('SETELAH RETUR', rp(p.total - nilaiRetur(p)), { b: 1 }); }
   g();
   t('Pembayaran:'); t(teksBayarNota(p), { b: 1 });
-  if (jenis === 'asli') o.push({ k: 'stat', s: belumLunas(p) ? 'BELUM LUNAS' : 'LUNAS' });
+  if (jenis === 'asli') o.push({ k: 'stat', s: sudahDicetak(p) ? 'NOTA COPY' : belumLunas(p) ? 'BELUM LUNAS' : 'LUNAS' });
   if (toko.rekening && jenis !== 'order') { g(); t('TRANSFER KE REKENING', { c: 1 }); t(toko.rekening, { c: 1, b: 1 }); }
   if (toko.catatanNota) { g(); t(toko.catatanNota, { c: 1 }); }
   o.push({ k: 'sp', n: 3 });
