@@ -10,7 +10,7 @@
 :root { --tema: #134e5e; --tema-muda: #e3eef1; }
 body { margin: 0; font-family: system-ui, sans-serif; background: #f4f3ef; color: #1f2933; }
 header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
-  padding: 10px 24px; background: var(--tema); color: #fff; }
+  padding: 10px 24px; background: var(--tema); color: #fff; position: sticky; top: 0; z-index: 40; }
 header h1 { font-size: 1.25rem; margin: 0; }
 nav a { color: #fff; text-decoration: none; margin-left: 8px; padding: 6px 12px; border-radius: 6px; background: rgba(255,255,255,.14); font-size: .9rem; }
 nav a.aktif { background: #fff; color: var(--tema); font-weight: 600; }
@@ -121,8 +121,8 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e5e8ec; verti
 .harga-klik { padding: 2px 0; border: 0; border-radius: 6px; color: #1f6f43; font-weight: 700; font-size: 1.05rem; background: transparent; cursor: text; }
 .satuan-harga { color: #697586; }
 .foto-klik { position: relative; display: block; width: 100%; padding: 0; border: 0; border-radius: 0; background: none; cursor: zoom-in; }
-.wm-foto { position: absolute; right: 6px; bottom: 6px; display: inline-flex; align-items: center; gap: 4px; max-width: 70%; padding: 1px 7px 1px 4px; border-radius: 999px; background: rgba(0,0,0,.32); color: rgba(255,255,255,.92); font-size: .62rem; font-weight: 600; line-height: 1.5; text-transform: none !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; user-select: none; z-index: 2; }
-.wm-foto img { width: auto !important; height: 13px !important; max-height: 13px; border-radius: 3px; background: #fff; flex: none; }
+.wm-foto { position: absolute; right: 6px; bottom: 6px; display: inline-flex; align-items: center; gap: 6px; max-width: 85%; padding: 3px 10px 3px 5px; border-radius: 999px; background: rgba(0,0,0,.32); color: rgba(255,255,255,.92); font-size: .85rem; font-weight: 700; line-height: 1.6; text-transform: none !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; user-select: none; z-index: 2; }
+.wm-foto img { width: auto !important; height: 30px !important; max-height: 30px; max-width: 90px; object-fit: contain; border-radius: 3px; background: #fff; flex: none; }
 .foto-besar { position: relative; }
 .lencana-foto { position: absolute; left: 8px; bottom: 8px; background: rgba(0,0,0,.65); color: #fff; font-size: .8rem; padding: 2px 8px; border-radius: 999px; }
 #dialogFoto { width: min(880px, calc(100% - 16px)); }
@@ -207,7 +207,7 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e5e8ec; verti
 /* Tata letak admin v0.2: sidebar (PC) / tab geser (HP) */
 #viewAdmin { max-width: 1120px; }
 .admin-tata { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 16px; align-items: start; }
-.admin-sisi { position: sticky; top: 12px; background: #fff; border: 1px solid #dfe3e8; border-radius: 10px; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
+.admin-sisi { position: sticky; top: calc(var(--tinggi-header, 56px) + 12px); background: #fff; border: 1px solid #dfe3e8; border-radius: 10px; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
 .admin-sisi .nav-grup { text-align: left; border: 0; background: transparent; padding: 9px 12px; border-radius: 7px; font-size: .88rem; color: #1f2933; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 6px; margin: 0; }
 .admin-sisi .nav-grup:hover { background: var(--tema-muda); }
 .admin-sisi .nav-grup.aktif { background: var(--tema); color: #fff; font-weight: 600; }
@@ -226,7 +226,7 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e5e8ec; verti
 .rincian-modal { margin: 8px 0; } .rincian-modal summary { cursor: pointer; font-weight: 600; }
 .kasir-panel { border: 1px solid #d6dde8; border-radius: 8px; padding: 8px 10px; background: #fafcff; }
 .kasir-kiri { overflow: visible !important; }
-.kp-bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: space-between; background: #fafcff; padding: 8px 0; border-bottom: 1px solid #d6dde8; box-shadow: 0 2px 4px rgba(0,0,0,.06); }
+.kp-bar { position: sticky; top: var(--tinggi-header, 56px); z-index: 5; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: space-between; background: #fafcff; padding: 8px 0; border-bottom: 1px solid #d6dde8; box-shadow: 0 2px 4px rgba(0,0,0,.06); }
 .kasir-panel .kp-qty { width: 72px; text-align: center; }
 .kasir-panel label { display: block; margin: 6px 0; }
 .kasir-hasil-baris { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 8px 4px; border-bottom: 1px solid #eef1f5; }
@@ -433,7 +433,7 @@ button.bagikan:hover { background: #f2f4f7; }
 <body>
 <div id="memuat" class="memuat">Memuat data…</div>
 <div id="bannerAwan" role="alert" hidden></div>
-<header>
+<header id="headerApp">
   <h1 id="judul"><img id="logoHeader" alt="" hidden><span id="namaToko"></span></h1>
   <nav><a id="navKatalog" href="#katalog">Katalog</a><a id="navKasir" href="#kasir">Kasir</a><a id="navAdmin" href="#admin">Admin<span id="lencanaNav" class="lencana-notif" hidden></span></a></nav>
 </header>
@@ -2064,8 +2064,9 @@ const tanggal = iso => new Date(iso).toLocaleString('id-ID', { dateStyle: 'mediu
 const tanggalSaja = iso => new Date(iso).toLocaleDateString('id-ID', { dateStyle: 'medium' });
 // Pembayaran ditentukan admin saat pesanan diproses; sebelum itu belum tampil di nota
 /* Pembayaran: Cash (sudah dibayar) | Cash bayar saat barang sampai (nanti: true) | Tempo. Dua yang terakhir belum lunas sampai admin klik Tandai lunas (lunas: true). */
-const VERSI = 'v0.3.2'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
+const VERSI = 'v0.3.3'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
 const RIWAYAT_VERSI = [
+  ['v0.3.3', 'Tanda air foto katalog lebih besar; header tetap di atas saat digulir; laporan margin baru: kolom Modal batch & Laba batch (modal per baris pembelian pcs/pak/dus/roll, satuan kecil diambil dulu baru dus).'],
   ['v0.3.2', 'Tanda air kecil nama/logo toko di pojok kanan bawah setiap foto katalog (kartu produk dan tampilan foto besar).'],
   ['v0.3.1', 'Awal v0.3: nota pelanggan dicetak 1x (cetak berikutnya NOTA COPY); pelunasan dengan cara bayar (Transfer/Tunai/QRIS/Lainnya) + tanggal + catatan; ditambah semua fitur v0.2 (kasir panel warna, modal dari pembelian terakhir, rincian modal, retur supplier tanpa pembatalan pembelian, cash bayar nanti, tamu vs admin).']
 ];
@@ -2638,6 +2639,13 @@ const panelWarna = p => {
       <tr class="cat-tr" data-g="${g}" hidden><td colspan="${ukuran.length + 2}">${inputCat(g)}</td></tr>`).join('')}</tbody></table>`;
 };
 
+// Header menempel di atas saat halaman digulir; tinggi dipakai menu samping & bilah lain agar tidak tertutup
+(() => {
+  const h = document.getElementById('headerApp');
+  const atur = () => document.documentElement.style.setProperty('--tinggi-header', (h ? h.offsetHeight : 56) + 'px');
+  atur(); window.addEventListener('resize', atur); window.addEventListener('load', atur);
+  if (h && window.ResizeObserver) new ResizeObserver(atur).observe(h);
+})();
 // Tanda air toko (kecil, pojok kanan bawah) di setiap foto katalog
 const wmFoto = () => { const t = ambilToko(); return `<span class="wm-foto">${t.logo ? `<img src="${aman(t.logo)}" alt="">` : ''}${aman(t.nama || '')}</span>`; };
 const kartuProduk = p => `
@@ -4916,14 +4924,54 @@ function daftarPeriode(jenis) {
   return hasil;
 }
 
+// Modal per batch pembelian: tiap baris nota pembelian (pcs / pak / dus / roll) jadi satu batch dengan modalnya sendiri.
+// Saat barang terjual, batch dengan kemasan LEBIH KECIL diambil dulu (mis. 5 kg harga pak), baru batch lebih besar (1 dus 25 kg);
+// kemasan sama: yang lebih lama dulu. Sisa yang tidak tertutup batch memakai modal tersimpan di pesanan.
+function hitungLotModal() {
+  if (!siapPembelian()) {
+    if (awan && awan.muatPembelian && !rincianMuat) { rincianMuat = true; awan.muatPembelian().then(() => tampilKeuangan()).catch(() => { /* kolom batch dilewati */ }); }
+    return null;
+  }
+  const lot = new Map();
+  for (const b of ambilPembelian()) {
+    const totalNilai = b.items.reduce((t, i) => t + i.qty * i.harga, 0), totalBiaya = (b.biaya || []).reduce((t, x) => t + (x.jumlah || 0), 0);
+    b.items.forEach((i, n) => {
+      const isi = i.isi || 1, qty = i.qty - qtyReturSup(b, n);
+      if (qty <= 0 || !i.productId) return;
+      const biayaItem = totalNilai > 0 ? totalBiaya * i.qty * i.harga / totalNilai : 0;
+      if (!lot.has(i.productId)) lot.set(i.productId, []);
+      lot.get(i.productId).push({ nomor: b.nomor, tanggal: b.tanggal, satuan: i.satuan || 'pcs', isi, sisa: qty * isi, modalDasar: (i.qty * i.harga + biayaItem) / (i.qty * isi) });
+    });
+  }
+  const hasil = new Map();
+  const jual = ambilPesanan().filter(p => p.status === 'Selesai').sort((a, b) => String(a.selesaiPada || a.dibuat).localeCompare(String(b.selesaiPada || b.dibuat)));
+  for (const p of jual) {
+    const tgl = tanggalLokal(p.selesaiPada || p.dibuat);
+    hasil.set(p.id, p.items.map(i => {
+      const q = siapItem(i), isi = i.isi || 1;
+      let butuh = q * isi, modal = 0; const bagian = [];
+      const daftar = (lot.get(i.productId) || []).filter(l => l.sisa > 0 && l.tanggal <= tgl).sort((a, b) => a.isi - b.isi || String(a.tanggal).localeCompare(String(b.tanggal)) || String(a.nomor).localeCompare(String(b.nomor)));
+      for (const l of daftar) {
+        if (butuh <= 0) break;
+        const ambil = Math.min(l.sisa, butuh); l.sisa -= ambil; butuh -= ambil; modal += ambil * l.modalDasar;
+        bagian.push({ nomor: l.nomor, satuan: l.satuan, qty: ambil, modalDasar: l.modalDasar });
+      }
+      const lain = butuh > 0 ? butuh : 0;
+      if (lain) modal += lain * ((i.modal || 0) / isi);
+      return { q, modal, bagian, lain, isi, dasar: i.satuan ? '' : '' };
+    }));
+  }
+  return hasil;
+}
 function hitungKeuangan(jenis) {
+  const lotPes = hitungLotModal();
   const petaPlg = new Map(ambilPelanggan().map(c => [c.id, c]));
-  const periode = daftarPeriode(jenis).map(p => ({ ...p, pesanan: 0, omzet: 0, modal: 0, tanpaModal: 0, berjalan: 0, nBerjalan: 0, retur: 0, plg: new Map() }));
+  const periode = daftarPeriode(jenis).map(p => ({ ...p, lotAda: Boolean(lotPes), modalLot: 0, pesanan: 0, omzet: 0, modal: 0, tanpaModal: 0, berjalan: 0, nBerjalan: 0, retur: 0, plg: new Map() }));
   const cari = tgl => periode.find(p => tgl >= p.mulai && tgl <= p.akhir);
   // Rincian per pelanggan pada tiap periode (omzet, modal, laba, margin)
   const entriPlg = (per, o) => {
     const kunci = o.pelangganId || o.pelangganKode || o.namaPelanggan || '-';
-    if (!per.plg.has(kunci)) per.plg.set(kunci, { nama: o.namaPelanggan || 'Tanpa Nama', kode: o.pelangganKode || '', alamat: o.alamat || petaPlg.get(o.pelangganId)?.alamat || '', order: 0, omzet: 0, modal: 0, tanpaModal: 0, retur: 0, nomor: [], rincian: [] });
+    if (!per.plg.has(kunci)) per.plg.set(kunci, { nama: o.namaPelanggan || 'Tanpa Nama', kode: o.pelangganKode || '', alamat: o.alamat || petaPlg.get(o.pelangganId)?.alamat || '', order: 0, omzet: 0, modal: 0, modalLot: 0, tanpaModal: 0, retur: 0, nomor: [], rincian: [] });
     const c = per.plg.get(kunci);
     if (!c.alamat) c.alamat = o.alamat || petaPlg.get(o.pelangganId)?.alamat || '';
     return c;
@@ -4933,7 +4981,8 @@ function hitungKeuangan(jenis) {
       const per = cari(tanggalLokal(r.tanggal));
       if (!per) continue;
       const c = entriPlg(per, p);
-      for (const i of r.items) { const nilai = i.qty * i.harga, modal = r.kembaliStok ? i.qty * i.modal : 0; per.omzet -= nilai; per.retur += nilai; per.modal -= modal; c.omzet -= nilai; c.retur += nilai; c.modal -= modal; }
+      for (const i of r.items) { const nilai = i.qty * i.harga, modal = r.kembaliStok ? i.qty * i.modal : 0; per.omzet -= nilai; per.retur += nilai; per.modal -= modal; c.omzet -= nilai; c.retur += nilai; c.modal -= modal;
+        const xl = lotPes && lotPes.get(p.id) && lotPes.get(p.id)[i.n], ml = r.kembaliStok ? (xl && xl.q > 0 ? i.qty * xl.modal / xl.q : modal) : 0; per.modalLot -= ml; c.modalLot -= ml; }
     }
     if (p.status === 'Selesai') {
       // Hanya barang yang sudah selesai (tercentang siap) yang dihitung; barang persiapan/hutang tidak ikut omzet
@@ -4943,10 +4992,13 @@ function hitungKeuangan(jenis) {
         const c = entriPlg(per, p), nilai = hitungTotal(siap);
         per.pesanan++; per.omzet += nilai; c.order++; c.omzet += nilai;
         if (p.nomor && !c.nomor.includes(p.nomor)) c.nomor.push(p.nomor);
-        for (const i of siap) {
+        const idxSiap = p.items.map((it, n) => n).filter(n => siapItem(p.items[n]) > 0), lotP = lotPes && lotPes.get(p.id);
+        siap.forEach((i, k) => {
           const m = (i.modal || 0) * i.qty; per.modal += m; c.modal += m; if (!i.modal) { per.tanpaModal++; c.tanpaModal++; }
-          c.rincian.push({ nomor: p.nomor, productId: i.productId, nama: i.nama, warna: i.warna, ukuran: i.ukuran, qty: i.qty, satuan: i.satuan || '', isi: i.isi || 1, harga: i.harga, modal: i.modal || 0 });
-        }
+          const lotI = lotP ? lotP[idxSiap[k]] : null;
+          if (lotI) { per.modalLot += lotI.modal; c.modalLot += lotI.modal; }
+          c.rincian.push({ nomor: p.nomor, productId: i.productId, nama: i.nama, warna: i.warna, ukuran: i.ukuran, qty: i.qty, satuan: i.satuan || '', isi: i.isi || 1, harga: i.harga, modal: i.modal || 0, lot: lotI });
+        });
       }
       // sisa yang masih hutang barang (belum gagal) tetap terlihat sebagai "belum selesai"
       if (sisa.length && infoSiap(p).keadaan !== 'gagal') {
@@ -4962,8 +5014,18 @@ function hitungKeuangan(jenis) {
   return periode;
 }
 
+const sel = (a, b) => a.lotAda === false ? '…' : rupiah(a.omzet - a.modalLot);
+const tdBatch = x => x.lotAda === false ? '<td class="angka redup">…</td><td class="angka redup">…</td>' :
+  `<td class="angka">${rupiah(x.modalLot)}</td><td class="angka ${x.omzet - x.modalLot < 0 ? 'laba-minus' : 'laba-plus'}"><strong>${rupiah(x.omzet - x.modalLot)}</strong>${x.omzet ? `<br><small class="redup">${((x.omzet - x.modalLot) / x.omzet * 100).toFixed(1).replace('.', ',')}%</small>` : ''}</td>`;
 // Rincian modal per barang: dari mana angka modal pesanan, dibandingkan dengan modal produk sekarang dan pembelian terakhir
 let rincianMuat = false;
+function batchTeks(i, pr) {
+  if (!i.lot) return '<small class="redup">…</small>';
+  const dasar = aman((pr && pr.satuan) || 'pcs');
+  const bag = i.lot.bagian.map(b => `${b.qty} ${dasar} @ ${rupiah(Math.round(b.modalDasar))} <small class="redup">(${aman(b.nomor)}, ${aman(b.satuan)})</small>`);
+  if (i.lot.lain) bag.push(`${i.lot.lain} ${dasar} @ ${rupiah(Math.round((i.modal || 0) / (i.isi || 1)))} <small class="redup">(modal tersimpan)</small>`);
+  return `<small>${bag.join('<br>+ ')}</small><br><strong>${rupiah(Math.round(i.lot.modal))}</strong> <small class="redup">→ laba ${rupiah(Math.round(i.harga * i.qty - i.lot.modal))}</small>`;
+}
 function rincianModalHtml(c) {
   if (!c.rincian || !c.rincian.length) return '';
   const produk = lihatProduk();
@@ -4981,10 +5043,11 @@ function rincianModalHtml(c) {
       <td class="angka">${i.qty}${i.satuan && i.satuan !== (pr && pr.satuan) ? ' ' + aman(i.satuan) : ''}</td><td class="angka">${rupiah(i.harga)}</td>
       <td class="angka">${rupiah(i.modal)}${i.isi > 1 ? `<br><small class="redup">isi ${i.isi} → ${rupiah(perDasar)}/satuan</small>` : ''}</td>
       <td class="angka"><strong>${rupiah(i.modal * i.qty)}</strong></td><td class="angka ${i.harga * i.qty - i.modal * i.qty < 0 ? 'laba-minus' : 'laba-plus'}">${rupiah((i.harga - i.modal) * i.qty)}</td>
+      <td>${batchTeks(i, pr)}</td>
       <td>${sekarang !== null ? `<small>Modal produk kini ${rupiah(sekarang * (i.isi || 1))}</small><br>` : ''}${catatan}</td></tr>`;
   }).join('');
   return `<details class="rincian-modal"><summary>Rincian modal ${aman(c.nama)}</summary><div class="gulir"><table class="tabel-rekap">
-    <thead><tr><th>Nota</th><th>Barang</th><th class="angka">Jml</th><th class="angka">Harga jual</th><th class="angka">Modal/satuan (tersimpan di pesanan)</th><th class="angka">Total modal</th><th class="angka">Laba</th><th>Pembanding</th></tr></thead>
+    <thead><tr><th>Nota</th><th>Barang</th><th class="angka">Jml</th><th class="angka">Harga jual</th><th class="angka">Modal/satuan (tersimpan di pesanan)</th><th class="angka">Total modal</th><th class="angka">Laba</th><th>Modal batch pembelian</th><th>Pembanding</th></tr></thead>
     <tbody>${baris}</tbody></table></div></details>`;
 }
 function tampilKeuangan() {
@@ -4994,19 +5057,19 @@ function tampilKeuangan() {
   const margin = p => p.omzet ? (laba(p) / p.omzet * 100).toFixed(1).replace('.', ',') + '%' : '–';
   const ini = per[0];
   const judulIni = { harian: 'Hari ini', mingguan: 'Minggu ini', bulanan: 'Bulan ini', tahunan: 'Tahun ini' }[periodeKeuangan];
-  const tot = per.reduce((t, p) => ({ retur: t.retur + p.retur, pesanan: t.pesanan + p.pesanan, omzet: t.omzet + p.omzet, modal: t.modal + p.modal, tanpaModal: t.tanpaModal + p.tanpaModal, berjalan: t.berjalan + p.berjalan }), { retur: 0, pesanan: 0, omzet: 0, modal: 0, tanpaModal: 0, berjalan: 0 });
+  const tot = per.reduce((t, p) => ({ modalLot: t.modalLot + p.modalLot, retur: t.retur + p.retur, pesanan: t.pesanan + p.pesanan, omzet: t.omzet + p.omzet, modal: t.modal + p.modal, tanpaModal: t.tanpaModal + p.tanpaModal, berjalan: t.berjalan + p.berjalan }), { modalLot: 0, retur: 0, pesanan: 0, omzet: 0, modal: 0, tanpaModal: 0, berjalan: 0 });
   document.querySelectorAll('#tabPeriode button').forEach(b => b.classList.toggle('aktif', b.dataset.periode === periodeKeuangan));
   const marginPlg = c => c.omzet > 0 ? ((c.omzet - c.modal) / c.omzet * 100).toFixed(1).replace('.', ',') + '%' : '–';
   const htmlPlg = ini.daftarPlg.length
     ? `<div class="gulir" style="margin-top:8px;"><table class="tabel-rekap">
-        <thead><tr><th>Pelanggan</th><th>Alamat</th><th class="angka">Order</th><th class="angka">Omzet</th><th class="angka">Modal</th><th class="angka">Laba</th><th class="angka">Margin</th></tr></thead>
+        <thead><tr><th>Pelanggan</th><th>Alamat</th><th class="angka">Order</th><th class="angka">Omzet</th><th class="angka">Modal</th><th class="angka">Laba</th><th class="angka">Margin</th><th class="angka" title="Modal dari batch pembelian (satuan kecil diambil dulu)">Modal batch</th><th class="angka">Laba batch</th></tr></thead>
         <tbody>${ini.daftarPlg.map(c => `<tr>
           <td><strong>${aman(c.nama)}</strong>${c.kode ? ` <small class="redup">(${aman(c.kode)})</small>` : ''}${c.nomor.length ? `<br><small class="redup">${aman(c.nomor.join(', '))}</small>` : ''}</td>
           <td>${c.alamat ? aman(c.alamat) : '<span class="redup">–</span>'}</td>
           <td class="angka">${c.order}</td><td class="angka"><strong>${rupiah(c.omzet)}</strong>${c.retur ? `<br><small class="habis">retur −${rupiah(c.retur)}</small>` : ''}</td>
           <td class="angka">${rupiah(c.modal)}${c.tanpaModal ? ' <small class="habis" title="Ada barang tanpa data modal">*</small>' : ''}</td>
-          <td class="angka ${kelas(c.omzet - c.modal)}"><strong>${rupiah(c.omzet - c.modal)}</strong></td><td class="angka">${marginPlg(c)}</td></tr>`).join('')}</tbody>
-        <tfoot><tr><th colspan="2">Total (${ini.daftarPlg.length} pelanggan)</th><th class="angka">${ini.pesanan}</th><th class="angka">${rupiah(ini.omzet)}</th><th class="angka">${rupiah(ini.modal)}</th><th class="angka ${kelas(laba(ini))}">${rupiah(laba(ini))}</th><th class="angka">${margin(ini)}</th></tr></tfoot>
+          <td class="angka ${kelas(c.omzet - c.modal)}"><strong>${rupiah(c.omzet - c.modal)}</strong></td><td class="angka">${marginPlg(c)}</td>${tdBatch({ ...c, lotAda: ini.lotAda })}</tr>`).join('')}</tbody>
+        <tfoot><tr><th colspan="2">Total (${ini.daftarPlg.length} pelanggan)</th><th class="angka">${ini.pesanan}</th><th class="angka">${rupiah(ini.omzet)}</th><th class="angka">${rupiah(ini.modal)}</th><th class="angka ${kelas(laba(ini))}">${rupiah(laba(ini))}</th><th class="angka">${margin(ini)}</th>${tdBatch(ini).replace(/td/g, 'th')}</tr></tfoot>
       </table></div>${ini.daftarPlg.map(rincianModalHtml).join('')}`
     : '<p class="redup" style="margin:4px 0 0;">Belum ada pesanan selesai pada periode ini.</p>';
   const ringkasPlgPeriode = p => p.daftarPlg.length
@@ -5027,16 +5090,16 @@ function tampilKeuangan() {
       ${htmlPlg}
     </div>
     <div class="gulir"><table class="tabel-rekap">
-      <thead><tr><th>Periode</th><th>Per pelanggan</th><th class="angka">Pesanan selesai</th><th class="angka">Omzet</th><th class="angka">Modal</th><th class="angka">Laba</th><th class="angka">Margin</th><th class="angka">Belum selesai</th></tr></thead>
+      <thead><tr><th>Periode</th><th>Per pelanggan</th><th class="angka">Pesanan selesai</th><th class="angka">Omzet</th><th class="angka">Modal</th><th class="angka">Laba</th><th class="angka">Margin</th><th class="angka" title="Modal dari batch pembelian (satuan kecil diambil dulu)">Modal batch</th><th class="angka">Laba batch</th><th class="angka">Belum selesai</th></tr></thead>
       <tbody>${per.map(p => `<tr>
         <td>${aman(p.label)}${p.ini ? ' <small class="redup">(sekarang)</small>' : ''}</td>
         <td>${ringkasPlgPeriode(p)}</td>
         <td class="angka">${p.pesanan}</td><td class="angka">${rupiah(p.omzet)}</td>
         <td class="angka">${rupiah(p.modal)}${p.tanpaModal ? ' <small class="habis" title="Ada barang tanpa data modal">*</small>' : ''}</td>
-        <td class="angka ${kelas(laba(p))}"><strong>${rupiah(laba(p))}</strong></td><td class="angka">${margin(p)}</td>
-        <td class="angka">${p.nBerjalan ? rupiah(p.berjalan) : '–'}</td></tr>${p.daftarPlg.some(c => c.rincian && c.rincian.length) ? `<tr class="baris-rincian"><td colspan="8">${p.daftarPlg.map(rincianModalHtml).join('')}</td></tr>` : ''}`).join('')}</tbody>
+        <td class="angka ${kelas(laba(p))}"><strong>${rupiah(laba(p))}</strong></td><td class="angka">${margin(p)}</td>${tdBatch(p)}
+        <td class="angka">${p.nBerjalan ? rupiah(p.berjalan) : '–'}</td></tr>${p.daftarPlg.some(c => c.rincian && c.rincian.length) ? `<tr class="baris-rincian"><td colspan="10">${p.daftarPlg.map(rincianModalHtml).join('')}</td></tr>` : ''}`).join('')}</tbody>
       <tfoot><tr><th colspan="2">Total ${per.length} periode</th><th class="angka">${tot.pesanan}</th><th class="angka">${rupiah(tot.omzet)}</th><th class="angka">${rupiah(tot.modal)}</th>
-        <th class="angka ${kelas(tot.omzet - tot.modal)}">${rupiah(tot.omzet - tot.modal)}</th><th class="angka">${tot.omzet ? ((tot.omzet - tot.modal) / tot.omzet * 100).toFixed(1).replace('.', ',') + '%' : '–'}</th><th class="angka">${rupiah(tot.berjalan)}</th></tr></tfoot>
+        <th class="angka ${kelas(tot.omzet - tot.modal)}">${rupiah(tot.omzet - tot.modal)}</th><th class="angka">${tot.omzet ? ((tot.omzet - tot.modal) / tot.omzet * 100).toFixed(1).replace('.', ',') + '%' : '–'}</th>${tdBatch({ lotAda: ini.lotAda, omzet: tot.omzet, modalLot: tot.modalLot }).replace(/td/g, 'th')}<th class="angka">${rupiah(tot.berjalan)}</th></tr></tfoot>
     </table></div>
     <p class="redup"><small>Omzet dihitung dari <strong>barang yang sudah selesai</strong> (pesanan berstatus Selesai dan barangnya tercentang siap), pada tanggal selesainya. Barang persiapan/hutang tidak dihitung. Retur mengurangi omzet pada tanggal retur. Laba = omzet − modal (modal diambil dari data produk saat pesanan dibuat).
     "Belum selesai" = pesanan Baru/Diproses yang dibuat pada periode itu, ditambah barang persiapan/hutang yang belum gagal; belum dihitung sebagai omzet.${tot.tanpaModal ? '<br><span class="habis">* Ada barang tanpa data modal, laba periode itu bisa lebih kecil dari yang tertulis.</span>' : ''}</small></p>`;
