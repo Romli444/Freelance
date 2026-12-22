@@ -222,6 +222,8 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e5e8ec; verti
 .kasir-pesan.baik { color: #067647; }
 .rincian-modal { margin: 8px 0; } .rincian-modal summary { cursor: pointer; font-weight: 600; }
 .kasir-panel { border: 1px solid #d6dde8; border-radius: 8px; padding: 8px 10px; background: #fafcff; }
+.kasir-kiri { overflow: visible !important; }
+.kp-bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: space-between; background: #fafcff; padding: 8px 0; border-bottom: 1px solid #d6dde8; box-shadow: 0 2px 4px rgba(0,0,0,.06); }
 .kasir-panel .kp-qty { width: 72px; text-align: center; }
 .kasir-panel label { display: block; margin: 6px 0; }
 .kasir-hasil-baris { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 8px 4px; border-bottom: 1px solid #eef1f5; }
@@ -5869,13 +5871,17 @@ function kasirVarianDariTeks(p, teks) {
 // Panel isi varian seperti di katalog: semua warna / ukuran produk tampil dengan kolom jumlah, diisi sekaligus.
 function kasirPanelVarian(p, qty, kem = 'satuan', terpilih = []) {
   const varian = p.warna || [], kms = daftarKemasan(p, true);
+  const urut = varian.map((w, n) => ({ w, n })).sort((a, b) => ((Number(b.w.stok) || 0) > 0) - ((Number(a.w.stok) || 0) > 0)); // yang ada stok di atas
   kasirPesan(`${p.nama}: isi jumlah per warna / ukuran, lalu Tambah`);
   kEl('kHasil').innerHTML = `<div class="kasir-panel" data-kpanel="${aman(p.id)}">
-    <strong>${aman(p.nama)}</strong>${labelKode(p)}
+    <div class="kp-bar"><strong>${aman(p.nama)}</strong>${labelKode(p)} <span class="kp-ringkas redup"></span>
+      <span><button type="button" data-kpanel-tambah="${aman(p.id)}">Tambah ke keranjang</button> <button type="button" class="sekunder" data-kpanel-tutup="1">Tutup</button></span></div>
     ${kms.length > 1 ? `<label>Satuan <select class="kp-kem">${kms.map(k => `<option value="${aman(k.kode)}"${k.kode === kem ? ' selected' : ''}>${aman(k.satuan || k.kode)}</option>`).join('')}</select></label>` : ''}
-    ${varian.map((w, n) => `<div class="kasir-hasil-baris"><span>${aman(labelVarianKasir(w) || 'Standar')} <small class="redup">stok ${Number(w.stok) || 0}</small></span>
+    ${urut.map(({ w, n }) => `<div class="kasir-hasil-baris"><span>${aman(labelVarianKasir(w) || 'Standar')} <small class="redup">stok ${Number(w.stok) || 0}</small></span>
       <input type="number" class="kp-qty" data-kw="${n}" min="0" inputmode="numeric" value="${terpilih.includes(n) ? qty : ''}" placeholder="0"${(Number(w.stok) || 0) <= 0 ? ' disabled' : ''}></div>`).join('')}
-    <div class="aksi-baris"><button type="button" data-kpanel-tambah="${aman(p.id)}">Tambah ke keranjang</button> <button type="button" class="sekunder" data-kpanel-tutup="1">Tutup</button></div></div>`;
+    </div>`;
+  const hitung = () => { const q = [...kEl('kHasil').querySelectorAll('.kp-qty')].map(i => Math.floor(Number(i.value) || 0)).filter(x => x > 0); const r = kEl('kHasil').querySelector('.kp-ringkas'); if (r) r.textContent = q.length ? `${q.length} varian, ${q.reduce((a, b) => a + b, 0)} ${p.satuan || 'pcs'}` : ''; };
+  kEl('kHasil').querySelector('.kasir-panel').addEventListener('input', hitung); hitung();
   const pertama = kEl('kHasil').querySelector('.kp-qty:not([disabled])'); if (pertama) pertama.focus();
 }
 function kasirPilihVarian(p, qty, kem = 'satuan', teks = '') {
