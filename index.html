@@ -220,6 +220,7 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e5e8ec; verti
 .kasir-pesan { min-height: 1.4em; font-weight: 600; margin: 6px 0; }
 .kasir-pesan.salah { color: #b42318; }
 .kasir-pesan.baik { color: #067647; }
+.rincian-modal { margin: 8px 0; } .rincian-modal summary { cursor: pointer; font-weight: 600; }
 .kasir-panel { border: 1px solid #d6dde8; border-radius: 8px; padding: 8px 10px; background: #fafcff; }
 .kasir-panel .kp-qty { width: 72px; text-align: center; }
 .kasir-panel label { display: block; margin: 6px 0; }
@@ -4835,7 +4836,7 @@ function hitungKeuangan(jenis) {
   // Rincian per pelanggan pada tiap periode (omzet, modal, laba, margin)
   const entriPlg = (per, o) => {
     const kunci = o.pelangganId || o.pelangganKode || o.namaPelanggan || '-';
-    if (!per.plg.has(kunci)) per.plg.set(kunci, { nama: o.namaPelanggan || 'Tanpa Nama', kode: o.pelangganKode || '', alamat: o.alamat || petaPlg.get(o.pelangganId)?.alamat || '', order: 0, omzet: 0, modal: 0, tanpaModal: 0, retur: 0, nomor: [] });
+    if (!per.plg.has(kunci)) per.plg.set(kunci, { nama: o.namaPelanggan || 'Tanpa Nama', kode: o.pelangganKode || '', alamat: o.alamat || petaPlg.get(o.pelangganId)?.alamat || '', order: 0, omzet: 0, modal: 0, tanpaModal: 0, retur: 0, nomor: [], rincian: [] });
     const c = per.plg.get(kunci);
     if (!c.alamat) c.alamat = o.alamat || petaPlg.get(o.pelangganId)?.alamat || '';
     return c;
@@ -4855,7 +4856,10 @@ function hitungKeuangan(jenis) {
         const c = entriPlg(per, p), nilai = hitungTotal(siap);
         per.pesanan++; per.omzet += nilai; c.order++; c.omzet += nilai;
         if (p.nomor && !c.nomor.includes(p.nomor)) c.nomor.push(p.nomor);
-        for (const i of siap) { const m = (i.modal || 0) * i.qty; per.modal += m; c.modal += m; if (!i.modal) { per.tanpaModal++; c.tanpaModal++; } }
+        for (const i of siap) {
+          const m = (i.modal || 0) * i.qty; per.modal += m; c.modal += m; if (!i.modal) { per.tanpaModal++; c.tanpaModal++; }
+          c.rincian.push({ nomor: p.nomor, productId: i.productId, nama: i.nama, warna: i.warna, ukuran: i.ukuran, qty: i.qty, satuan: i.satuan || '', isi: i.isi || 1, harga: i.harga, modal: i.modal || 0 });
+        }
       }
       // sisa yang masih hutang barang (belum gagal) tetap terlihat sebagai "belum selesai"
       if (sisa.length && infoSiap(p).keadaan !== 'gagal') {
@@ -4871,6 +4875,31 @@ function hitungKeuangan(jenis) {
   return periode;
 }
 
+// Rincian modal per barang: dari mana angka modal pesanan, dibandingkan dengan modal produk sekarang dan pembelian terakhir
+let rincianMuat = false;
+function rincianModalHtml(c) {
+  if (!c.rincian || !c.rincian.length) return '';
+  const produk = lihatProduk();
+  if (!siapPembelian() && awan && awan.muatPembelian && !rincianMuat) { rincianMuat = true; awan.muatPembelian().then(() => tampilKeuangan()).catch(() => { /* perbandingan pembelian dilewati */ }); }
+  const beli = siapPembelian() ? ambilPembelian().slice().sort((a, b) => (a.tanggal + a.nomor).localeCompare(b.tanggal + b.nomor)) : null;
+  const terakhir = id => { if (!beli) return null; for (let n = beli.length - 1; n >= 0; n--) { const m = (beli[n].modal || []).find(x => x.productId === id); if (m) return { nomor: beli[n].nomor, tanggal: beli[n].tanggal, modalBaru: m.modalBaru, diperbarui: beli[n].modalDiperbarui }; } return null; };
+  const baris = c.rincian.map(i => {
+    const pr = produk.find(x => x.id === i.productId), sekarang = pr ? Number(pr.modal) || 0 : null;
+    const tb = terakhir(i.productId), perDasar = i.isi > 0 ? i.modal / i.isi : i.modal;
+    let catatan = '';
+    if (!i.modal) catatan = '<span class="habis">Modal kosong saat pesanan dibuat</span>';
+    else if (tb && Math.abs(perDasar - tb.modalBaru) > 1) catatan = `<span class="habis">≠ pembelian terakhir ${aman(tb.nomor)} (${rupiah(tb.modalBaru)}/${aman(pr ? pr.satuan || 'pcs' : 'pcs')}${tb.diperbarui ? '' : ', modal produk TIDAK diperbarui saat beli'})</span>`;
+    else if (tb) catatan = `<small class="redup">sama dengan pembelian ${aman(tb.nomor)}</small>`;
+    return `<tr><td>${aman(i.nomor)}</td><td>${aman(i.nama)} <small class="redup">${aman([i.warna, i.ukuran].filter(Boolean).join(' '))}</small></td>
+      <td class="angka">${i.qty}${i.satuan && i.satuan !== (pr && pr.satuan) ? ' ' + aman(i.satuan) : ''}</td><td class="angka">${rupiah(i.harga)}</td>
+      <td class="angka">${rupiah(i.modal)}${i.isi > 1 ? `<br><small class="redup">isi ${i.isi} → ${rupiah(perDasar)}/satuan</small>` : ''}</td>
+      <td class="angka"><strong>${rupiah(i.modal * i.qty)}</strong></td><td class="angka ${i.harga * i.qty - i.modal * i.qty < 0 ? 'laba-minus' : 'laba-plus'}">${rupiah((i.harga - i.modal) * i.qty)}</td>
+      <td>${sekarang !== null ? `<small>Modal produk kini ${rupiah(sekarang * (i.isi || 1))}</small><br>` : ''}${catatan}</td></tr>`;
+  }).join('');
+  return `<details class="rincian-modal"><summary>Rincian modal ${aman(c.nama)}</summary><div class="gulir"><table class="tabel-rekap">
+    <thead><tr><th>Nota</th><th>Barang</th><th class="angka">Jml</th><th class="angka">Harga jual</th><th class="angka">Modal/satuan (tersimpan di pesanan)</th><th class="angka">Total modal</th><th class="angka">Laba</th><th>Pembanding</th></tr></thead>
+    <tbody>${baris}</tbody></table></div></details>`;
+}
 function tampilKeuangan() {
   const per = hitungKeuangan(periodeKeuangan);
   const laba = p => p.omzet - p.modal;
@@ -4891,7 +4920,7 @@ function tampilKeuangan() {
           <td class="angka">${rupiah(c.modal)}${c.tanpaModal ? ' <small class="habis" title="Ada barang tanpa data modal">*</small>' : ''}</td>
           <td class="angka ${kelas(c.omzet - c.modal)}"><strong>${rupiah(c.omzet - c.modal)}</strong></td><td class="angka">${marginPlg(c)}</td></tr>`).join('')}</tbody>
         <tfoot><tr><th colspan="2">Total (${ini.daftarPlg.length} pelanggan)</th><th class="angka">${ini.pesanan}</th><th class="angka">${rupiah(ini.omzet)}</th><th class="angka">${rupiah(ini.modal)}</th><th class="angka ${kelas(laba(ini))}">${rupiah(laba(ini))}</th><th class="angka">${margin(ini)}</th></tr></tfoot>
-      </table></div>`
+      </table></div>${ini.daftarPlg.map(rincianModalHtml).join('')}`
     : '<p class="redup" style="margin:4px 0 0;">Belum ada pesanan selesai pada periode ini.</p>';
   const ringkasPlgPeriode = p => p.daftarPlg.length
     ? p.daftarPlg.map(c => `<div class="item-plg-keu"><strong>${aman(c.nama)}</strong>${c.kode ? ` <small class="redup">(${aman(c.kode)})</small>` : ''}<br><small>Omzet <strong>${rupiah(c.omzet)}</strong> · Laba ${rupiah(c.omzet - c.modal)} · Margin ${marginPlg(c)}</small></div>`).join('')
