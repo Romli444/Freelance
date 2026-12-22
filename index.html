@@ -786,7 +786,7 @@ button.bagikan:hover { background: #f2f4f7; }
               <button type="button" id="btnBBiaya">Tambah biaya</button>
             </div>
           </fieldset>
-          <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="perbaruiModal" checked style="width:auto;margin:0;"> Perbarui harga modal produk (harga beli + biaya tambahan, dibagi jumlah barang)</label>
+          <p class="redup" style="margin:6px 0;"><small>Modal produk otomatis mengikuti harga beli terakhir (harga beli + biaya tambahan, dibagi jumlah barang). Pesanan yang sudah Selesai tidak berubah; pesanan yang masih Baru / Diproses ikut diperbarui.</small></p>
           <p class="total" id="totalBeli">Total: Rp 0</p>
           <button class="utama" id="btnSimpanBeli">Simpan pembelian &amp; tambah stok</button>
         </form>
@@ -1359,6 +1359,11 @@ function catatPembelian({ tanggal, supplier, catatan, items, biaya, perbaruiModa
     const modalBaru = hitungModalBeli(items, biaya);
     naik = kenaikanModal(modalBaru, produk);
     if (perbaruiModal) for (const m of modalBaru) { const pr = produk.find(x => x.id === m.productId); if (pr) pr.modal = m.modalBaru; }
+    if (perbaruiModal) { // pesanan yang belum Selesai ikut modal terbaru; yang sudah Selesai dibiarkan
+      const pesan = ambilPesanan(); let ubah = false;
+      for (const o of pesan) if (o.status !== 'Selesai') ubah = segarkanModal(o, produk) || ubah;
+      if (ubah) simpanSemuaPesanan(pesan);
+    }
     const urutan0 = semua.reduce((m, x) => Math.max(m, x.urutan || 0), 0) + 1;
     stokKonteks({ j: 'beli', r: 'BLI-' + String(urutan0).padStart(4, '0'), k: (supplier || '').trim() }, () => simpanProduk(produk));
     const urutan = semua.reduce((m, x) => Math.max(m, x.urutan || 0), 0) + 1;
@@ -1879,6 +1884,15 @@ function potongStok(pesanan) {
   if (k === 'lengkap') delete pesanan.hutangSejak;
   else if (!pesanan.hutangSejak) pesanan.hutangSejak = new Date().toISOString();
 }
+// Modal barang di pesanan = modal produk saat ini (harga beli terakhir) x isi kemasan. Hanya dipakai untuk pesanan yang belum Selesai.
+function segarkanModal(pesanan, produk) {
+  let ubah = false;
+  for (const i of pesanan.items) {
+    const pr = produk.find(x => x.id === i.productId), m = pr && Number(pr.modal) > 0 ? Math.round(pr.modal * (i.isi || 1)) : 0;
+    if (m && m !== i.modal) { i.modal = m; ubah = true; }
+  }
+  return ubah;
+}
 function ubahStatus(idPesanan, statusBaru) {
   if (!STATUS.includes(statusBaru)) throw new Error('Status tidak dikenal.');
   const semua = ambilPesanan();
@@ -1893,6 +1907,7 @@ function ubahStatus(idPesanan, statusBaru) {
     if (!l.bayar) throw new Error('Pembayaran belum ditentukan.');
     let pecahan = null; // sisa pesanan lama (barang belum siap) dipisah menjadi orderan baru
     if (infoSiap(pesanan).keadaan === 'hutang' && pecahSiap(pesanan).siap.length) pecahan = pisahSisa(semua, pesanan);
+    segarkanModal(pesanan, lihatProduk()); // modal dikunci mengikuti harga beli terakhir saat pesanan selesai
     pesanan.selesaiPada = new Date().toISOString();
     pesanan.status = 'Selesai';
     simpanSemuaPesanan(semua);
@@ -5309,7 +5324,7 @@ formBeli.addEventListener('submit', e => {
   e.preventDefault();
   const f = formBeli.elements;
   let b;
-  try { b = catatPembelian({ tanggal: f.tanggal.value, supplier: f.supplier.value, catatan: f.catatan.value, items: drafBeli.items, biaya: drafBeli.biaya, perbaruiModal: f.perbaruiModal.checked }); }
+  try { b = catatPembelian({ tanggal: f.tanggal.value, supplier: f.supplier.value, catatan: f.catatan.value, items: drafBeli.items, biaya: drafBeli.biaya, perbaruiModal: true }); }
   catch (err) { return alert(err.message); }
   drafBeli = { items: [], biaya: [] };
   f.supplier.value = ''; f.catatan.value = '';
@@ -5370,7 +5385,7 @@ function tampilPembelian() {
       <div class="gulir"><table><thead><tr><th>Barang</th><th class="angka">Jumlah</th><th class="angka">Harga beli</th><th class="angka">Subtotal</th></tr></thead><tbody>${
         b.items.map(i => `<tr><td>${aman(i.nama)}<br><small class="redup">${aman(namaVar(i) || '–')}</small></td><td class="angka">${i.qty} ${aman(i.satuan)}</td><td class="angka">${rupiah(i.harga)}</td><td class="angka">${rupiah(i.qty * i.harga)}</td></tr>`).join('')}${
         (b.biaya || []).map(x => `<tr><td colspan="3"><small>Biaya: ${aman(x.ket)}</small></td><td class="angka">${rupiah(x.jumlah)}</td></tr>`).join('')}</tbody></table></div>
-      <div class="aksi"><button type="button" data-retur-beli="${aman(b.id)}">Retur ke supplier</button> <button class="bahaya" data-hapus-beli="${aman(b.id)}">Batalkan pembelian</button></div>
+      <div class="aksi"><button type="button" data-retur-beli="${aman(b.id)}">Retur ke supplier</button></div>
       ${(b.returSup || []).length ? `<div><small class="redup">Retur: ${(b.returSup).map(r => aman(r.nomor)).join(', ')} (lihat di Riwayat retur ke supplier)</small></div>` : ''}</article>`).join('')
       + (hasil.length > batasBeli ? `<button type="button" class="lebar" id="beliLagi">Tampilkan lebih banyak</button>` : '');
   tampilReturSup(semua, kata);
@@ -5393,11 +5408,7 @@ document.getElementById('cariBeli').addEventListener('input', () => { batasBeli 
 document.getElementById('riwayatBeli').addEventListener('click', e => {
   if (e.target.id === 'beliLagi') { batasBeli += 30; return tampilPembelian(); }
   if (e.target.dataset.returBeli) return bukaReturSup(e.target.dataset.returBeli);
-  const id = e.target.dataset.hapusBeli;
-  if (!id) return;
-  if (!confirm('Batalkan pembelian ini? Stok yang tadi ditambahkan akan dikurangi lagi (harga modal produk tidak dikembalikan).')) return;
-  try { hapusPembelian(id); } catch (err) { return alert(err.message); }
-  tampilPembelian(); tampilProduk();
+  // Tidak ada pembatalan pembelian: nota pembelian adalah arsip. Barang yang dikembalikan dicatat lewat "Retur ke supplier".
 });
 document.getElementById('detailPembelian').addEventListener('toggle', e => {
   if (!e.target.open) return;
