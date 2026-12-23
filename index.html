@@ -215,6 +215,8 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e5e8ec; verti
 .admin-isi { min-width: 0; display: flex; flex-direction: column; }
 .tab-sub-admin { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; order: -1; }
 .tab-sub-admin[hidden] { display: none; }
+.kel-pesanan.sub-sembunyi { display: none; }
+.kel-pesanan.sub-tunggal > summary { display: none; }
 .tab-sub-admin button { background: #fff; color: var(--tema, #14505f); border: 1px solid var(--tema, #14505f); }
 .tab-sub-admin button.aktif { background: var(--tema, #14505f); color: #fff; }
 .admin-isi > details.kartu.grup-tunggal > summary { display: none; }
@@ -863,7 +865,9 @@ button.bagikan:hover { background: #f2f4f7; }
           <label>Harga per pak (Rp)<input name="hargaPak" class="uang" type="number" min="0" step="1"></label>
         </fieldset>
         <fieldset class="kemasan-form"><legend>Per Dus (opsional)</legend>
-          <label>Isi 1 dus (jumlah satuan terkecil)<input name="isiDus" type="number" min="1" step="1"></label>
+          <label>Isi 1 dus
+            <span style="display:flex;gap:6px;align-items:center;"><input name="isiDus" type="number" min="1" step="1" style="margin-top:0;"><select name="dusDalam" style="margin-top:0;max-width:11rem;"><option value="kecil">satuan terkecil</option><option value="pak">pak</option></select></span>
+            <small id="infoIsiDus" class="redup">Contoh: 1 dus isi 100 pak, dan 1 pak isi 20 → pilih "pak", isi 100 (pak diisi 20 di atas).</small></label>
           <label>Harga per dus (Rp)<input name="hargaDus" class="uang" type="number" min="0" step="1"></label>
         </fieldset>
         <fieldset class="kemasan-form"><legend>Harga bertingkat / grosir (opsional)</legend>
@@ -2068,8 +2072,10 @@ const tanggal = iso => new Date(iso).toLocaleString('id-ID', { dateStyle: 'mediu
 const tanggalSaja = iso => new Date(iso).toLocaleDateString('id-ID', { dateStyle: 'medium' });
 // Pembayaran ditentukan admin saat pesanan diproses; sebelum itu belum tampil di nota
 /* Pembayaran: Cash (sudah dibayar) | Cash bayar saat barang sampai (nanti: true) | Tempo. Dua yang terakhir belum lunas sampai admin klik Tandai lunas (lunas: true). */
-const VERSI = 'v0.3.6'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
+const VERSI = 'v0.3.8'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
 const RIWAYAT_VERSI = [
+  ['v0.3.8', 'History memakai tab di atas (Riwayat Pesanan, History Nota Selesai, History Pembelian). Isi dus bisa dimasukkan dalam pak (mis. 1 dus isi 100 pak, 1 pak isi 20 = 2.000), otomatis dikonversi.'],
+  ['v0.3.7', 'Tambah Produk kembali jadi sub menu di dalam menu Produk (tab Daftar Produk / Tambah Produk).'],
   ['v0.3.6', 'Katalog memuat produk berikutnya otomatis saat digulir ke bawah. Menu Admin: Tambah Produk jadi menu sendiri; Laporan jadi menu sendiri dengan tab Keuangan, Statistik Pengunjung, Rekap Pesanan, Mutasi Stok.'],
   ['v0.3.5', 'Tampilan Jelas dikembalikan seperti semula: hanya nama produk dan total yang tebal.'],
   ['v0.3.4', 'Cetak langsung Bluetooth sekarang mengikuti pilihan tampilan nota: Klasik (huruf mesin ketik, garis putus-putus), Jelas (huruf tebal), Ringkas (satu baris per barang, rapat).'],
@@ -3797,7 +3803,7 @@ function tampilProduk() {
         ? `<button type="button" class="lebar" data-lagi="produk">Tampilkan 50 lagi (sisa ${cocok.length - tampil.length})</button>` : ''}`;
   const slot = idEdit && elProduk.querySelector('.slot-form');
   if (slot) slot.appendChild(formProduk);   // form edit muncul tepat di bawah baris produk
-  else if (idEdit) { wadahFormAsal.open = true; pilihGrupAdmin('tambahproduk'); } // produk tidak sedang tampil di daftar: pakai form di menu "Tambah Produk"
+  else if (idEdit) { wadahFormAsal.open = true; pilihGrupAdmin('produk', 1); } // produk tidak sedang tampil di daftar: pakai form di menu "Tambah Produk"
 }
 
 /* ---- Stok produk (terpisah dari deskripsi produk) ---- */
@@ -4497,8 +4503,27 @@ function bacaKemasan(nama) {
   if (isi.value === '' && harga.value === '') return null;
   if (isi.value === '' || harga.value === '') throw new Error(`Untuk ${nama.toLowerCase()}, isi dan harga harus diisi keduanya.`);
   if (!Number.isSafeInteger(Number(isi.value)) || Number(isi.value) < 1 || Number(harga.value) < 0) throw new Error(`Isi atau harga per ${nama.toLowerCase()} tidak valid.`);
-  return { isi: Number(isi.value), harga: Number(harga.value) };
+  let isiTotal = Number(isi.value);
+  if (nama === 'Dus' && formProduk.elements.dusDalam.value === 'pak') { // isi dus dihitung dalam pak -> dikonversi ke satuan terkecil
+    const isiPak = Number(formProduk.elements.isiPak.value);
+    if (!Number.isSafeInteger(isiPak) || isiPak < 1) throw new Error('Isi dus dalam pak: isi dulu "Isi 1 pak" (jumlah satuan terkecil per pak).');
+    isiTotal = Number(isi.value) * isiPak;
+    if (!Number.isSafeInteger(isiTotal)) throw new Error('Isi dus terlalu besar.');
+  }
+  return { isi: isiTotal, harga: Number(harga.value) };
 }
+function segarkanInfoIsiDus() {
+  const f = formProduk.elements, el = document.getElementById('infoIsiDus'), n = Number(f.isiDus.value), pk = Number(f.isiPak.value);
+  const satuan = (f.satuan && f.satuan.value) || 'satuan terkecil';
+  if (f.dusDalam.value === 'pak' && n > 0 && pk > 0) el.innerHTML = `1 dus = ${n} pak × ${pk} = <strong>${(n * pk).toLocaleString('id-ID')} ${aman(satuan)}</strong>`;
+  else if (f.dusDalam.value === 'pak') el.textContent = 'Isi juga "Isi 1 pak" di atas supaya isi dus bisa dihitung.';
+  else el.textContent = 'Contoh: 1 dus isi 100 pak, dan 1 pak isi 20 → pilih "pak", isi 100 (pak diisi 20 di atas).';
+}
+formProduk.addEventListener('input', e => {
+  if (e.target.name === 'isiPak' && !formProduk.elements.dusDalam.dataset.manual && e.target.value) formProduk.elements.dusDalam.value = 'pak'; // ada pak: isi dus otomatis dihitung dalam pak
+  if (['isiPak', 'isiDus', 'dusDalam'].includes(e.target.name)) segarkanInfoIsiDus();
+});
+formProduk.elements.dusDalam.addEventListener('change', e => { e.target.dataset.manual = '1'; segarkanInfoIsiDus(); });
 
 function susunVarian(lama) {
   let warna = pecah(formProduk.elements.warna.value);
@@ -4617,6 +4642,11 @@ elProduk.addEventListener('click', e => {
     for (const [kode, nama] of [['pak', 'Pak'], ['dus', 'Dus']]) {
       formProduk.elements['isi' + nama].value = p[kode]?.isi ?? '';
       formProduk.elements['harga' + nama].value = p[kode]?.harga ?? '';
+    }
+    { // isi dus ditampilkan dalam pak bila habis dibagi isi pak (mis. 2000 = 100 pak x 20)
+      const f = formProduk.elements; f.dusDalam.value = 'kecil'; delete f.dusDalam.dataset.manual;
+      if (p.pak && p.dus && p.pak.isi > 0 && p.dus.isi % p.pak.isi === 0 && p.dus.isi / p.pak.isi >= 1) { f.dusDalam.value = 'pak'; f.isiDus.value = p.dus.isi / p.pak.isi; }
+      segarkanInfoIsiDus();
     }
     { const ps = p.promoSyarat || {}, b = ps.syaratId && cariProdukId(ps.syaratId); const e = formProduk.elements; e.psProduk.value = b ? b.nama : ''; e.psMin.value = ps.min || ''; e.psTipe.value = ps.tipe || ''; e.psNilai.value = ps.nilai || ''; e.psMulai.value = ps.mulai || ''; e.psSelesai.value = ps.selesai || ''; e.psLabel.value = ps.label || ''; }
     for (const n of [1, 2, 3]) { const t = (p.tingkat || [])[n - 1]; formProduk.elements['tMin' + n].value = t ? t.min : ''; formProduk.elements['tHarga' + n].value = t ? t.harga : ''; }
@@ -5860,14 +5890,13 @@ function pasangStatusAuth() {
 /* ---- Tata letak admin v0.2: sidebar + satu bagian per layar ---- */
 const GRUP_ADMIN = [
   ['pesanan', 'Pesanan', ['detailPesanan']],
-  ['produk', 'Produk', ['detailProduk']],
-  ['tambahproduk', 'Tambah Produk', ['detailFormProduk']],
+  ['produk', 'Produk', ['detailProduk', 'detailFormProduk'], ['Daftar Produk', 'Tambah Produk']],
   ['katsat', 'Kategori & Satuan', ['detailKategori', 'detailSatuan']],
   ['stok', 'Stok', ['detailStok']],
   ['pembelian', 'Pembelian', ['detailPembelian']],
   ['pelanggan', 'Pelanggan', ['detailPelanggan']],
   ['laporan', 'Laporan', ['detailKeuangan', 'detailStatistik', 'detailRekap', 'detailMutasi'], ['Keuangan', 'Statistik Pengunjung', 'Rekap Pesanan (Produksi)', 'Mutasi Stok']],
-  ['history', 'History', ['detailHistory']],
+  ['history', 'History', ['detailHistory'], ['Riwayat Pesanan', 'History Nota Selesai', 'History Pembelian']],
   ['pengaturan', 'Pengaturan', ['detailToko']]
 ];
 /* ---- Buku mutasi stok (tampilan) ---- */
@@ -5912,7 +5941,7 @@ function pilihGrupAdmin(id, sub) {
   const grup = GRUP_ADMIN.find(x => x[0] === id), bertab = Boolean(grup[3]);
   if (bertab) {
     if (sub !== undefined) subAdmin[id] = sub;
-    if (!(subAdmin[id] >= 0 && subAdmin[id] < grup[2].length)) subAdmin[id] = 0;
+    if (!(subAdmin[id] >= 0 && subAdmin[id] < grup[3].length)) subAdmin[id] = 0;
   }
   try { localStorage.setItem('app_admin_grup', id); localStorage.setItem('app_admin_sub', JSON.stringify(subAdmin)); } catch (e) { /* abaikan */ }
   for (const [g, , ids, namaTab] of GRUP_ADMIN) {
@@ -5920,7 +5949,7 @@ function pilihGrupAdmin(id, sub) {
     ids.forEach((d, n) => {
       const el = document.getElementById(d);
       if (!el) return;
-      const tampil = aktif && (!namaTab || subAdmin[g] === n); // grup bertab: satu laporan per layar
+      const tampil = aktif && (!namaTab || subAdmin[g] === n || ids.length === 1); // grup bertab: satu laporan per layar
       el.classList.toggle('grup-sembunyi', !tampil);
       el.classList.toggle('grup-tunggal', namaTab ? true : n === 0);
       el.style.order = String(n);
@@ -5928,6 +5957,14 @@ function pilihGrupAdmin(id, sub) {
         if (namaTab && sub !== undefined && el.open) { el.open = false; setTimeout(() => { el.open = true; }, 0); } // buka ulang supaya data dimuat segar
         else el.open = true;
       }
+    });
+  }
+  if (bertab && grup[2].length === 1) { // tab untuk bagian di dalam satu kartu (History)
+    document.querySelectorAll(`#${grup[2][0]} details[data-his]`).forEach((d, n) => {
+      const aktifSub = n === subAdmin[id];
+      d.classList.toggle('sub-sembunyi', !aktifSub);
+      d.classList.add('sub-tunggal');
+      if (aktifSub) { if (sub !== undefined && d.open) { d.open = false; setTimeout(() => { d.open = true; }, 0); } else d.open = true; }
     });
   }
   const bar = document.getElementById('subTabAdmin');
