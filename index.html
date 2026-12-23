@@ -213,6 +213,10 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e5e8ec; verti
 .admin-sisi .nav-grup.aktif { background: var(--tema); color: #fff; font-weight: 600; }
 .admin-sisi .nav-bawah { border-top: 1px solid #e5e8ec; margin-top: 6px; padding: 8px 6px 4px; font-size: .78rem; color: #667085; display: flex; flex-direction: column; gap: 6px; }
 .admin-isi { min-width: 0; display: flex; flex-direction: column; }
+.tab-sub-admin { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; order: -1; }
+.tab-sub-admin[hidden] { display: none; }
+.tab-sub-admin button { background: #fff; color: var(--tema, #14505f); border: 1px solid var(--tema, #14505f); }
+.tab-sub-admin button.aktif { background: var(--tema, #14505f); color: #fff; }
 .admin-isi > details.kartu.grup-tunggal > summary { display: none; }
 .admin-isi > details.kartu.grup-tunggal { padding-top: 12px; }
 .admin-isi > details.kartu.grup-sembunyi { display: none; }
@@ -2064,8 +2068,9 @@ const tanggal = iso => new Date(iso).toLocaleString('id-ID', { dateStyle: 'mediu
 const tanggalSaja = iso => new Date(iso).toLocaleDateString('id-ID', { dateStyle: 'medium' });
 // Pembayaran ditentukan admin saat pesanan diproses; sebelum itu belum tampil di nota
 /* Pembayaran: Cash (sudah dibayar) | Cash bayar saat barang sampai (nanti: true) | Tempo. Dua yang terakhir belum lunas sampai admin klik Tandai lunas (lunas: true). */
-const VERSI = 'v0.3.5'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
+const VERSI = 'v0.3.6'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
 const RIWAYAT_VERSI = [
+  ['v0.3.6', 'Katalog memuat produk berikutnya otomatis saat digulir ke bawah. Menu Admin: Tambah Produk jadi menu sendiri; Laporan jadi menu sendiri dengan tab Keuangan, Statistik Pengunjung, Rekap Pesanan, Mutasi Stok.'],
   ['v0.3.5', 'Tampilan Jelas dikembalikan seperti semula: hanya nama produk dan total yang tebal.'],
   ['v0.3.4', 'Cetak langsung Bluetooth sekarang mengikuti pilihan tampilan nota: Klasik (huruf mesin ketik, garis putus-putus), Jelas (huruf tebal), Ringkas (satu baris per barang, rapat).'],
   ['v0.3.3', 'Tanda air foto katalog lebih besar; header tetap di atas saat digulir; laporan margin baru: kolom Modal batch & Laba batch (modal per baris pembelian pcs/pak/dus/roll, satuan kecil diambil dulu baru dus).'],
@@ -2595,7 +2600,18 @@ function muatLagi(grid) {
   st.n += potong.length;
   const sisa = st.daftar.length - st.n;
   wadah.innerHTML = sisa > 0 ? `<button type="button" class="lebar muat-lebih">Tampilkan ${Math.min(KARTU_PER_MUAT, sisa)} lagi (sisa ${sisa} dari ${st.daftar.length})</button>` : '';
+  const tombol = wadah.querySelector('.muat-lebih');
+  if (tombol && pengamatLagi) pengamatLagi.observe(tombol); // otomatis dimuat saat hampir terlihat (tombol tetap ada sebagai cadangan)
 }
+// Gulir ke bawah: produk berikutnya dimuat otomatis, tanpa menekan tombol
+const pengamatLagi = 'IntersectionObserver' in window ? new IntersectionObserver(daftar => {
+  for (const x of daftar) {
+    if (!x.isIntersecting) continue;
+    pengamatLagi.unobserve(x.target);
+    const grid = x.target.parentElement && x.target.parentElement.previousElementSibling;
+    if (grid && sisaKartu.has(grid) && document.body.contains(grid)) muatLagi(grid);
+  }
+}, { rootMargin: '600px 0px' }) : null;
 elKatalog.addEventListener('click', e => {
   if (!e.target.matches('.muat-lebih')) return;
   muatLagi(e.target.parentElement.previousElementSibling);
@@ -3781,7 +3797,7 @@ function tampilProduk() {
         ? `<button type="button" class="lebar" data-lagi="produk">Tampilkan 50 lagi (sisa ${cocok.length - tampil.length})</button>` : ''}`;
   const slot = idEdit && elProduk.querySelector('.slot-form');
   if (slot) slot.appendChild(formProduk);   // form edit muncul tepat di bawah baris produk
-  else if (idEdit) wadahFormAsal.open = true; // produk tidak sedang tampil di daftar: pakai form di "Tambah Produk"
+  else if (idEdit) { wadahFormAsal.open = true; pilihGrupAdmin('tambahproduk'); } // produk tidak sedang tampil di daftar: pakai form di menu "Tambah Produk"
 }
 
 /* ---- Stok produk (terpisah dari deskripsi produk) ---- */
@@ -5843,13 +5859,14 @@ function pasangStatusAuth() {
 
 /* ---- Tata letak admin v0.2: sidebar + satu bagian per layar ---- */
 const GRUP_ADMIN = [
-  ['pesanan', 'Pesanan', ['detailPesanan', 'detailRekap']],
-  ['produk', 'Produk', ['detailProduk', 'detailFormProduk']],
+  ['pesanan', 'Pesanan', ['detailPesanan']],
+  ['produk', 'Produk', ['detailProduk']],
+  ['tambahproduk', 'Tambah Produk', ['detailFormProduk']],
   ['katsat', 'Kategori & Satuan', ['detailKategori', 'detailSatuan']],
-  ['stok', 'Stok', ['detailStok', 'detailMutasi']],
+  ['stok', 'Stok', ['detailStok']],
   ['pembelian', 'Pembelian', ['detailPembelian']],
   ['pelanggan', 'Pelanggan', ['detailPelanggan']],
-  ['laporan', 'Laporan', ['detailKeuangan', 'detailStatistik']],
+  ['laporan', 'Laporan', ['detailKeuangan', 'detailStatistik', 'detailRekap', 'detailMutasi'], ['Keuangan', 'Statistik Pengunjung', 'Rekap Pesanan (Produksi)', 'Mutasi Stok']],
   ['history', 'History', ['detailHistory']],
   ['pengaturan', 'Pengaturan', ['detailToko']]
 ];
@@ -5887,23 +5904,39 @@ document.getElementById('mMuat').addEventListener('click', muatMutasi);
 document.getElementById('mDari').addEventListener('change', e => { const v = e.target.value; if (v && dataMutasi && v < mutasiSejak) muatMutasi(); });
 let grupAdmin = 'pesanan';
 try { const g = localStorage.getItem('app_admin_grup'); if (GRUP_ADMIN.some(x => x[0] === g)) grupAdmin = g; } catch (e) { /* abaikan */ }
-function pilihGrupAdmin(id) {
+let subAdmin = {};
+try { subAdmin = JSON.parse(localStorage.getItem('app_admin_sub') || '{}') || {}; } catch (e) { subAdmin = {}; }
+function pilihGrupAdmin(id, sub) {
   if (!GRUP_ADMIN.some(x => x[0] === id)) return;
   grupAdmin = id;
-  try { localStorage.setItem('app_admin_grup', id); } catch (e) { /* abaikan */ }
-  for (const [g, , ids] of GRUP_ADMIN) {
+  const grup = GRUP_ADMIN.find(x => x[0] === id), bertab = Boolean(grup[3]);
+  if (bertab) {
+    if (sub !== undefined) subAdmin[id] = sub;
+    if (!(subAdmin[id] >= 0 && subAdmin[id] < grup[2].length)) subAdmin[id] = 0;
+  }
+  try { localStorage.setItem('app_admin_grup', id); localStorage.setItem('app_admin_sub', JSON.stringify(subAdmin)); } catch (e) { /* abaikan */ }
+  for (const [g, , ids, namaTab] of GRUP_ADMIN) {
     const aktif = g === id;
     ids.forEach((d, n) => {
       const el = document.getElementById(d);
       if (!el) return;
-      el.classList.toggle('grup-sembunyi', !aktif);
-      el.classList.toggle('grup-tunggal', n === 0);
+      const tampil = aktif && (!namaTab || subAdmin[g] === n); // grup bertab: satu laporan per layar
+      el.classList.toggle('grup-sembunyi', !tampil);
+      el.classList.toggle('grup-tunggal', namaTab ? true : n === 0);
       el.style.order = String(n);
-      if (aktif && n === 0) el.open = true;
+      if (tampil && (n === 0 || namaTab)) {
+        if (namaTab && sub !== undefined && el.open) { el.open = false; setTimeout(() => { el.open = true; }, 0); } // buka ulang supaya data dimuat segar
+        else el.open = true;
+      }
     });
   }
+  const bar = document.getElementById('subTabAdmin');
+  if (bar) {
+    bar.hidden = !bertab;
+    if (bertab) bar.innerHTML = grup[3].map((nm, n) => `<button type="button" class="${subAdmin[id] === n ? 'aktif' : ''}" data-sub="${n}">${nm}</button>`).join('');
+  }
   document.querySelectorAll('.admin-sisi .nav-grup').forEach(b => b.classList.toggle('aktif', b.dataset.grup === id));
-  if (id === 'stok') dataMutasi = null; // dimuat ulang saat dibuka
+  if (bertab && grup[2][subAdmin[id]] === 'detailMutasi') dataMutasi = null; // dimuat ulang saat dibuka
   window.scrollTo(0, 0);
 }
 function pasangTataAdmin() {
@@ -5922,6 +5955,9 @@ function pasangTataAdmin() {
   sisi.querySelector('.nav-bawah').appendChild(kepala);
   sisi.querySelector('.nav-bawah').insertAdjacentHTML('beforeend', `<button type="button" id="btnVersi" class="kecil" style="align-self:flex-start;margin:4px 0 0;" title="Riwayat perubahan">${VERSI}</button>`);
   kepala.style.margin = '0'; kepala.style.flexDirection = 'column'; kepala.style.alignItems = 'flex-start';
+  const barSub = document.createElement('div'); barSub.id = 'subTabAdmin'; barSub.className = 'tab-sub-admin'; barSub.hidden = true;
+  barSub.addEventListener('click', e => { const b = e.target.closest('[data-sub]'); if (b) pilihGrupAdmin(grupAdmin, Number(b.dataset.sub)); });
+  isi.prepend(barSub);
   tata.append(sisi, isi);
   sisi.querySelector('#btnVersi').addEventListener('click', () => alert('Versi ' + VERSI + '\n\n' + RIWAYAT_VERSI.map(v => v[0] + ' — ' + v[1]).join('\n\n')));
   konten.appendChild(tata);
