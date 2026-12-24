@@ -1242,6 +1242,9 @@ const kunciKode = k => normKode(k).toLowerCase();
 // Satu produk boleh punya kode utama + beberapa kode lain (mis. kode dari supplier berbeda): p.kodeLain = [{ kode, ket }]
 const semuaKode = p => [p.kode, ...(p.kodeLain || []).map(x => x && x.kode)].map(normKode).filter(Boolean);
 const cariProdukKode = (daftar, kode) => { const kk = kunciKode(kode); return kk ? daftar.find(x => semuaKode(x).some(c => kunciKode(c) === kk)) : null; };
+const kodeDariId = id => { const p = id ? cariProdukId(id) : null; return p && p.kode ? p.kode : ''; };
+const selKode = id => { const k = kodeDariId(id); return `<td>${k ? `<small class="kode-barang">${aman(k)}</small>` : '–'}</td>`; };
+const kodeTeks = id => { const k = kodeDariId(id); return k ? `[${k}] ` : ''; };
 const labelKode = p => p.kode ? `<small class="kode-barang">${aman(p.kode)}</small>` : '';
 /* Stok opname: menimpa stok sistem dengan hasil hitung fisik dan dicatat di p.opname (60 catatan terakhir per produk) */
 function catatOpname(p, v, dari, ke, sumber, alasan) {
@@ -2090,8 +2093,10 @@ const tanggal = iso => new Date(iso).toLocaleString('id-ID', { dateStyle: 'mediu
 const tanggalSaja = iso => new Date(iso).toLocaleDateString('id-ID', { dateStyle: 'medium' });
 // Pembayaran ditentukan admin saat pesanan diproses; sebelum itu belum tampil di nota
 /* Pembayaran: Cash (sudah dibayar) | Cash bayar saat barang sampai (nanti: true) | Tempo. Dua yang terakhir belum lunas sampai admin klik Tandai lunas (lunas: true). */
-const VERSI = 'v0.3.9'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
+const VERSI = 'v0.3.11'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
 const RIWAYAT_VERSI = [
+  ['v0.3.11', 'Kolom Kode ditambahkan di semua tabel yang memuat produk/item: Daftar Produk, rincian stok & kartu pesanan, edit pesanan, retur, rincian modal laporan, draf & riwayat pembelian, retur supplier, statistik, opname, dan mutasi stok.'],
+  ['v0.3.10', 'Tabel Harga dan Promo: tambah kolom Kode item.'],
   ['v0.3.9', 'Produk dipisah: menu Produk hanya pengaturan produk (nama, kode, satuan, foto, warna). Sub menu baru Harga (modal, batas bawah, harga jual, harga bertingkat) dan Promo (diskon, promo bersyarat). Harga per pak/dus dibuang dari form: dihitung otomatis dari harga satuan & harga bertingkat. Produk baru tanpa harga disembunyikan sampai diberi harga.'],
   ['v0.3.8', 'History memakai tab di atas (Riwayat Pesanan, History Nota Selesai, History Pembelian). Isi dus bisa dimasukkan dalam pak (mis. 1 dus isi 100 pak, 1 pak isi 20 = 2.000), otomatis dikonversi.'],
   ['v0.3.7', 'Tambah Produk kembali jadi sub menu di dalam menu Produk (tab Daftar Produk / Tambah Produk).'],
@@ -3637,12 +3642,12 @@ function rincianStok(p) {
     const ket = !w ? '<span class="habis">produk/warna tidak ditemukan</span>'
       : kurang ? `<span class="habis">${kurang} ${aman(i.satuan)}</span>${w.stok < 0 ? `<br><small class="redup">${-w.stok} utang pesanan lain + ${i.qty} pesanan ini</small>` : ''}` : '<span class="cukup">Cukup</span>';
     if (w && w.stok < 0) adaMinus = true;
-    return `<tr><td>${aman(i.nama)}</td><td>${aman(teksWarna(i.warna))}</td><td>${aman(i.ukuran || '–')}</td><td class="angka">${i.qty} ${aman(i.satuan)}</td>
+    return `<tr><td>${aman(i.nama)}</td>${selKode(i.productId)}<td>${aman(teksWarna(i.warna))}</td><td>${aman(i.ukuran || '–')}</td><td class="angka">${i.qty} ${aman(i.satuan)}</td>
       <td class="angka">${w ? (w.stok < 0 ? `<span class="habis">${w.stok}</span>` : w.stok) : '–'}</td><td class="angka">${ket}</td></tr>`;
   }).join('');
   return `<h3 class="judul-rincian">Rincian Stok</h3>
     <div class="gulir"><table class="tabel-stok">
-      <thead><tr><th>Barang</th><th>Warna</th><th>Ukuran</th><th class="angka">Total Pesan</th><th class="angka">Stok</th><th class="angka">Kurang</th></tr></thead>
+      <thead><tr><th>Barang</th><th>Kode</th><th>Warna</th><th>Ukuran</th><th class="angka">Total Pesan</th><th class="angka">Stok</th><th class="angka">Kurang</th></tr></thead>
       <tbody>${baris}</tbody></table></div>${adaMinus ? '<p class="redup"><small>Stok minus = barang yang sudah terlanjur dipotong untuk pesanan lain tetapi belum ada fisiknya. "Kurang" = utang itu + jumlah pesanan ini, jadi itulah total yang perlu diisi agar pesanan ini bisa dipenuhi.</small></p>' : ''}`;
 }
 
@@ -3657,7 +3662,7 @@ function kartuPesanan(p) {
     const ket = sisa > 0 && si.keadaan === 'hutang' ? `<small class="habis">Hutang ${sisa}</small>`
       : sisa > 0 && si.keadaan === 'gagal' ? `<small class="habis">Gagal ${sisa}</small>` : '';
     return `<tr><td>${aman(i.nama)}${i.catatan ? `<br><small>Catatan: ${aman(i.catatan)}</small>` : ''}</td>
-    <td>${aman(teksWarna(i.warna))}</td><td>${aman(i.ukuran || '–')}</td><td class="angka"><strong>${aman(teksJumlah(i))}</strong>${i.isi > 1 ? `<br><small>= ${jumlahDasar(i)} ${aman(satuanDasar(i))}</small>` : ''}</td>
+    ${selKode(i.productId)}<td>${aman(teksWarna(i.warna))}</td><td>${aman(i.ukuran || '–')}</td><td class="angka"><strong>${aman(teksJumlah(i))}</strong>${i.isi > 1 ? `<br><small>= ${jumlahDasar(i)} ${aman(satuanDasar(i))}</small>` : ''}</td>
     <td class="angka">${i.hargaAsal > i.harga ? `<s class="redup">${rupiah(i.hargaAsal)}</s><br>` : ''}${rupiah(i.harga)}</td>
     ${adaSiap ? `<td><label class="siap-sel"><input type="checkbox" class="siap-cek" data-id="${id}" data-n="${n}" data-qty="${i.qty}"${siap === i.qty ? ' checked' : ''}${kunci ? ' disabled' : ''}> Siap</label>
       <input type="number" class="siap-jml" min="0" max="${i.qty}" step="1" value="${siap}" data-id="${id}" data-n="${n}" data-qty="${i.qty}" aria-label="Jumlah siap ${aman(i.nama)}"${kunci ? ' disabled' : ''}><small>/ ${i.qty}</small> ${ket}</td>` : ''}</tr>`;
@@ -3709,7 +3714,7 @@ function kartuPesanan(p) {
       ${p.alamat ? `<div><small>Alamat: ${aman(p.alamat)}</small></div>` : ''}
       ${p.catatan ? `<div><small>Catatan: ${aman(p.catatan)}</small></div>` : ''}
       <div class="gulir"><table>
-        <thead><tr><th>Barang</th><th>Warna</th><th>Ukuran</th><th class="angka">Jumlah</th><th class="angka">Harga</th>${adaSiap ? '<th>Siap kirim</th>' : ''}</tr></thead>
+        <thead><tr><th>Barang</th><th>Kode</th><th>Warna</th><th>Ukuran</th><th class="angka">Jumlah</th><th class="angka">Harga</th>${adaSiap ? '<th>Siap kirim</th>' : ''}</tr></thead>
         <tbody>${baris}</tbody></table></div>
       ${(p.retur || []).length ? `<div class="kotak-persiapan"><strong>Retur</strong> <small class="redup">(−${rupiah(nilaiRetur(p))})</small><br>${p.retur.map((r, k) => r.items.map(i => `<small>${tanggal(r.tanggal)} · ${aman(i.nama)}${labelVarian(i) ? ' — ' + aman(labelVarian(i)) : ''}: ${i.qty} ${aman(i.satuan || 'pcs')}${r.kembaliStok ? ' (kembali ke stok)' : ''}${r.alasan ? ' · ' + aman(r.alasan) : ''}</small>`).join('<br>') + ` <button type="button" class="kecil" data-notaretur="${id}" data-rid="${aman(r.id)}">Nota retur ${aman(p.nomor)}-R${k + 1}</button>`).join('<br>')}</div>` : ''}
       ${adaSiap && persiapan.length ? `<div class="kotak-persiapan"><strong>Barang persiapan</strong> <small class="redup">(tidak masuk nota)</small><br>${persiapan.map(i => `<small>${aman(i.nama)}${labelVarian(i) ? ' — ' + aman(labelVarian(i)) : ''}: ${aman(teksJumlah(i))}</small>`).join('<br>')}</div>` : ''}
@@ -3808,19 +3813,20 @@ function tampilProduk() {
   const tampil = cocok.slice(0, batasProduk);
   elProduk.innerHTML = `<p class="redup"><small>${cocok.length} produk${cocok.length > tampil.length ? `, ditampilkan ${tampil.length}` : ''}</small>
     ${cocok.length ? ` <button type="button" class="kecil" data-massal="tampil">Tampilkan semua yang tersaring di katalog</button> <button type="button" class="kecil" data-massal="sembunyi">Sembunyikan semua yang tersaring</button>` : ''}</p><table>
-    <thead><tr><th>No</th><th>Gambar</th><th>Produk</th><th>Harga</th><th>Warna / ukuran</th><th>Aksi</th></tr></thead>
+    <thead><tr><th>No</th><th>Gambar</th><th>Produk</th><th>Kode item</th><th>Harga</th><th>Warna / ukuran</th><th>Aksi</th></tr></thead>
     <tbody>${tampil.map(p => `
       <tr${p.tampil === false ? ' class="baris-sembunyi"' : ''}>
         <td class="angka"><strong>${nomorProduk.get(p.id)}</strong></td>
         <td><img class="mini" src="${aman(p.gambar)}" alt="" loading="lazy" decoding="async">${p.galeri?.length ? `<br><small class="redup">+${p.galeri.length} foto</small>` : ''}</td>
-        <td>${p.pin ? '📌 ' : ''}${aman(p.nama)}${labelKode(p)}${p.kategori ? `<br><small class="redup">${aman(p.kategori)}</small>` : ''}${p.tampil === false ? '<br><span class="lencana s-Hutang">Disembunyikan dari katalog</span>' : ''}</td>
+        <td>${p.pin ? '📌 ' : ''}${aman(p.nama)}${p.kategori ? `<br><small class="redup">${aman(p.kategori)}</small>` : ''}${p.tampil === false ? '<br><span class="lencana s-Hutang">Disembunyikan dari katalog</span>' : ''}</td>
+        ${selKode(p.id)}
         <td>${(() => { const dk = diskonProduk(p); const k0 = daftarKemasan(p)[0]; return dk && k0.hargaAsal ? `<span class="lencana s-Hutang">Diskon −${k0.persen}%${dk.asal === 'toko' ? ' (toko)' : ''}</span><br>` : ''; })()}${daftarKemasan(p, true).map(k => `${rupiah(k.harga)} / ${aman(k.satuan)}${k.isi > 1 ? ` <small>(isi ${k.isi})</small>` : ''}`).join('<br>')}${p.modal || p.batasHarga ? `<br><small class="redup">${p.modal ? `Modal ${rupiah(p.modal)} · ` : ''}batas ${rupiah(batasHarga(p))} (${aman(teksAturanBatas(p))})</small>` : '<br><small class="habis">Modal belum diisi</small>'}</td>
         <td><small>${aman(ringkasVarian(p))}</small></td>
         <td><button class="kecil" data-edit="${aman(p.id)}">Edit</button>
           <button class="kecil" data-pin="${aman(p.id)}">${p.pin ? 'Lepas pin' : '📌 Pin'}</button>
           <button class="kecil" data-ubah-tampil="${aman(p.id)}">${p.tampil === false ? 'Tampilkan' : 'Sembunyikan'}</button>
           <button class="kecil bahaya" data-buang="${aman(p.id)}">Hapus</button></td>
-      </tr>${idEdit === p.id && modeForm === 'produk' ? `<tr class="baris-edit"><td colspan="6"><div class="slot-form"><strong>Edit produk: ${aman(p.nama)}</strong></div></td></tr>` : ''}`).join('')}</tbody></table>${cocok.length > tampil.length
+      </tr>${idEdit === p.id && modeForm === 'produk' ? `<tr class="baris-edit"><td colspan="7"><div class="slot-form"><strong>Edit produk: ${aman(p.nama)}</strong></div></td></tr>` : ''}`).join('')}</tbody></table>${cocok.length > tampil.length
         ? `<button type="button" class="lebar" data-lagi="produk">Tampilkan 50 lagi (sisa ${cocok.length - tampil.length})</button>` : ''}`;
   const slot = idEdit && modeForm === 'produk' && elProduk.querySelector('.slot-form');
   if (slot) slot.appendChild(formProduk);   // form edit muncul tepat di bawah baris produk
@@ -3832,7 +3838,7 @@ function tampilProduk() {
 const batasHP = { harga: 50, promo: 50 };
 const teksDiskonHP = d => !d ? '–' : d.tipe === 'tanpa' ? 'Tanpa diskon' : `${d.tipe === 'persen' ? d.nilai + '%' : '−' + rupiah(d.nilai)}${d.label ? ' · ' + d.label : ''}${d.mulai || d.selesai ? ` (${d.mulai || '…'} s/d ${d.selesai || '…'})` : ''}`;
 function tampilHP() {
-  const kolom = { harga: 7, promo: 5 };
+  const kolom = { harga: 8, promo: 6 };
   for (const jenis of ['harga', 'promo']) {
     const el = document.getElementById(jenis === 'harga' ? 'daftarHarga' : 'daftarPromo');
     if (!el) continue;
@@ -3844,7 +3850,7 @@ function tampilHP() {
     const baris = p => {
       const edit = idEdit === p.id && modeForm === jenis;
       const aksi = `<button class="kecil" data-hp-edit="${aman(p.id)}" data-jenis="${jenis}">${jenis === 'harga' ? 'Atur harga' : 'Atur promo'}</button>`;
-      const nama = `<td>${aman(p.nama)}${labelKode(p)}${p.perluHarga ? '<br><span class="lencana s-Hutang">Belum diberi harga</span>' : ''}</td>`;
+      const nama = `<td>${aman(p.nama)}${p.perluHarga ? '<br><span class="lencana s-Hutang">Belum diberi harga</span>' : ''}</td><td>${p.kode ? `<small class="kode-barang">${aman(p.kode)}</small>` : '–'}</td>`;
       let sel;
       if (jenis === 'harga') {
         const ps = (p.tingkat || []).map(t => `≥${t.min}: ${rupiah(t.harga)}`).join('<br>') || '–';
@@ -3857,7 +3863,7 @@ function tampilHP() {
       }
       return `<tr>${sel}</tr>${edit ? `<tr class="baris-edit"><td colspan="${kolom[jenis]}"><div class="slot-form"><strong>${jenis === 'harga' ? 'Atur harga' : 'Atur promo'}: ${aman(p.nama)}</strong></div></td></tr>` : ''}`;
     };
-    const kepala = jenis === 'harga' ? '<th>Produk</th><th class="angka">Modal</th><th class="angka">Batas bawah</th><th class="angka">Harga jual</th><th>Harga bertingkat</th><th>Pak / Dus (otomatis)</th><th>Aksi</th>' : '<th>Produk</th><th class="angka">Harga</th><th>Diskon</th><th>Promo bersyarat</th><th>Aksi</th>';
+    const kepala = jenis === 'harga' ? '<th>Produk</th><th>Kode item</th><th class="angka">Modal</th><th class="angka">Batas bawah</th><th class="angka">Harga jual</th><th>Harga bertingkat</th><th>Pak / Dus (otomatis)</th><th>Aksi</th>' : '<th>Produk</th><th>Kode item</th><th class="angka">Harga</th><th>Diskon</th><th>Promo bersyarat</th><th>Aksi</th>';
     el.innerHTML = `<p class="redup"><small>${semua.length} produk${semua.length > tampil.length ? `, ditampilkan ${tampil.length}` : ''}</small></p>
       <div class="gulir"><table><thead><tr>${kepala}</tr></thead><tbody>${tampil.map(baris).join('')}</tbody></table></div>
       ${semua.length > tampil.length ? `<button type="button" class="lebar" data-hp-lagi="${jenis}">Tampilkan 50 lagi (sisa ${semua.length - tampil.length})</button>` : ''}`;
@@ -3914,9 +3920,9 @@ function tampilStok() {
 function tampilRiwayatOpname() {
   const el = document.getElementById('riwayatOpname');
   if (!el) return;
-  const semua = lihatProduk().flatMap(p => (p.opname || []).map(o => ({ ...o, nama: p.nama }))).sort((a, b) => b.t.localeCompare(a.t));
+  const semua = lihatProduk().flatMap(p => (p.opname || []).map(o => ({ ...o, nama: p.nama, pid: p.id }))).sort((a, b) => b.t.localeCompare(a.t));
   el.innerHTML = `<details class="kel-pesanan"><summary><strong>🧮 Riwayat stok opname</strong> <small class="redup">${semua.length} catatan</small></summary><div class="isi-kel gulir">
-    ${semua.length ? `<table><thead><tr><th>Waktu</th><th>Produk</th><th>Varian</th><th class="angka">Sistem</th><th class="angka">Hitung</th><th class="angka">Selisih</th><th>Asal</th></tr></thead><tbody>${semua.slice(0, 60).map(o => `<tr><td>${aman(tanggal(o.t))}</td><td>${aman(o.nama)}</td><td>${aman(namaVar({ warna: o.w, ukuran: o.u }) || '–')}</td><td class="angka">${o.dari}</td><td class="angka">${o.ke}</td><td class="angka">${o.ke - o.dari > 0 ? '+' : ''}${o.ke - o.dari}</td><td>${o.s === 'excel' ? 'Excel' : 'Manual'}</td></tr>`).join('')}</tbody></table>${semua.length > 60 ? `<p class="redup"><small>Menampilkan 60 terbaru dari ${semua.length}.</small></p>` : ''}` : '<p class="redup">Belum ada stok opname.</p>'}</div></details>`;
+    ${semua.length ? `<table><thead><tr><th>Waktu</th><th>Produk</th><th>Kode</th><th>Varian</th><th class="angka">Sistem</th><th class="angka">Hitung</th><th class="angka">Selisih</th><th>Asal</th></tr></thead><tbody>${semua.slice(0, 60).map(o => `<tr><td>${aman(tanggal(o.t))}</td><td>${aman(o.nama)}</td>${selKode(o.pid)}<td>${aman(namaVar({ warna: o.w, ukuran: o.u }) || '–')}</td><td class="angka">${o.dari}</td><td class="angka">${o.ke}</td><td class="angka">${o.ke - o.dari > 0 ? '+' : ''}${o.ke - o.dari}</td><td>${o.s === 'excel' ? 'Excel' : 'Manual'}</td></tr>`).join('')}</tbody></table>${semua.length > 60 ? `<p class="redup"><small>Menampilkan 60 terbaru dari ${semua.length}.</small></p>` : ''}` : '<p class="redup">Belum ada stok opname.</p>'}</div></details>`;
 }
 const dialogKode = document.getElementById('dialogKode'), formKode = document.getElementById('formKode');
 let idKode = null;
@@ -4222,8 +4228,8 @@ function hitungTotalEdit() {
   document.getElementById('totalEdit').textContent = 'Total: ' + rupiah(total);
 }
 function gambarEdit() {
-  document.getElementById('isiEdit').innerHTML = `<table><thead><tr><th>Barang</th><th>Jumlah</th><th>Harga / satuan</th><th>Catatan</th><th></th></tr></thead><tbody>${
-    draf.items.map((i, k) => `<tr data-k="${k}"><td>${aman(i.nama)}<br><small class="redup">${aman([labelVarian(i), i.satuan || 'pcs'].filter(Boolean).join(' · '))}${i.__asal === null ? ' · <b>baru</b>' : ''}</small></td>
+  document.getElementById('isiEdit').innerHTML = `<table><thead><tr><th>Barang</th><th>Kode</th><th>Jumlah</th><th>Harga / satuan</th><th>Catatan</th><th></th></tr></thead><tbody>${
+    draf.items.map((i, k) => `<tr data-k="${k}"><td>${aman(i.nama)}<br><small class="redup">${aman([labelVarian(i), i.satuan || 'pcs'].filter(Boolean).join(' · '))}${i.__asal === null ? ' · <b>baru</b>' : ''}</small></td>${selKode(i.productId)}
       <td><input type="number" class="e-qty" min="1" step="1" value="${Number.isFinite(i.qty) ? i.qty : ''}"${draf.mode === 'harga' ? ' disabled' : ''} style="width:80px;margin:0" aria-label="Jumlah ${aman(i.nama)}"></td>
       <td><input type="number" class="e-harga uang" min="0" step="1" value="${Number.isFinite(i.harga) ? i.harga : ''}" style="width:110px;margin:0" aria-label="Harga ${aman(i.nama)}"></td>
       <td><input class="e-cat" maxlength="200" value="${aman(i.catatan || '')}" style="margin:0" aria-label="Catatan ${aman(i.nama)}"></td>
@@ -4463,8 +4469,8 @@ function bukaRetur(p) {
   if (!baris.length) return alert('Tidak ada barang yang bisa diretur (belum ada yang dikirim, atau sudah diretur semua).');
   idRetur = p.id;
   document.getElementById('infoRetur').textContent = `${p.nomor} · ${p.namaPelanggan}. Isi jumlah barang yang dikembalikan pelanggan.`;
-  document.getElementById('isiRetur').innerHTML = `<table><thead><tr><th>Barang</th><th class="angka">Maks.</th><th>Retur</th></tr></thead><tbody>${baris.map(({ i, n, maks }) =>
-    `<tr><td>${aman(i.nama)}<br><small class="redup">${aman([labelVarian(i)].filter(Boolean).concat(rupiah(i.harga) + '/' + (i.satuan || 'pcs')).join(' · '))}</small></td><td class="angka">${maks} ${aman(i.satuan || 'pcs')}</td>
+  document.getElementById('isiRetur').innerHTML = `<table><thead><tr><th>Barang</th><th>Kode</th><th class="angka">Maks.</th><th>Retur</th></tr></thead><tbody>${baris.map(({ i, n, maks }) =>
+    `<tr><td>${aman(i.nama)}<br><small class="redup">${aman([labelVarian(i)].filter(Boolean).concat(rupiah(i.harga) + '/' + (i.satuan || 'pcs')).join(' · '))}</small></td>${selKode(i.productId)}<td class="angka">${maks} ${aman(i.satuan || 'pcs')}</td>
      <td><input type="number" class="qty-retur" data-n="${n}" min="0" max="${maks}" step="1" placeholder="0" style="width:80px;margin:0"></td></tr>`).join('')}</tbody></table>`;
   formRetur.elements.alasan.value = '';
   formRetur.elements.kembaliStok.checked = true;
@@ -5163,7 +5169,7 @@ function rincianModalHtml(c) {
     if (!i.modal) catatan = '<span class="habis">Modal kosong saat pesanan dibuat</span>';
     else if (tb && Math.abs(perDasar - tb.modalBaru) > 1) catatan = `<span class="habis">≠ pembelian terakhir ${aman(tb.nomor)} (${rupiah(tb.modalBaru)}/${aman(pr ? pr.satuan || 'pcs' : 'pcs')}${tb.diperbarui ? '' : ', modal produk TIDAK diperbarui saat beli'})</span>`;
     else if (tb) catatan = `<small class="redup">sama dengan pembelian ${aman(tb.nomor)}</small>`;
-    return `<tr><td>${aman(i.nomor)}</td><td>${aman(i.nama)} <small class="redup">${aman([i.warna, i.ukuran].filter(Boolean).join(' '))}</small></td>
+    return `<tr><td>${aman(i.nomor)}</td><td>${aman(i.nama)} <small class="redup">${aman([i.warna, i.ukuran].filter(Boolean).join(' '))}</small></td>${selKode(i.productId)}
       <td class="angka">${i.qty}${i.satuan && i.satuan !== (pr && pr.satuan) ? ' ' + aman(i.satuan) : ''}</td><td class="angka">${rupiah(i.harga)}</td>
       <td class="angka">${rupiah(i.modal)}${i.isi > 1 ? `<br><small class="redup">isi ${i.isi} → ${rupiah(perDasar)}/satuan</small>` : ''}</td>
       <td class="angka"><strong>${rupiah(i.modal * i.qty)}</strong></td><td class="angka ${i.harga * i.qty - i.modal * i.qty < 0 ? 'laba-minus' : 'laba-plus'}">${rupiah((i.harga - i.modal) * i.qty)}</td>
@@ -5171,7 +5177,7 @@ function rincianModalHtml(c) {
       <td>${sekarang !== null ? `<small>Modal produk kini ${rupiah(sekarang * (i.isi || 1))}</small><br>` : ''}${catatan}</td></tr>`;
   }).join('');
   return `<details class="rincian-modal"><summary>Rincian modal ${aman(c.nama)}</summary><div class="gulir"><table class="tabel-rekap">
-    <thead><tr><th>Nota</th><th>Barang</th><th class="angka">Jml</th><th class="angka">Harga jual</th><th class="angka">Modal/satuan (tersimpan di pesanan)</th><th class="angka">Total modal</th><th class="angka">Laba</th><th>Modal batch pembelian</th><th>Pembanding</th></tr></thead>
+    <thead><tr><th>Nota</th><th>Barang</th><th>Kode</th><th class="angka">Jml</th><th class="angka">Harga jual</th><th class="angka">Modal/satuan (tersimpan di pesanan)</th><th class="angka">Total modal</th><th class="angka">Laba</th><th>Modal batch pembelian</th><th>Pembanding</th></tr></thead>
     <tbody>${baris}</tbody></table></div></details>`;
 }
 function tampilKeuangan() {
@@ -5221,7 +5227,7 @@ function tampilKeuangan() {
         <td class="angka">${p.pesanan}</td><td class="angka">${rupiah(p.omzet)}</td>
         <td class="angka">${rupiah(p.modal)}${p.tanpaModal ? ' <small class="habis" title="Ada barang tanpa data modal">*</small>' : ''}</td>
         <td class="angka ${kelas(laba(p))}"><strong>${rupiah(laba(p))}</strong></td><td class="angka">${margin(p)}</td>${tdBatch(p)}
-        <td class="angka">${p.nBerjalan ? rupiah(p.berjalan) : '–'}</td></tr>${p.daftarPlg.some(c => c.rincian && c.rincian.length) ? `<tr class="baris-rincian"><td colspan="10">${p.daftarPlg.map(rincianModalHtml).join('')}</td></tr>` : ''}`).join('')}</tbody>
+        <td class="angka">${p.nBerjalan ? rupiah(p.berjalan) : '–'}</td></tr>${p.daftarPlg.some(c => c.rincian && c.rincian.length) ? `<tr class="baris-rincian"><td colspan="11">${p.daftarPlg.map(rincianModalHtml).join('')}</td></tr>` : ''}`).join('')}</tbody>
       <tfoot><tr><th colspan="2">Total ${per.length} periode</th><th class="angka">${tot.pesanan}</th><th class="angka">${rupiah(tot.omzet)}</th><th class="angka">${rupiah(tot.modal)}</th>
         <th class="angka ${kelas(tot.omzet - tot.modal)}">${rupiah(tot.omzet - tot.modal)}</th><th class="angka">${tot.omzet ? ((tot.omzet - tot.modal) / tot.omzet * 100).toFixed(1).replace('.', ',') + '%' : '–'}</th>${tdBatch({ lotAda: ini.lotAda, omzet: tot.omzet, modalLot: tot.modalLot }).replace(/td/g, 'th')}<th class="angka">${rupiah(tot.berjalan)}</th></tr></tfoot>
     </table></div>
@@ -5513,13 +5519,13 @@ const tglHariIni = () => { const d = new Date(); return `${d.getFullYear()}-${St
 const tglBeli = t => new Date(t + 'T00:00:00').toLocaleDateString('id-ID', { dateStyle: 'medium' });
 const namaVar = i => [i.warna && i.warna.toLowerCase() !== 'universal' ? i.warna : '', i.ukuran].filter(Boolean).join(' ');
 function gambarDrafBeli() {
-  const bi = drafBeli.items.map((i, k) => `<tr><td>${aman(i.nama)}<br><small class="redup">${aman(namaVar(i) || '–')}</small></td>
+  const bi = drafBeli.items.map((i, k) => `<tr><td>${aman(i.nama)}<br><small class="redup">${aman(namaVar(i) || '–')}</small></td>${selKode(i.productId)}
     <td class="angka">${i.qty} ${aman(i.satuan)}${i.isi > 1 ? `<br><small class="redup">= ${i.qty * i.isi} ${aman(i.satuanDasar)}</small>` : ''}</td>
     <td class="angka">${rupiah(i.harga)}</td><td class="angka">${rupiah(i.qty * i.harga)}</td>
     <td><button type="button" class="kecil bahaya" data-hapus-bi="${k}" aria-label="Hapus">✕</button></td></tr>`).join('');
-  const bb = drafBeli.biaya.map((x, k) => `<tr><td colspan="3">${aman(x.ket)}</td><td class="angka">${rupiah(x.jumlah)}</td><td><button type="button" class="kecil bahaya" data-hapus-bb="${k}" aria-label="Hapus">✕</button></td></tr>`).join('');
+  const bb = drafBeli.biaya.map((x, k) => `<tr><td colspan="4">${aman(x.ket)}</td><td class="angka">${rupiah(x.jumlah)}</td><td><button type="button" class="kecil bahaya" data-hapus-bb="${k}" aria-label="Hapus">✕</button></td></tr>`).join('');
   document.getElementById('isiBeli').innerHTML = drafBeli.items.length || drafBeli.biaya.length
-    ? `<table><thead><tr><th>Barang</th><th class="angka">Jumlah</th><th class="angka">Harga beli</th><th class="angka">Subtotal</th><th></th></tr></thead><tbody>${bi}${bb}</tbody></table>` : '<p class="redup"><small>Belum ada barang di daftar.</small></p>';
+    ? `<table><thead><tr><th>Barang</th><th>Kode</th><th class="angka">Jumlah</th><th class="angka">Harga beli</th><th class="angka">Subtotal</th><th></th></tr></thead><tbody>${bi}${bb}</tbody></table>` : '<p class="redup"><small>Belum ada barang di daftar.</small></p>';
   const b = { items: drafBeli.items, biaya: drafBeli.biaya };
   const modal = hitungModalBeli(drafBeli.items, drafBeli.biaya), produkSkr = lihatProduk(), naikDraf = kenaikanModal(modal, produkSkr);
   document.getElementById('ringkasModal').innerHTML = !modal.length ? '' : `<div class="kotak-langkah"><strong>Modal baru per satuan terkecil</strong> <small class="redup">(barang + biaya tambahan, dibagi jumlah)</small>${modal.map(m => {
@@ -5602,8 +5608,8 @@ function bukaReturSup(id) {
   if (!baris.length) return alert('Semua barang di nota ini sudah diretur.');
   idReturSup = id;
   document.getElementById('infoReturSup').textContent = `${b.nomor} · ${b.supplier || 'Tanpa supplier'} · ${tglBeli(b.tanggal)}. Isi jumlah barang yang dikembalikan ke supplier.`;
-  document.getElementById('isiReturSup').innerHTML = `<table><thead><tr><th>Barang</th><th class="angka">Maks.</th><th>Retur</th></tr></thead><tbody>${baris.map(({ i, n, maks }) =>
-    `<tr><td>${aman(i.nama)}<br><small class="redup">${aman([namaVar(i), rupiah(i.harga) + '/' + i.satuan].filter(Boolean).join(' · '))}</small></td><td class="angka">${maks} ${aman(i.satuan)}</td>
+  document.getElementById('isiReturSup').innerHTML = `<table><thead><tr><th>Barang</th><th>Kode</th><th class="angka">Maks.</th><th>Retur</th></tr></thead><tbody>${baris.map(({ i, n, maks }) =>
+    `<tr><td>${aman(i.nama)}<br><small class="redup">${aman([namaVar(i), rupiah(i.harga) + '/' + i.satuan].filter(Boolean).join(' · '))}</small></td>${selKode(i.productId)}<td class="angka">${maks} ${aman(i.satuan)}</td>
      <td><input type="number" class="qty-retur-sup" data-n="${n}" min="0" max="${maks}" step="1" placeholder="0" style="width:80px;margin:0"></td></tr>`).join('')}</tbody></table>`;
   formReturSup.elements.tanggal.value = tglHariIni();
   formReturSup.elements.alasan.value = '';
@@ -5641,9 +5647,9 @@ function tampilPembelian() {
       ${b.catatan ? `<div><small>Catatan: ${aman(b.catatan)}</small></div>` : ''}
       ${(b.modal || []).length ? `<div><small class="redup">Modal per satuan terkecil: ${aman(b.modal.map(m => `${m.nama} ${rupiah(m.modalBaru)}`).join(', '))}${b.modalDiperbarui ? '' : ' (modal produk tidak diubah)'}</small></div>` : ''}
       ${(b.naikModal || []).length ? `<div class="habis"><small>⚠️ Modal naik: ${aman(b.naikModal.map(n => `${n.nama} +${n.persen}%`).join(', '))} — cek harga jual.</small></div>` : ''}
-      <div class="gulir"><table><thead><tr><th>Barang</th><th class="angka">Jumlah</th><th class="angka">Harga beli</th><th class="angka">Subtotal</th></tr></thead><tbody>${
-        b.items.map(i => `<tr><td>${aman(i.nama)}<br><small class="redup">${aman(namaVar(i) || '–')}</small></td><td class="angka">${i.qty} ${aman(i.satuan)}</td><td class="angka">${rupiah(i.harga)}</td><td class="angka">${rupiah(i.qty * i.harga)}</td></tr>`).join('')}${
-        (b.biaya || []).map(x => `<tr><td colspan="3"><small>Biaya: ${aman(x.ket)}</small></td><td class="angka">${rupiah(x.jumlah)}</td></tr>`).join('')}</tbody></table></div>
+      <div class="gulir"><table><thead><tr><th>Barang</th><th>Kode</th><th class="angka">Jumlah</th><th class="angka">Harga beli</th><th class="angka">Subtotal</th></tr></thead><tbody>${
+        b.items.map(i => `<tr><td>${aman(i.nama)}<br><small class="redup">${aman(namaVar(i) || '–')}</small></td>${selKode(i.productId)}<td class="angka">${i.qty} ${aman(i.satuan)}</td><td class="angka">${rupiah(i.harga)}</td><td class="angka">${rupiah(i.qty * i.harga)}</td></tr>`).join('')}${
+        (b.biaya || []).map(x => `<tr><td colspan="4"><small>Biaya: ${aman(x.ket)}</small></td><td class="angka">${rupiah(x.jumlah)}</td></tr>`).join('')}</tbody></table></div>
       <div class="aksi"><button type="button" data-retur-beli="${aman(b.id)}">Retur ke supplier</button></div>
       ${(b.returSup || []).length ? `<div><small class="redup">Retur: ${(b.returSup).map(r => aman(r.nomor)).join(', ')} (lihat di Riwayat retur ke supplier)</small></div>` : ''}</article>`).join('')
       + (hasil.length > batasBeli ? `<button type="button" class="lebar" id="beliLagi">Tampilkan lebih banyak</button>` : '');
@@ -5659,7 +5665,7 @@ function tampilReturSup(semua, kata) {
     <div class="gulir"><table><thead><tr><th>No / tanggal</th><th>Supplier / nota</th><th>Barang</th><th class="angka">Nilai</th><th>Alasan / pengembalian</th></tr></thead><tbody>${baris.map(({ b, r }) => `<tr>
       <td><strong>${aman(r.nomor)}</strong><br><small class="redup">${tglBeli(r.tanggal)}</small></td>
       <td>${aman(b.supplier || 'Tanpa supplier')}<br><small class="redup">${aman(b.nomor)}</small></td>
-      <td><small>${aman(r.items.map(i => `${i.nama} ${namaVar(i)} ×${i.qty} ${i.satuan}`.replace(/\s+/g, ' ')).join(', '))}</small></td>
+      <td><small>${aman(r.items.map(i => `${kodeTeks(i.productId)}${i.nama} ${namaVar(i)} ×${i.qty} ${i.satuan}`.replace(/\s+/g, ' ')).join(', '))}</small></td>
       <td class="angka">${rupiah(r.items.reduce((u, i) => u + i.qty * i.harga, 0))}</td>
       <td><small>${aman(r.alasan)}<br><span class="redup">${aman(BENTUK_RETUR_SUP[r.bentuk] || '')}</span></small></td></tr>`).join('')}</tbody></table></div>`;
 }
@@ -5736,7 +5742,7 @@ function gambarHis(d) {
       return `<details class="h-grup"><summary><strong>${judul}</strong> <small class="redup">${g.length} pembelian · ${rupiah(g.reduce((t, b) => t + totalBeliBersih(b), 0))}</small></summary>
         <div class="gulir"><table><thead><tr><th>No</th><th>${mode === 'sup' ? 'Tanggal' : 'Supplier'}</th><th>Barang</th><th class="angka">Total</th></tr></thead><tbody>${g.map(b => `<tr><td>${aman(b.nomor)}</td>
           <td>${mode === 'sup' ? tglBeli(b.tanggal) : aman(b.supplier || '–')}</td>
-          <td><small>${aman(b.items.map(i => `${i.nama} ${namaVar(i)} ×${i.qty} ${i.satuan}`.replace(/\s+/g, ' ')).join(', ')).slice(0, 220)}</small>${(b.biaya || []).length ? `<br><small class="redup">Biaya: ${aman(b.biaya.map(x => `${x.ket} ${rupiah(x.jumlah)}`).join(', '))}</small>` : ''}</td>
+          <td><small>${aman(b.items.map(i => `${kodeTeks(i.productId)}${i.nama} ${namaVar(i)} ×${i.qty} ${i.satuan}`.replace(/\s+/g, ' ')).join(', ')).slice(0, 220)}</small>${(b.biaya || []).length ? `<br><small class="redup">Biaya: ${aman(b.biaya.map(x => `${x.ket} ${rupiah(x.jumlah)}`).join(', '))}</small>` : ''}</td>
           <td class="angka">${rupiah(totalBeliBersih(b))}${nilaiReturSup(b) ? `<br><small class="habis">retur −${rupiah(nilaiReturSup(b))}</small>` : ''}</td></tr>`).join('')}</tbody></table></div></details>`;
     }).join('');
   }
@@ -5848,9 +5854,9 @@ function tampilStatistik(el, hari) {
   const gabung = f => { const m = {}; hari.forEach(h => Object.entries(h[f] || {}).forEach(([id, n]) => { m[id] = (m[id] || 0) + n; })); return m; };
   const peringkat = (f, judul, satuan) => {
     const baris = Object.entries(gabung(f)).sort((a, b) => b[1] - a[1]).slice(0, 10);
-    return `<h3 style="margin: 16px 0 6px;">${judul}</h3>` + (baris.length ? `<table class="tabel-stat"><thead><tr><th>#</th><th>Produk</th><th class="angka">${satuan}</th></tr></thead><tbody>${baris.map(([id, n], i) => {
+    return `<h3 style="margin: 16px 0 6px;">${judul}</h3>` + (baris.length ? `<table class="tabel-stat"><thead><tr><th>#</th><th>Produk</th><th>Kode</th><th class="angka">${satuan}</th></tr></thead><tbody>${baris.map(([id, n], i) => {
       const p = cariProdukId(id);
-      return `<tr><td>${i + 1}</td><td>${p ? aman(p.nama) : '<span class="redup">(produk dihapus)</span>'}</td><td class="angka">${n}</td></tr>`;
+      return `<tr><td>${i + 1}</td><td>${p ? aman(p.nama) : '<span class="redup">(produk dihapus)</span>'}</td>${selKode(id)}<td class="angka">${n}</td></tr>`;
     }).join('')}</tbody></table>` : '<p class="redup"><small>Belum ada data.</small></p>');
   };
   el.innerHTML = `
@@ -5999,8 +6005,8 @@ function gambarMutasi() {
   const pilih = document.getElementById('mJenis');
   if (pilih.options.length === 1) Object.entries(JENIS_MUTASI).forEach(([k, v]) => pilih.add(new Option(v, k)));
   el.innerHTML = `<p class="redup"><small>${baris.length} baris (menampilkan maks. 200 dari ${dataMutasi.length} transaksi terbaru)</small></p>
-    <table><thead><tr><th>Waktu</th><th>Produk</th><th>Jenis</th><th>Ref / alasan</th><th class="angka">Sebelum</th><th class="angka">Sesudah</th><th class="angka">Selisih</th><th>Oleh</th></tr></thead>
-    <tbody>${baris.slice(0, 200).map(b => `<tr><td>${aman(tanggal(b.t))}</td><td>${aman(b.n)}${aman(namaVarMut({ warna: b.w, ukuran: b.u }) ? ' (' + namaVarMut({ warna: b.w, ukuran: b.u }) + ')' : '')}</td><td>${aman(JENIS_MUTASI[b.j] || b.j)}</td><td>${aman([b.r, b.k].filter(Boolean).join(' · '))}</td><td class="angka">${b.dari}</td><td class="angka">${b.ke}</td><td class="angka"><strong>${b.ke - b.dari > 0 ? '+' : ''}${b.ke - b.dari}</strong></td><td><small>${aman(b.o)}</small></td></tr>`).join('') || '<tr><td colspan="8" class="redup">Belum ada mutasi.</td></tr>'}</tbody></table>`;
+    <table><thead><tr><th>Waktu</th><th>Produk</th><th>Kode</th><th>Jenis</th><th>Ref / alasan</th><th class="angka">Sebelum</th><th class="angka">Sesudah</th><th class="angka">Selisih</th><th>Oleh</th></tr></thead>
+    <tbody>${baris.slice(0, 200).map(b => `<tr><td>${aman(tanggal(b.t))}</td><td>${aman(b.n)}${aman(namaVarMut({ warna: b.w, ukuran: b.u }) ? ' (' + namaVarMut({ warna: b.w, ukuran: b.u }) + ')' : '')}</td>${selKode(b.p)}<td>${aman(JENIS_MUTASI[b.j] || b.j)}</td><td>${aman([b.r, b.k].filter(Boolean).join(' · '))}</td><td class="angka">${b.dari}</td><td class="angka">${b.ke}</td><td class="angka"><strong>${b.ke - b.dari > 0 ? '+' : ''}${b.ke - b.dari}</strong></td><td><small>${aman(b.o)}</small></td></tr>`).join('') || '<tr><td colspan="8" class="redup">Belum ada mutasi.</td></tr>'}</tbody></table>`;
 }
 document.getElementById('detailMutasi').addEventListener('toggle', e => { if (e.target.open && !dataMutasi) muatMutasi(); });
 document.getElementById('mMuat').addEventListener('click', muatMutasi);
