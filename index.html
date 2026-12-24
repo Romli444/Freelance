@@ -307,6 +307,13 @@ dialog { width: min(640px, calc(100% - 24px)); border: 0; border-radius: 10px; p
 dialog::backdrop { background: rgba(0,0,0,.45); }
 #isiNota { overflow-x: auto; }
 #areaCetak { display: none; }
+.lbl-wadah { display: flex; flex-wrap: wrap; }
+.lbl { box-sizing: border-box; padding: 1.2mm 1.5mm; overflow: hidden; page-break-after: always; break-after: page; font-family: Arial, sans-serif; color: #000; text-align: center; display: flex; flex-direction: column; justify-content: center; }
+.lbl-a4 .lbl { page-break-after: auto; break-after: auto; border: 1px dashed #bbb; margin: 0 2mm 2mm 0; }
+.lbl-nama { font-weight: 700; font-size: 8pt; line-height: 1.1; max-height: 2.3em; overflow: hidden; }
+.lbl-var { font-size: 7pt; line-height: 1.1; }
+.lbl-kode { font-size: 7pt; letter-spacing: .5px; font-family: monospace; }
+.lbl-hrg { font-size: 8pt; font-weight: 700; }
 @media print {
   body.cetak-nota > * { display: none !important; }
   body.cetak-nota > #areaCetak { display: block !important; }
@@ -826,7 +833,7 @@ button.bagikan:hover { background: #f2f4f7; }
           <small class="redup" style="display: block;"><b>Stok opname menimpa stok sistem</b> dengan angka hasil hitung fisik di file (bukan menambah). Setiap selisih dicatat di riwayat opname.</small>
           <small class="redup" style="display: block;">Header baris pertama (urutan bebas): <b>nama</b> (atau <b>kode</b>), <b>warna</b>, <b>ukuran</b>, <b>stok</b> (hasil hitung fisik). Opsional: <b>harga modal</b> dan <b>harga jual</b> (per satuan terkecil) untuk memperbarui harga produk; kolom <b>stok</b> boleh dikosongkan bila hanya ingin mengubah harga. Kolom lain diabaikan, jadi file hasil <b>Export Excel</b> di Rekap Pesanan bisa langsung diimport. Produk harus sudah ada di menu Produk; baris dicocokkan lewat nama produk, warna, dan ukuran. Produk tanpa warna: kosongkan kolom warna (atau isi Universal). Pemisah koma atau titik koma.</small>
         </div>
-        <div class="bar-cari"><input type="search" id="cariStok" placeholder="Cari stok: nama, kode, kategori, warna…" aria-label="Cari stok" autocomplete="off"><button type="button" class="utama" id="btnCariStok">Cari</button></div>
+        <div class="bar-cari"><input type="search" id="cariStok" placeholder="Cari stok: nama, kode, kategori, warna…" aria-label="Cari stok" autocomplete="off"><button type="button" class="utama" id="btnCariStok">Cari</button> <button type="button" id="btnKodeMassal" title="Beri kode angka berurutan ke produk yang belum punya kode">Kode otomatis</button></div>
         <div class="gulir" id="daftarStok"></div>
         <div id="riwayatOpname"></div>
       </div>
@@ -939,11 +946,21 @@ button.bagikan:hover { background: #f2f4f7; }
 <dialog id="dialogKode">
     <form id="formKode" method="dialog">
       <h3 id="judulKode" style="margin-top:0">Kode barang</h3>
-      <label>Kode utama <small class="redup">(untuk satuan terkecil, mis. pcs / kg)</small><input name="kode" maxlength="40" autocomplete="off" placeholder="mis. 60025P1000"></label>
+      <label>Kode utama <small class="redup">(untuk satuan terkecil, mis. pcs / kg)</small><span style="display:flex;gap:6px"><input name="kode" maxlength="40" autocomplete="off" placeholder="mis. 60025P1000" style="margin:0;flex:1"><button type="button" class="kecil" id="btnKodeAuto">Buat otomatis</button></span></label>
       <p style="margin:10px 0 4px"><strong>Kode lain</strong> <small class="redup">(opsional: kode pak / dus, atau kode dari supplier lain. Pilih kemasannya: saat discan, kasir langsung memasukkan kemasan itu)</small></p>
       <div id="kodeLainDaftar"></div>
       <button type="button" class="kecil" id="btnTambahKodeLain">+ Tambah kode lain</button>
+      <p style="margin:10px 0 4px"><strong>Kode per warna</strong> <small class="redup">(kode otomatis = kode utama + warna, mis. 50298-PINK; scan atau ketik langsung di Kasir. Kolom kanan: kode warna dari supplier, mis. 03, agar kode supplier seperti 502982003 dikenali.)</small></p>
+      <div id="kodeWarnaDaftar"></div>
+      <div id="barcodeIngatWadah"></div>
       <p class="redup"><small>Kode tidak boleh sama dengan kode produk lain. Mengubah kode tidak mengubah stok.</small></p>
+      <div class="kotak-langkah" style="margin-top:8px"><strong>🏷 Label barcode sendiri</strong> <small class="redup">(Code 128, satu label per warna dari kode otomatis di atas; simpan kode dulu)</small>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:6px">
+          <label style="flex:1 1 150px">Ukuran <select id="lblUkuran"><option value="50x30">Stiker 50×30 mm</option><option value="40x25">Stiker 40×25 mm</option><option value="a4">Lembar A4 (banyak kolom)</option></select></label>
+          <label style="flex:0 0 90px">Jumlah / warna <input type="number" id="lblJml" min="1" max="200" value="1"></label>
+          <label style="flex:0 0 auto;display:flex;gap:4px;align-items:center"><input type="checkbox" id="lblHarga" checked style="width:auto;margin:0"> harga</label>
+          <button type="button" id="btnCetakLabel">Cetak label</button>
+        </div></div>
       <div class="aksi" style="margin-top:12px">
         <button type="submit" class="utama">Simpan Kode</button>
         <button type="button" id="btnBatalKode">Batal</button>
@@ -1245,6 +1262,61 @@ const cariProdukKode = (daftar, kode) => { const kk = kunciKode(kode); return kk
 const kodeDariId = id => { const p = id ? cariProdukId(id) : null; return p && p.kode ? p.kode : ''; };
 const selKode = id => { const k = kodeDariId(id); return `<td>${k ? `<small class="kode-barang">${aman(k)}</small>` : '–'}</td>`; };
 const kodeTeks = id => { const k = kodeDariId(id); return k ? `[${k}] ` : ''; };
+/* Kode per varian & pengenalan kode supplier / barcode asing (v0.3.12)
+   - Kode varian otomatis: KODE-WARNA, mis. 50298-PINK (ukuran ditambahkan bila ada).
+   - Kode supplier: 5 angka depan = kode barang, lalu isi (angka) + warna (nama atau kode warna supplier):
+       5029820pink -> 50298 · isi 20 · pink ;  502982003 -> 50298 · isi 20 · kode warna supplier "03"
+   - Barcode asing: bila diawali kode barang (angka depan), produknya tetap dikenali dan kasir tinggal memilih varian. */
+const rapatKode = x => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const namaVarianKode = w => (w && w.nama && String(w.nama).toLowerCase() !== 'universal' ? String(w.nama) : '');
+const slugVarian = w => rapatKode(namaVarianKode(w) + ' ' + (w.ukuran || ''));
+const kodeVarian = (p, w) => {
+  if (!p || !p.kode) return '';
+  const bag = [namaVarianKode(w), w && w.ukuran].filter(Boolean).map(x => String(x).toUpperCase().replace(/[^A-Z0-9]/g, '')).filter(Boolean);
+  return [String(p.kode).toUpperCase().replace(/\s+/g, ''), ...bag].join('-');
+};
+function uraiSisaKode(p, sisa) {
+  const varian = p.warna || [], km = daftarKemasan(p, true);
+  const sup = v => (p.kodeWarna || {})[slugVarian(v)];
+  let isi = null, nama = '', kw = '';
+  let m;
+  if ((m = /^(\d*)([a-z].*)$/.exec(sisa))) { isi = m[1] ? Number(m[1]) : null; nama = m[2]; }
+  else if (/^\d+$/.test(sisa)) { if (sisa.length >= 3) { isi = Number(sisa.slice(0, -2)); kw = sisa.slice(-2); } else kw = sisa; }
+  let w = null;
+  const bySup = k => { const t = varian.filter(v => sup(v) && rapatKode(sup(v)) === rapatKode(k)); return t.length === 1 ? t[0] : null; };
+  if (kw) w = bySup(kw);
+  if (nama) {
+    const sama = varian.filter(v => slugVarian(v) === nama);
+    if (sama.length === 1) w = sama[0];
+    else if (nama.length >= 2) { const awal = varian.filter(v => slugVarian(v).startsWith(nama)); if (awal.length === 1) w = awal[0]; }
+    if (!w) w = bySup(nama);
+  }
+  const k = isi > 1 ? km.find(x => x.isi === isi && x.kode !== 'satuan') : null;
+  return { w, kem: k ? k.kode : null, isi: isi > 1 ? isi : null };
+}
+function kodeKhusus(teks) {
+  const tr = rapatKode(teks);
+  if (tr.length < 5) return null;
+  for (const p of lihatProduk()) {   // barcode asing yang pernah "diingat" kasir
+    const m = p.barcodeIngat && p.barcodeIngat[tr];
+    if (m) { const w = (p.warna || []).find(v => slugVarian(v) === m.slug) || null; if (w) return { p, w, kem: m.kem && m.kem !== 'satuan' ? m.kem : null, isi: null, ingat: true }; }
+  }
+  const kand = lihatProduk().filter(p => p.kode && rapatKode(p.kode).length >= 4 && tr.length > rapatKode(p.kode).length && tr.startsWith(rapatKode(p.kode)))
+    .sort((a, b) => rapatKode(b.kode).length - rapatKode(a.kode).length);
+  let cad = null;
+  for (const p of kand) {
+    const h = uraiSisaKode(p, tr.slice(rapatKode(p.kode).length));
+    if (h.w || h.kem) return { p, ...h };
+    if (!cad) cad = { p, ...h };
+  }
+  return cad;
+}
+function kodeBerikutnya(produk) {
+  const pakai = new Set(produk.flatMap(semuaKode).map(kunciKode));
+  let n = Math.max(10000, ...produk.map(p => /^\d{5}$/.test(String(p.kode || '')) ? Number(p.kode) : 0)) + 1;
+  while (pakai.has(String(n))) n++;
+  return String(n);
+}
 const labelKode = p => p.kode ? `<small class="kode-barang">${aman(p.kode)}</small>` : '';
 /* Stok opname: menimpa stok sistem dengan hasil hitung fisik dan dicatat di p.opname (60 catatan terakhir per produk) */
 function catatOpname(p, v, dari, ke, sumber, alasan) {
@@ -2093,8 +2165,10 @@ const tanggal = iso => new Date(iso).toLocaleString('id-ID', { dateStyle: 'mediu
 const tanggalSaja = iso => new Date(iso).toLocaleDateString('id-ID', { dateStyle: 'medium' });
 // Pembayaran ditentukan admin saat pesanan diproses; sebelum itu belum tampil di nota
 /* Pembayaran: Cash (sudah dibayar) | Cash bayar saat barang sampai (nanti: true) | Tempo. Dua yang terakhir belum lunas sampai admin klik Tandai lunas (lunas: true). */
-const VERSI = 'v0.3.11'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
+const VERSI = 'v0.3.13'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
 const RIWAYAT_VERSI = [
+  ['v0.3.13', 'Kasir: pesan barcode asing diperbaiki ("sisa kode tidak dikenali"). Fitur ingat barcode: pilih warna sekali, scan berikutnya langsung masuk ke warna itu; daftar barcode yang diingat bisa dihapus di dialog Kode.'],
+  ['v0.3.12', 'Kasir mengenali kode otomatis per warna (mis. 50298-PINK), kode supplier (5029820pink / 502982003 = kode 50298, isi 20, warna) dan barcode asing yang diawali kode barang. Kode warna supplier diisi di dialog Kode. Pembuat barcode sendiri: cetak label Code 128 per warna, serta tombol Kode otomatis di menu Stok.'],
   ['v0.3.11', 'Kolom Kode ditambahkan di semua tabel yang memuat produk/item: Daftar Produk, rincian stok & kartu pesanan, edit pesanan, retur, rincian modal laporan, draf & riwayat pembelian, retur supplier, statistik, opname, dan mutasi stok.'],
   ['v0.3.10', 'Tabel Harga dan Promo: tambah kolom Kode item.'],
   ['v0.3.9', 'Produk dipisah: menu Produk hanya pengaturan produk (nama, kode, satuan, foto, warna). Sub menu baru Harga (modal, batas bawah, harga jual, harga bertingkat) dan Promo (diskon, promo bersyarat). Harga per pak/dus dibuang dari form: dihitung otomatis dari harga satuan & harga bertingkat. Produk baru tanpa harga disembunyikan sampai diberi harga.'],
@@ -3928,6 +4002,44 @@ const dialogKode = document.getElementById('dialogKode'), formKode = document.ge
 let idKode = null;
 let opsiKemasanKode = [];
 const barisKodeLain = (k = '', ket = '', kem = 'satuan') => `<div class="baris-kl" style="display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap"><input class="kl-kode" maxlength="40" autocomplete="off" placeholder="Kode lain" value="${aman(k)}" style="margin:0;flex:1 1 130px"><select class="kl-kem" aria-label="Untuk kemasan" style="margin:0;flex:0 0 auto">${(opsiKemasanKode.some(x => x.kode === kem) ? opsiKemasanKode : [...opsiKemasanKode, { kode: kem, satuan: kem }]).map(x => `<option value="${aman(x.kode)}"${x.kode === kem ? ' selected' : ''}>${aman(x.kode === 'satuan' ? x.satuan + ' (satuan)' : x.satuan)}</option>`).join('')}</select><input class="kl-ket" maxlength="40" autocomplete="off" placeholder="Supplier / keterangan" value="${aman(ket)}" style="margin:0;flex:1 1 130px"><button type="button" class="kecil kl-hapus" title="Hapus baris">✕</button></div>`;
+/* Code 128 (set B) untuk label barcode buatan sendiri */
+const C128 = ["212222","222122","222221","121223","121322","131222","122213","122312","132212","221213","221312","231212","112232","122132","122231","113222","123122","123221","223211","221132","221231","213212","223112","312131","311222","321122","321221","312212","322112","322211","212123","212321","232121","111323","131123","131321","112313","132113","132311","211313","231113","231311","112133","112331","132131","113123","113321","133121","313121","211331","231131","213113","213311","213131","311123","311321","331121","312113","312311","332111","314111","221411","431111","111224","111422","121124","121421","141122","141221","112214","112412","122114","122411","142112","142211","241211","221114","413111","241112","134111","111242","121142","121241","114212","124112","124211","411212","421112","421211","212141","214121","412121","111143","111341","131141","114113","114311","411113","411311","113141","114131","311141","411131","211412","211214","211232","2331112"];
+function polaCode128(teks) {
+  const s = String(teks);
+  const nilai = [104];
+  for (const ch of s) { const c = ch.charCodeAt(0); if (c < 32 || c > 126) return null; nilai.push(c - 32); }
+  let cek = 104; for (let i = 1; i < nilai.length; i++) cek += nilai[i] * i;
+  nilai.push(cek % 103, 106);
+  return nilai.map(v => C128[v]).join('');
+}
+function svgBarcode(teks, tinggi = '10mm') {
+  const pola = polaCode128(teks); if (!pola) return '';
+  const sepi = 10; let x = sepi, batang = '';
+  [...pola].forEach((d, i) => { const w = Number(d); if (i % 2 === 0) batang += `<rect x="${x}" y="0" width="${w}" height="1"/>`; x += w; });
+  const lebar = x + sepi;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${lebar} 1" preserveAspectRatio="none" style="width:100%;height:${tinggi};display:block" shape-rendering="crispEdges" fill="#000">${batang}</svg>`;
+}
+
+function cetakLabelBarcode(p, { ukuran = '50x30', jumlah = 1, harga = true } = {}) {
+  const varian = (p.warna || []);
+  const [lw, lt] = ukuran === 'a4' ? [48, 28] : ukuran.split('x').map(Number);
+  const daftar = [];
+  for (const w of varian) for (let n = 0; n < jumlah; n++) daftar.push(w);
+  const hargaTeks = rupiah(p.harga) + '/' + (p.satuan || 'pcs');
+  areaCetak.classList.add('tanpa-stempel');
+  areaCetak.innerHTML = `<div class="lbl-wadah${ukuran === 'a4' ? ' lbl-a4' : ''}">${daftar.map(w => {
+    const kode = kodeVarian(p, w) || String(p.kode);
+    const v = [namaVarianKode(w), w.ukuran].filter(Boolean).join(' ');
+    return `<div class="lbl" style="width:${lw}mm;height:${lt}mm"><div class="lbl-nama">${aman(p.nama)}</div>${v ? `<div class="lbl-var">${aman(v)}</div>` : ''}${svgBarcode(kode, Math.max(7, lt * 0.36) + 'mm')}<div class="lbl-kode">${aman(kode)}</div>${harga ? `<div class="lbl-hrg">${aman(hargaTeks)}</div>` : ''}</div>`;
+  }).join('')}</div>`;
+  let st = document.getElementById('gayaHalaman');
+  if (!st) { st = document.createElement('style'); st.id = 'gayaHalaman'; document.head.appendChild(st); }
+  st.textContent = ukuran === 'a4' ? '@page { size: A4; margin: 8mm }' : `@page { size: ${lw}mm ${lt}mm; margin: 0 }`;
+  document.body.classList.add('cetak-nota');
+  const bersih = () => { document.body.classList.remove('cetak-nota'); window.removeEventListener('afterprint', bersih); };
+  window.addEventListener('afterprint', bersih);
+  window.print();
+}
 function bukaKode(id) {
   const p = cariProdukId(id);
   if (!p) return tampilStok();
@@ -3936,15 +4048,35 @@ function bukaKode(id) {
   document.getElementById('judulKode').textContent = 'Kode barang: ' + p.nama;
   formKode.elements.kode.value = p.kode || '';
   document.getElementById('kodeLainDaftar').innerHTML = (p.kodeLain || []).map(x => barisKodeLain(x.kode, x.ket, x.kem || 'satuan')).join('');
+  document.getElementById('kodeWarnaDaftar').innerHTML = (p.warna || []).map(w => `<div class="baris-kw" style="display:flex;gap:6px;margin-bottom:6px;align-items:center;flex-wrap:wrap"><span style="flex:1 1 130px">${aman([namaVarianKode(w), w.ukuran].filter(Boolean).join(' ') || 'Standar')}</span><span class="kode-barang" style="margin:0">${aman(kodeVarian(p, w) || '(isi kode utama)')}</span><input class="kw-sup" data-slug="${aman(slugVarian(w))}" maxlength="12" autocomplete="off" placeholder="kode warna supplier" value="${aman((p.kodeWarna || {})[slugVarian(w)] || '')}" style="margin:0;flex:0 1 150px"></div>`).join('');
+  const ing = Object.entries(p.barcodeIngat || {});
+  document.getElementById('barcodeIngatWadah').innerHTML = ing.length ? `<p style="margin:10px 0 4px"><strong>Barcode yang diingat</strong> <small class="redup">(dari Kasir; hapus bila salah)</small></p>${ing.map(([k, m]) => { const w = (p.warna || []).find(v => slugVarian(v) === m.slug); return `<div class="baris-bi" data-k="${aman(k)}" data-slug="${aman(m.slug)}" data-kem="${aman(m.kem || 'satuan')}" style="display:flex;gap:6px;margin-bottom:6px;align-items:center"><span class="kode-barang" style="margin:0">${aman(k)}</span><span style="flex:1">→ ${aman(w ? [namaVarianKode(w), w.ukuran].filter(Boolean).join(' ') || 'Standar' : m.slug + ' (warna tidak ada)')}${m.kem && m.kem !== 'satuan' ? ' · ' + aman(m.kem) : ''}</span><button type="button" class="kecil bahaya bi-hapus">✕</button></div>`; }).join('')}` : '';
   dialogKode.showModal();
   formKode.elements.kode.focus();
 }
+document.getElementById('btnKodeMassal').addEventListener('click', () => {
+  const kosong = lihatProduk().filter(p => !p.kode);
+  if (!kosong.length) return alert('Semua produk sudah punya kode.');
+  if (!confirm(`${kosong.length} produk belum punya kode. Beri kode angka 5 digit berurutan (mulai ${kodeBerikutnya(lihatProduk())}) ke semuanya?`)) return;
+  try { atomik(() => { const produk = ambilProduk(); for (const p of produk) if (!p.kode) p.kode = kodeBerikutnya(produk); simpanProduk(produk); }); } catch (err) { return alert(err.message); }
+  tampilStok(); tampilProduk();
+});
 document.getElementById('btnTambahKodeLain').addEventListener('click', () => {
   document.getElementById('kodeLainDaftar').insertAdjacentHTML('beforeend', barisKodeLain());
   document.querySelector('#kodeLainDaftar .baris-kl:last-child .kl-kode').focus();
 });
 document.getElementById('kodeLainDaftar').addEventListener('click', e => { if (e.target.classList.contains('kl-hapus')) e.target.closest('.baris-kl').remove(); });
 document.getElementById('btnBatalKode').addEventListener('click', () => dialogKode.close());
+document.getElementById('barcodeIngatWadah').addEventListener('click', e => { if (e.target.classList.contains('bi-hapus')) e.target.closest('.baris-bi').remove(); });
+document.getElementById('btnKodeAuto').addEventListener('click', () => { if (!formKode.elements.kode.value.trim()) formKode.elements.kode.value = kodeBerikutnya(lihatProduk()); });
+document.getElementById('btnCetakLabel').addEventListener('click', () => {
+  const p = cariProdukId(idKode);
+  if (!p || !p.kode) return alert('Isi dan simpan kode utama dulu, lalu buka lagi dialog ini untuk mencetak label.');
+  if (normKode(formKode.elements.kode.value) !== normKode(p.kode)) return alert('Kode utama belum disimpan. Klik Simpan Kode dulu.');
+  if (!(p.warna || []).length) return alert('Produk belum punya warna / varian.');
+  dialogKode.close();
+  cetakLabelBarcode(p, { ukuran: document.getElementById('lblUkuran').value, jumlah: Math.max(1, Math.min(200, Math.floor(Number(document.getElementById('lblJml').value) || 1))), harga: document.getElementById('lblHarga').checked });
+});
 formKode.addEventListener('submit', e => {
   e.preventDefault();
   const utama = normKode(formKode.elements.kode.value);
@@ -3962,6 +4094,11 @@ formKode.addEventListener('submit', e => {
       if (!pr) throw new Error('Produk tidak ditemukan.');
       if (utama) pr.kode = utama; else delete pr.kode;
       if (lain.length) pr.kodeLain = lain; else delete pr.kodeLain;
+      const kwMap = {}; for (const i of document.querySelectorAll('#kodeWarnaDaftar .kw-sup')) { const v = i.value.trim(); if (v) kwMap[i.dataset.slug] = v; }
+      if (new Set(Object.values(kwMap).map(rapatKode)).size !== Object.keys(kwMap).length) throw new Error('Ada kode warna supplier yang sama di produk ini.');
+      if (Object.keys(kwMap).length) pr.kodeWarna = kwMap; else delete pr.kodeWarna;
+      const ingMap = {}; for (const b of document.querySelectorAll('#barcodeIngatWadah .baris-bi')) ingMap[b.dataset.k] = { slug: b.dataset.slug, kem: b.dataset.kem };
+      if (Object.keys(ingMap).length) pr.barcodeIngat = ingMap; else delete pr.barcodeIngat;
       simpanProduk(produk);
     });
   } catch (err) { return alert(err.message); }
@@ -6089,6 +6226,7 @@ pasangTataAdmin();
 /* ================= KASIR (v0.2) =================
    Penjualan langsung selesai: stok terpotong, tercatat di buku mutasi & laporan, struk dicetak.
    Input: alat scan barcode (berperilaku seperti keyboard), ketik manual, atau kamera (BarcodeDetector bila didukung). */
+let kasirIngat = null; // barcode asing yang sedang menunggu dipetakan ke warna: { pid, tr, teks, kem }
 let kasirKeranjang = []; // [{ productId, warna, ukuran, kemasan, qty, hargaJual? }]
 const kEl = id => document.getElementById(id);
 function kasirPesan(teks, jenis) { const el = kEl('kPesan'); el.textContent = teks || ''; el.className = 'kasir-pesan' + (jenis ? ' ' + jenis : ''); }
@@ -6141,6 +6279,20 @@ function kasirProses(masukan) {
   if (!teks) return;
   const m = /^(\d{1,4})\s*[*xX]\s*(.+)$/.exec(teks);
   if (m) { qty = Number(m[1]); teks = m[2].trim(); }
+  kasirIngat = null;
+  if (!cariProdukKode(lihatProduk(), teks)) {
+    const kh = kodeKhusus(teks);
+    if (kh) {
+      kEl('kHasil').innerHTML = '';
+      const { p, w, kem, isi } = kh, varian = p.warna || [];
+      if (w && (kem || !isi)) { if (kasirTambah(p, w, qty, kem || 'satuan')) kEl('kScan').value = ''; return; }
+      kasirIngat = !w ? { pid: p.id, tr: rapatKode(teks), teks, kem: kem || 'satuan' } : null;
+      const info = `${p.nama} (kode ${p.kode}) dikenali dari kode "${teks}".${!w && !kem ? ' Sisa kode tidak dikenali.' : isi && !kem ? ` Isi ${isi} tidak cocok dengan kemasan produk ini.` : ''}`;
+      if (w && varian.length > 1) { kasirPanelVarian(p, qty, kem || 'satuan', [varian.indexOf(w)]); kasirPesan(info + ' Cek jumlah lalu Tambah.'); }
+      else { kasirPilihVarian(p, qty, kem || 'satuan', ''); if (varian.length > 1) kasirPesan(info + ' Pilih warna / varian.'); }
+      return;
+    }
+  }
   const hasil = kasirCariProduk(teks);
   kEl('kHasil').innerHTML = '';
   if (!hasil.length) { kasirBunyi(false); kasirPesan(`"${teks}" tidak ditemukan. Cek kode atau ketik nama produk.`, 'salah'); return; }
@@ -6167,8 +6319,9 @@ function kasirPanelVarian(p, qty, kem = 'satuan', terpilih = []) {
   kEl('kHasil').innerHTML = `<div class="kasir-panel" data-kpanel="${aman(p.id)}">
     <div class="kp-bar"><strong>${aman(p.nama)}</strong>${labelKode(p)} <span class="kp-ringkas redup"></span>
       <span><button type="button" data-kpanel-tambah="${aman(p.id)}">Tambah ke keranjang</button> <button type="button" class="sekunder" data-kpanel-tutup="1">Tutup</button></span></div>
+    ${kasirIngat && kasirIngat.pid === p.id && varian.length > 1 ? `<label class="kp-ingat" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="kpIngat" checked style="width:auto;margin:0"> Ingat barcode <b>${aman(kasirIngat.teks)}</b> untuk warna yang dipilih (isi jumlah di satu warna saja)</label>` : ''}
     ${kms.length > 1 ? `<label>Satuan <select class="kp-kem">${kms.map(k => `<option value="${aman(k.kode)}"${k.kode === kem ? ' selected' : ''}>${aman(k.satuan || k.kode)}</option>`).join('')}</select></label>` : ''}
-    ${urut.map(({ w, n }) => `<div class="kasir-hasil-baris"><span>${aman(labelVarianKasir(w) || 'Standar')} <small class="redup">stok ${Number(w.stok) || 0}</small></span>
+    ${urut.map(({ w, n }) => `<div class="kasir-hasil-baris"><span>${aman(labelVarianKasir(w) || 'Standar')} ${kodeVarian(p, w) ? `<small class="kode-barang">${aman(kodeVarian(p, w))}</small> ` : ''}<small class="redup">stok ${Number(w.stok) || 0}</small></span>
       <input type="number" class="kp-qty" data-kw="${n}" min="0" inputmode="numeric" value="${terpilih.includes(n) ? qty : ''}" placeholder="0"${(Number(w.stok) || 0) <= 0 ? ' disabled' : ''}></div>`).join('')}
     </div>`;
   const hitung = () => { const q = [...kEl('kHasil').querySelectorAll('.kp-qty')].map(i => Math.floor(Number(i.value) || 0)).filter(x => x > 0); const r = kEl('kHasil').querySelector('.kp-ringkas'); if (r) r.textContent = q.length ? `${q.length} varian, ${q.reduce((a, b) => a + b, 0)} ${p.satuan || 'pcs'}` : ''; };
@@ -6323,7 +6476,13 @@ function pasangKasir() {
       if (!isi.length) return kasirPesan('Isi jumlah minimal pada satu warna / ukuran.', 'salah');
       let gagal = false;
       for (const x of isi) if (!kasirTambah(p, p.warna[x.n], x.q, kem)) gagal = true;
-      if (!gagal) { kasirPesan(`+${isi.length} varian ${p.nama}`, 'baik'); kEl('kHasil').innerHTML = ''; kEl('kScan').value = ''; kEl('kScan').focus(); }
+      let ingatTxt = '';
+      if (!gagal && kasirIngat && kasirIngat.pid === p.id && kEl('kpIngat') && kEl('kpIngat').checked && isi.length === 1) {
+        const slug = slugVarian(p.warna[isi[0].n]), tr = kasirIngat.tr, kemI = kasirIngat.kem;
+        try { atomik(() => { const pr = ambilProduk(), x = pr.find(y => y.id === p.id); x.barcodeIngat = { ...(x.barcodeIngat || {}), [tr]: { slug, kem: kemI } }; simpanProduk(pr); }); ingatTxt = ` Barcode ${kasirIngat.teks} diingat untuk ${labelVarianKasir(p.warna[isi[0].n])}.`; } catch (err) { ingatTxt = ' (barcode gagal diingat: ' + err.message + ')'; }
+      }
+      if (!gagal) kasirIngat = null;
+      if (!gagal) { kasirPesan(`+${isi.length} varian ${p.nama}.${ingatTxt}`, 'baik'); kEl('kHasil').innerHTML = ''; kEl('kScan').value = ''; kEl('kScan').focus(); }
       return;
     }
     const b = e.target.closest('[data-kproduk]'); if (!b) return;
