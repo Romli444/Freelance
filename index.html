@@ -2324,8 +2324,9 @@ const tanggal = iso => new Date(iso).toLocaleString('id-ID', { dateStyle: 'mediu
 const tanggalSaja = iso => new Date(iso).toLocaleDateString('id-ID', { dateStyle: 'medium' });
 // Pembayaran ditentukan admin saat pesanan diproses; sebelum itu belum tampil di nota
 /* Pembayaran: Cash (sudah dibayar) | Cash bayar saat barang sampai (nanti: true) | Tempo. Dua yang terakhir belum lunas sampai admin klik Tandai lunas (lunas: true). */
-const VERSI = 'v0.3.15'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
+const VERSI = 'v0.3.16'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
 const RIWAYAT_VERSI = [
+  ['v0.3.16', 'Nomor versi di sidebar tampil sebagai teks biasa tanpa bingkai tombol.'],
   ['v0.3.15', 'Panduan dipindah ke menu sidebar tepat di bawah Pengaturan dan jadi hanya-baca: isinya dari README.md (ikut yang ada di GitHub), tanpa pengaturan di aplikasi.'],
   ['v0.3.14', 'Tombol 📖 Panduan di menu admin: menampilkan README sebagai tutorial. Alamat README GitHub diisi di Pengaturan, jadi panduan ikut diperbarui saat README di GitHub diedit (tanpa unggah ulang aplikasi). Kalau GitHub tidak terjangkau memakai salinan bawaan.'],
   ['v0.3.13', 'Kasir: pesan barcode asing diperbaiki ("sisa kode tidak dikenali"). Fitur ingat barcode: pilih warna sekali, scan berikutnya langsung masuk ke warna itu; daftar barcode yang diingat bisa dihapus di dialog Kode.'],
@@ -6439,7 +6440,7 @@ function pasangTataAdmin() {
   isi.className = 'admin-isi';
   [...konten.children].filter(x => x !== kepala).forEach(x => isi.appendChild(x));
   sisi.querySelector('.nav-bawah').appendChild(kepala);
-  sisi.querySelector('.nav-bawah').insertAdjacentHTML('beforeend', `<button type="button" id="btnVersi" class="kecil" style="align-self:flex-start;margin:4px 0 0;" title="Riwayat perubahan">${VERSI}</button>`);
+  sisi.querySelector('.nav-bawah').insertAdjacentHTML('beforeend', `<button type="button" id="btnVersi" style="align-self:flex-start;margin:4px 0 0;border:0;background:transparent;box-shadow:none;padding:0 2px;font-size:.75rem;color:#6b7785;font-weight:400;cursor:default;min-height:0" title="Riwayat perubahan">${VERSI}</button>`);
   kepala.style.margin = '0'; kepala.style.flexDirection = 'column'; kepala.style.alignItems = 'flex-start';
   const barSub = document.createElement('div'); barSub.id = 'subTabAdmin'; barSub.className = 'tab-sub-admin'; barSub.hidden = true;
   barSub.addEventListener('click', e => { const b = e.target.closest('[data-sub]'); if (b) { pilihGrupAdmin(grupAdmin, Number(b.dataset.sub)); if (grupAdmin === 'produk' && b.dataset.sub === '1') document.dispatchEvent(new Event('tab-tambah-produk')); } });
