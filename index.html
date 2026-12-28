@@ -2330,8 +2330,9 @@ const tanggal = iso => new Date(iso).toLocaleString('id-ID', { dateStyle: 'mediu
 const tanggalSaja = iso => new Date(iso).toLocaleDateString('id-ID', { dateStyle: 'medium' });
 // Pembayaran ditentukan admin saat pesanan diproses; sebelum itu belum tampil di nota
 /* Pembayaran: Cash (sudah dibayar) | Cash bayar saat barang sampai (nanti: true) | Tempo. Dua yang terakhir belum lunas sampai admin klik Tandai lunas (lunas: true). */
-const VERSI = 'v0.3.17'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
+const VERSI = 'v0.3.18'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
 const RIWAYAT_VERSI = [
+  ['v0.3.18', 'Kolom Urutan dipindah ke paling kanan. Tombol 🏷 Barcode di Daftar Produk membuka dialog kode dan cetak label barcode.'],
   ['v0.3.17', 'Urutan produk di katalog bisa diatur manual: di Daftar Produk seret ikon ⇅ (atau tombol ⤒ ▲ ▼). Berlaku di dalam tiap kategori dan untuk produk pin; etalase diskon / terlaris / baru tetap mengikuti aturannya. Ada tombol Kembalikan urutan awal.'],
   ['v0.3.16', 'Nomor versi di sidebar tampil sebagai teks biasa tanpa bingkai tombol.'],
   ['v0.3.15', 'Panduan dipindah ke menu sidebar tepat di bawah Pengaturan dan jadi hanya-baca: isinya dari README.md (ikut yang ada di GitHub), tanpa pengaturan di aplikasi.'],
@@ -4058,10 +4059,9 @@ function tampilProduk() {
   elProduk.innerHTML = `<p class="redup"><small>${bisaUrut ? '↕ Seret ikon ⇅ (atau pakai ⤒ ▲ ▼) untuk mengatur urutan tampil di katalog, berlaku di dalam tiap kategori.' : 'Urutan katalog hanya bisa diatur saat daftar tidak sedang dicari / disaring.'}</small> ${bisaUrut && semua.some(x => x.urut !== undefined) ? '<button type="button" class="kecil" data-urut="reset:">Kembalikan urutan awal</button>' : ''}</p>
     <p class="redup"><small>${cocok.length} produk${cocok.length > tampil.length ? `, ditampilkan ${tampil.length}` : ''}</small>
     ${cocok.length ? ` <button type="button" class="kecil" data-massal="tampil">Tampilkan semua yang tersaring di katalog</button> <button type="button" class="kecil" data-massal="sembunyi">Sembunyikan semua yang tersaring</button>` : ''}</p><table>
-    <thead><tr><th>Urutan</th><th>No</th><th>Gambar</th><th>Produk</th><th>Kode item</th><th>Harga</th><th>Warna / ukuran</th><th>Aksi</th></tr></thead>
+    <thead><tr><th>No</th><th>Gambar</th><th>Produk</th><th>Kode item</th><th>Harga</th><th>Warna / ukuran</th><th>Aksi</th><th>Urutan</th></tr></thead>
     <tbody>${tampil.map(p => `
       <tr${p.tampil === false ? ' class="baris-sembunyi"' : ''} data-baris="${aman(p.id)}">
-        <td class="sel-geser">${bisaUrut ? `<span class="pegangan" draggable="true" data-geser-id="${aman(p.id)}" title="Seret untuk memindah urutan">⇅</span><br><button type="button" class="kecil" data-urut="atas:${aman(p.id)}" title="Paling atas">⤒</button> <button type="button" class="kecil" data-urut="naik:${aman(p.id)}" title="Naik satu">▲</button> <button type="button" class="kecil" data-urut="turun:${aman(p.id)}" title="Turun satu">▼</button>` : '<small class="redup">–</small>'}</td>
         <td class="angka"><strong>${nomorProduk.get(p.id)}</strong></td>
         <td><img class="mini" src="${aman(p.gambar)}" alt="" loading="lazy" decoding="async">${p.galeri?.length ? `<br><small class="redup">+${p.galeri.length} foto</small>` : ''}</td>
         <td>${p.pin ? '📌 ' : ''}${aman(p.nama)}${p.kategori ? `<br><small class="redup">${aman(p.kategori)}</small>` : ''}${p.tampil === false ? '<br><span class="lencana s-Hutang">Disembunyikan dari katalog</span>' : ''}</td>
@@ -4069,9 +4069,11 @@ function tampilProduk() {
         <td>${(() => { const dk = diskonProduk(p); const k0 = daftarKemasan(p)[0]; return dk && k0.hargaAsal ? `<span class="lencana s-Hutang">Diskon −${k0.persen}%${dk.asal === 'toko' ? ' (toko)' : ''}</span><br>` : ''; })()}${daftarKemasan(p, true).map(k => `${rupiah(k.harga)} / ${aman(k.satuan)}${k.isi > 1 ? ` <small>(isi ${k.isi})</small>` : ''}`).join('<br>')}${p.modal || p.batasHarga ? `<br><small class="redup">${p.modal ? `Modal ${rupiah(p.modal)} · ` : ''}batas ${rupiah(batasHarga(p))} (${aman(teksAturanBatas(p))})</small>` : '<br><small class="habis">Modal belum diisi</small>'}</td>
         <td><small>${aman(ringkasVarian(p))}</small></td>
         <td><button class="kecil" data-edit="${aman(p.id)}">Edit</button>
+          <button class="kecil" data-kode="${aman(p.id)}" title="Kode barang, barcode, dan cetak label">🏷 Barcode</button>
           <button class="kecil" data-pin="${aman(p.id)}">${p.pin ? 'Lepas pin' : '📌 Pin'}</button>
           <button class="kecil" data-ubah-tampil="${aman(p.id)}">${p.tampil === false ? 'Tampilkan' : 'Sembunyikan'}</button>
           <button class="kecil bahaya" data-buang="${aman(p.id)}">Hapus</button></td>
+        <td class="sel-geser">${bisaUrut ? `<span class="pegangan" draggable="true" data-geser-id="${aman(p.id)}" title="Seret untuk memindah urutan">⇅</span><br><button type="button" class="kecil" data-urut="atas:${aman(p.id)}" title="Paling atas">⤒</button> <button type="button" class="kecil" data-urut="naik:${aman(p.id)}" title="Naik satu">▲</button> <button type="button" class="kecil" data-urut="turun:${aman(p.id)}" title="Turun satu">▼</button>` : '<small class="redup">–</small>'}</td>
       </tr>${idEdit === p.id && modeForm === 'produk' ? `<tr class="baris-edit"><td colspan="8"><div class="slot-form"><strong>Edit produk: ${aman(p.nama)}</strong></div></td></tr>` : ''}`).join('')}</tbody></table>${cocok.length > tampil.length
         ? `<button type="button" class="lebar" data-lagi="produk">Tampilkan 50 lagi (sisa ${cocok.length - tampil.length})</button>` : ''}`;
   const slot = idEdit && modeForm === 'produk' && elProduk.querySelector('.slot-form');
@@ -5015,7 +5017,8 @@ elProduk.addEventListener('dragend', () => { idGeser = null; elProduk.querySelec
 elProduk.addEventListener('click', e => {
   const tb = e.target.closest('[data-urut]');
   if (tb) { const [mode, id] = tb.dataset.urut.split(':'); if (mode === 'reset' && !confirm('Kembalikan urutan produk ke urutan awal?')) return; pindahProduk(id, mode); return tampilProduk(); }
-  const { edit, buang, lagi, ubahTampil, massal, pin } = e.target.dataset;
+  const { edit, buang, lagi, ubahTampil, massal, pin, kode } = e.target.dataset;
+  if (kode) return bukaKode(kode);
   if (pin) {
     const semua = ambilProduk();
     const pr = semua.find(x => x.id === pin);
