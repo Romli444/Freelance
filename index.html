@@ -314,6 +314,10 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
 .panduan ul, .panduan ol { padding-left: 1.4em; margin: .4em 0; } .panduan .toc { background: #f4f7fa; border-radius: 8px; padding: 8px 12px; margin: .6em 0 1em; } .panduan .toc a { display: inline-block; margin: 2px 10px 2px 0; }
 .panduan hr { border: 0; border-top: 1px solid #ddd; margin: 1em 0; }
 #areaCetak { display: none; }
+.menu-aksi summary { display: inline-block; cursor: pointer; list-style: none; border: 1px solid #c5ccd3; border-radius: 6px; padding: 3px 10px; font-size: .82rem; background: #fff; user-select: none; }
+.menu-aksi summary::-webkit-details-marker { display: none; }
+.menu-aksi[open] summary { background: var(--tema-muda, #e6eef2); }
+.menu-aksi .isi-aksi { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 6px; }
 .pegangan { cursor: grab; font-size: 1.25rem; line-height: 1; user-select: none; padding: 2px 6px; border-radius: 6px; background: #eef1f4; display: inline-block; }
 .pegangan:active { cursor: grabbing; }
 .sel-geser { white-space: nowrap; text-align: center; }
@@ -2330,8 +2334,9 @@ const tanggal = iso => new Date(iso).toLocaleString('id-ID', { dateStyle: 'mediu
 const tanggalSaja = iso => new Date(iso).toLocaleDateString('id-ID', { dateStyle: 'medium' });
 // Pembayaran ditentukan admin saat pesanan diproses; sebelum itu belum tampil di nota
 /* Pembayaran: Cash (sudah dibayar) | Cash bayar saat barang sampai (nanti: true) | Tempo. Dua yang terakhir belum lunas sampai admin klik Tandai lunas (lunas: true). */
-const VERSI = 'v0.3.18'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
+const VERSI = 'v0.3.19'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
 const RIWAYAT_VERSI = [
+  ['v0.3.19', 'Tombol Aksi di Daftar Produk disembunyikan dalam menu ⋯ Aksi; klik untuk menampilkan Edit, Barcode, Pin, Sembunyikan, Hapus.'],
   ['v0.3.18', 'Kolom Urutan dipindah ke paling kanan. Tombol 🏷 Barcode di Daftar Produk membuka dialog kode dan cetak label barcode.'],
   ['v0.3.17', 'Urutan produk di katalog bisa diatur manual: di Daftar Produk seret ikon ⇅ (atau tombol ⤒ ▲ ▼). Berlaku di dalam tiap kategori dan untuk produk pin; etalase diskon / terlaris / baru tetap mengikuti aturannya. Ada tombol Kembalikan urutan awal.'],
   ['v0.3.16', 'Nomor versi di sidebar tampil sebagai teks biasa tanpa bingkai tombol.'],
@@ -4048,6 +4053,7 @@ const ringkasVarian = p => {
   return teksW + (u.length ? ` · Ukuran: ${u.join(', ')}` : '');
 };
 const wadahFormAsal = document.getElementById('detailFormProduk');
+let aksiTerbuka = null; // menu ⋯ Aksi yang sedang terbuka di Daftar Produk
 function tampilProduk() {
   tampilStok();
   if (elProduk.contains(formProduk)) wadahFormAsal.appendChild(formProduk); // kembalikan form sebelum daftar digambar ulang
@@ -4068,11 +4074,11 @@ function tampilProduk() {
         ${selKode(p.id)}
         <td>${(() => { const dk = diskonProduk(p); const k0 = daftarKemasan(p)[0]; return dk && k0.hargaAsal ? `<span class="lencana s-Hutang">Diskon −${k0.persen}%${dk.asal === 'toko' ? ' (toko)' : ''}</span><br>` : ''; })()}${daftarKemasan(p, true).map(k => `${rupiah(k.harga)} / ${aman(k.satuan)}${k.isi > 1 ? ` <small>(isi ${k.isi})</small>` : ''}`).join('<br>')}${p.modal || p.batasHarga ? `<br><small class="redup">${p.modal ? `Modal ${rupiah(p.modal)} · ` : ''}batas ${rupiah(batasHarga(p))} (${aman(teksAturanBatas(p))})</small>` : '<br><small class="habis">Modal belum diisi</small>'}</td>
         <td><small>${aman(ringkasVarian(p))}</small></td>
-        <td><button class="kecil" data-edit="${aman(p.id)}">Edit</button>
+        <td><details class="menu-aksi" data-aksi="${aman(p.id)}"${aksiTerbuka === p.id ? ' open' : ''}><summary>⋯ Aksi</summary><div class="isi-aksi"><button class="kecil" data-edit="${aman(p.id)}">Edit</button>
           <button class="kecil" data-kode="${aman(p.id)}" title="Kode barang, barcode, dan cetak label">🏷 Barcode</button>
           <button class="kecil" data-pin="${aman(p.id)}">${p.pin ? 'Lepas pin' : '📌 Pin'}</button>
           <button class="kecil" data-ubah-tampil="${aman(p.id)}">${p.tampil === false ? 'Tampilkan' : 'Sembunyikan'}</button>
-          <button class="kecil bahaya" data-buang="${aman(p.id)}">Hapus</button></td>
+          <button class="kecil bahaya" data-buang="${aman(p.id)}">Hapus</button></div></details></td>
         <td class="sel-geser">${bisaUrut ? `<span class="pegangan" draggable="true" data-geser-id="${aman(p.id)}" title="Seret untuk memindah urutan">⇅</span><br><button type="button" class="kecil" data-urut="atas:${aman(p.id)}" title="Paling atas">⤒</button> <button type="button" class="kecil" data-urut="naik:${aman(p.id)}" title="Naik satu">▲</button> <button type="button" class="kecil" data-urut="turun:${aman(p.id)}" title="Turun satu">▼</button>` : '<small class="redup">–</small>'}</td>
       </tr>${idEdit === p.id && modeForm === 'produk' ? `<tr class="baris-edit"><td colspan="8"><div class="slot-form"><strong>Edit produk: ${aman(p.nama)}</strong></div></td></tr>` : ''}`).join('')}</tbody></table>${cocok.length > tampil.length
         ? `<button type="button" class="lebar" data-lagi="produk">Tampilkan 50 lagi (sisa ${cocok.length - tampil.length})</button>` : ''}`;
@@ -4997,6 +5003,11 @@ function pindahProduk(id, mode, targetId) {
   simpanProduk(semua);
 }
 let idGeser = null;
+elProduk.addEventListener('toggle', e => {
+  const d = e.target; if (!d.classList || !d.classList.contains('menu-aksi')) return;
+  if (d.open) { aksiTerbuka = d.dataset.aksi; elProduk.querySelectorAll('details.menu-aksi[open]').forEach(x => { if (x !== d) x.open = false; }); }
+  else if (aksiTerbuka === d.dataset.aksi) aksiTerbuka = null;
+}, true);
 elProduk.addEventListener('dragstart', e => {
   const g = e.target.closest && e.target.closest('[data-geser-id]'); if (!g) return;
   idGeser = g.dataset.geserId; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', idGeser);
