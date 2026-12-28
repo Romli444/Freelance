@@ -765,7 +765,7 @@ button.bagikan:hover { background: #f2f4f7; }
           <small id="infoR2"></small>
         </div>
         <div class="bar-cari"><input type="search" id="cariProduk" placeholder="Cari produk: nama, kategori, warna…" aria-label="Cari produk" autocomplete="off"><button type="button" class="utama" id="btnCariProduk">Cari</button></div>
-        <div class="bar-cari" style="margin-top:6px;"><select id="filterTampil" aria-label="Filter tampil di katalog"><option value="">Semua produk</option><option value="tampil">Yang tampil di katalog</option><option value="sembunyi">Yang disembunyikan</option></select></div>
+        <div class="bar-cari" style="margin-top:6px;"><select id="filterTampil" aria-label="Filter kategori produk"><option value="">Semua kategori</option></select></div>
         <div class="gulir" id="produk"></div>
       </div>
     </details>
@@ -2340,8 +2340,9 @@ const tanggal = iso => new Date(iso).toLocaleString('id-ID', { dateStyle: 'mediu
 const tanggalSaja = iso => new Date(iso).toLocaleDateString('id-ID', { dateStyle: 'medium' });
 // Pembayaran ditentukan admin saat pesanan diproses; sebelum itu belum tampil di nota
 /* Pembayaran: Cash (sudah dibayar) | Cash bayar saat barang sampai (nanti: true) | Tempo. Dua yang terakhir belum lunas sampai admin klik Tandai lunas (lunas: true). */
-const VERSI = 'v0.3.24'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
+const VERSI = 'v0.3.25'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
 const RIWAYAT_VERSI = [
+  ['v0.3.25', 'Daftar Produk: filter "Semua produk / tampil / disembunyikan" diganti filter kategori (dengan jumlah produk). Urutan produk bisa diatur di dalam satu kategori.'],
   ['v0.3.24', 'Daftar Produk: Warna dan Ukuran dipisah jadi dua kolom. Kolom Ukuran hanya muncul bila ada produk yang memakai ukuran.'],
   ['v0.3.23', 'Area admin dilebarkan mengikuti layar dan kolom Daftar Produk diatur (harga tidak terpotong, warna lebih lebar) sehingga baris tidak memanjang ke bawah; kolom Urutan tidak terpotong lagi.'],
   ['v0.3.22', 'Daftar Produk: kolom terpisah Modal, Batas jual, Harga jual (keterangan modal + % dihapus); daftar warna panjang bisa dibuka lewat "lanjutkan"; keterangan cara mengatur urutan dihapus.'],
@@ -4046,8 +4047,7 @@ function rincianProduk(p) {
 const elCariProduk = document.getElementById('cariProduk');
 const elFilterTampil = document.getElementById('filterTampil');
 function cocokProduk(p) {
-  if (elFilterTampil.value === 'tampil' && p.tampil === false) return false;
-  if (elFilterTampil.value === 'sembunyi' && p.tampil !== false) return false;
+  if (elFilterTampil.value && kunciKat(p.kategori || '') !== kunciKat(elFilterTampil.value)) return false;
   const kata = elCariProduk.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const t = [p.nama, ...semuaKode(p), p.kategori, ...p.warna.map(w => w.nama)].join(' ').toLowerCase();
   return kata.every(k => t.includes(k));
@@ -4075,11 +4075,17 @@ function tampilProduk() {
   tampilStok();
   if (elProduk.contains(formProduk)) wadahFormAsal.appendChild(formProduk); // kembalikan form sebelum daftar digambar ulang
   const semua = lihatProduk();
+  {   // pilihan kategori (dengan jumlah produk); pilihan yang sedang aktif dipertahankan
+    const aktif = elFilterTampil.value;
+    const kats = daftarKategori().filter(k => semua.some(p => kunciKat(p.kategori || '') === kunciKat(k)));
+    elFilterTampil.innerHTML = '<option value="">Semua kategori (' + semua.length + ')</option>' + kats.map(k => `<option value="${aman(k)}">${aman(k)} (${semua.filter(p => kunciKat(p.kategori || '') === kunciKat(k)).length})</option>`).join('');
+    elFilterTampil.value = kats.includes(aktif) ? aktif : '';
+  }
   const nomorProduk = new Map(semua.map((x, n) => [x.id, n + 1])); // nomor tetap, tidak berubah saat dicari
   const cocok = semua.filter(cocokProduk);
   const tampil = cocok.slice(0, batasProduk);
   const adaUkuran = tampil.some(p => ukuranProduk(p).length); // kolom Ukuran hanya muncul bila ada produk yang memakai ukuran
-  const bisaUrut = cocok.length === semua.length; // urutan hanya bisa diatur saat daftar tidak sedang disaring
+  const bisaUrut = !elCariProduk.value.trim(); // boleh diatur saat disaring per kategori; tidak saat mencari kata // urutan hanya bisa diatur saat daftar tidak sedang disaring
   elProduk.innerHTML = `<p class="redup"><small>${cocok.length} produk${cocok.length > tampil.length ? `, ditampilkan ${tampil.length}` : ''}</small>${bisaUrut && semua.some(x => x.urut !== undefined) ? ' <button type="button" class="kecil" data-urut="reset:">Kembalikan urutan awal</button>' : ''}
     ${cocok.length ? ` <button type="button" class="kecil" data-massal="tampil">Tampilkan semua yang tersaring di katalog</button> <button type="button" class="kecil" data-massal="sembunyi">Sembunyikan semua yang tersaring</button>` : ''}</p><table>
     <thead><tr><th>No</th><th>Gambar</th><th>Produk</th><th>Kode item</th><th class="angka">Modal</th><th class="angka">Batas jual</th><th class="angka">Harga jual</th><th>Warna</th>${adaUkuran ? '<th>Ukuran</th>' : ''}<th>Kelola</th><th>Urutan</th></tr></thead>
@@ -5013,6 +5019,7 @@ function pindahProduk(id, mode, targetId) {
   if (mode === 'atas') j = 0;
   else if (mode === 'naik') j = Math.max(0, i - 1);
   else if (mode === 'turun') j = Math.min(semua.length, i + 1);
+  else if (mode === 'sesudah') { const k = semua.findIndex(y => y.id === targetId); j = k < 0 ? semua.length : k + 1; }
   else { j = targetId ? semua.findIndex(y => y.id === targetId) : semua.length; if (j < 0) j = semua.length; }
   semua.splice(j, 0, x);
   semua.forEach((p, n) => { p.urut = n + 1; });
@@ -5048,7 +5055,16 @@ elProduk.addEventListener('drop', e => {
 elProduk.addEventListener('dragend', () => { idGeser = null; elProduk.querySelectorAll('tr.drop-atas, tr.sedang-geser').forEach(x => x.classList.remove('drop-atas', 'sedang-geser')); });
 elProduk.addEventListener('click', e => {
   const tb = e.target.closest('[data-urut]');
-  if (tb) { const [mode, id] = tb.dataset.urut.split(':'); if (mode === 'reset' && !confirm('Kembalikan urutan produk ke urutan awal?')) return; pindahProduk(id, mode); return tampilProduk(); }
+  if (tb) {
+    const [mode, id] = tb.dataset.urut.split(':');
+    if (mode === 'reset' && !confirm('Kembalikan urutan produk ke urutan awal?')) return;
+    const baris = [...elProduk.querySelectorAll('tr[data-baris]')].map(x => x.dataset.baris), i = baris.indexOf(id);   // naik / turun mengikuti baris yang terlihat (mis. saat disaring per kategori)
+    if (mode === 'atas' && i > 0) pindahProduk(id, 'ke', baris[0]);
+    else if (mode === 'naik' && i > 0) pindahProduk(id, 'ke', baris[i - 1]);
+    else if (mode === 'turun' && i >= 0 && i < baris.length - 1) pindahProduk(id, 'sesudah', baris[i + 1]);
+    else if (mode === 'reset') pindahProduk(id, mode);
+    return tampilProduk();
+  }
   const { edit, buang, lagi, ubahTampil, massal, pin, kode } = e.target.dataset;
   if (kode) return bukaKode(kode);
   if (pin) {
