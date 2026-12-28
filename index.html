@@ -314,6 +314,11 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
 .panduan ul, .panduan ol { padding-left: 1.4em; margin: .4em 0; } .panduan .toc { background: #f4f7fa; border-radius: 8px; padding: 8px 12px; margin: .6em 0 1em; } .panduan .toc a { display: inline-block; margin: 2px 10px 2px 0; }
 .panduan hr { border: 0; border-top: 1px solid #ddd; margin: 1em 0; }
 #areaCetak { display: none; }
+.pegangan { cursor: grab; font-size: 1.25rem; line-height: 1; user-select: none; padding: 2px 6px; border-radius: 6px; background: #eef1f4; display: inline-block; }
+.pegangan:active { cursor: grabbing; }
+.sel-geser { white-space: nowrap; text-align: center; }
+.sel-geser .kecil { padding: 2px 7px; min-height: 0; margin: 2px 0; }
+tr.drop-atas td { box-shadow: inset 0 4px 0 #1f3a5f; } tr.sedang-geser td { opacity: .45; }
 .lbl-wadah { display: flex; flex-wrap: wrap; }
 .lbl { box-sizing: border-box; padding: 1.2mm 1.5mm; overflow: hidden; page-break-after: always; break-after: page; font-family: Arial, sans-serif; color: #000; text-align: center; display: flex; flex-direction: column; justify-content: center; }
 .lbl-a4 .lbl { page-break-after: auto; break-after: auto; border: 1px dashed #bbb; margin: 0 2mm 2mm 0; }
@@ -1310,10 +1315,11 @@ const perbaikiFoto = p => {
   const sama = g === p.gambar && gal.every((x, n) => x === p.galeri[n]);
   return { ...p, kategori: p.kategori || KATEGORI_BAWAAN, ...(sama ? {} : { gambar: g, galeri: gal }) };
 };
+const urutManualProduk = (a, b) => (a.urut ?? 1e9) - (b.urut ?? 1e9); // urutan atur manual (p.urut); yang belum diatur ikut di belakang
 function lihatProduk() {
   if (!awan) return ambilProduk();
   if (cacheProduk.versi !== versiData) {
-    cacheProduk.data = awan.lihat('produk').map(perbaikiFoto);
+    cacheProduk.data = awan.lihat('produk').map(perbaikiFoto).sort(urutManualProduk);
     cacheProduk.peta = new Map(cacheProduk.data.map(p => [p.id, p]));
     cacheProduk.versi = versiData;
   }
@@ -1324,7 +1330,7 @@ const cariProdukId = id => { const d = lihatProduk(); return awan ? cacheProduk.
 function ambilProduk() {
   let produk = baca(KUNCI.produk, null);
   if (!produk) { produk = JSON.parse(JSON.stringify(PRODUK_AWAL)); tulis(KUNCI.produk, produk); }
-  return produk.map(perbaikiFoto); // kategori kosong = 'Umum'; alamat foto lama diperbarui
+  return produk.map(perbaikiFoto).sort(urutManualProduk); // kategori kosong = 'Umum'; alamat foto lama diperbarui
 }
 /* Pengaturan toko (tampil di header dan nota) */
 const TOKO_AWAL = { nama: 'Toko Saya', alamat: '', telepon: '', catatanNota: 'Terima kasih atas pesanan Anda.', rekening: 'No. Rek: 3840081701\na/n Romli', diskon: { tipe: '', nilai: 0, mulai: '', selesai: '' }, ukuranNota: '58', logo: '', logoBW: '', kategori: [],
@@ -2324,8 +2330,9 @@ const tanggal = iso => new Date(iso).toLocaleString('id-ID', { dateStyle: 'mediu
 const tanggalSaja = iso => new Date(iso).toLocaleDateString('id-ID', { dateStyle: 'medium' });
 // Pembayaran ditentukan admin saat pesanan diproses; sebelum itu belum tampil di nota
 /* Pembayaran: Cash (sudah dibayar) | Cash bayar saat barang sampai (nanti: true) | Tempo. Dua yang terakhir belum lunas sampai admin klik Tandai lunas (lunas: true). */
-const VERSI = 'v0.3.16'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
+const VERSI = 'v0.3.17'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
 const RIWAYAT_VERSI = [
+  ['v0.3.17', 'Urutan produk di katalog bisa diatur manual: di Daftar Produk seret ikon ⇅ (atau tombol ⤒ ▲ ▼). Berlaku di dalam tiap kategori dan untuk produk pin; etalase diskon / terlaris / baru tetap mengikuti aturannya. Ada tombol Kembalikan urutan awal.'],
   ['v0.3.16', 'Nomor versi di sidebar tampil sebagai teks biasa tanpa bingkai tombol.'],
   ['v0.3.15', 'Panduan dipindah ke menu sidebar tepat di bawah Pengaturan dan jadi hanya-baca: isinya dari README.md (ikut yang ada di GitHub), tanpa pengaturan di aplikasi.'],
   ['v0.3.14', 'Tombol 📖 Panduan di menu admin: menampilkan README sebagai tutorial. Alamat README GitHub diisi di Pengaturan, jadi panduan ikut diperbarui saat README di GitHub diedit (tanpa unggah ulang aplikasi). Kalau GitHub tidak terjangkau memakai salinan bawaan.'],
@@ -4047,11 +4054,14 @@ function tampilProduk() {
   const nomorProduk = new Map(semua.map((x, n) => [x.id, n + 1])); // nomor tetap, tidak berubah saat dicari
   const cocok = semua.filter(cocokProduk);
   const tampil = cocok.slice(0, batasProduk);
-  elProduk.innerHTML = `<p class="redup"><small>${cocok.length} produk${cocok.length > tampil.length ? `, ditampilkan ${tampil.length}` : ''}</small>
+  const bisaUrut = cocok.length === semua.length; // urutan hanya bisa diatur saat daftar tidak sedang disaring
+  elProduk.innerHTML = `<p class="redup"><small>${bisaUrut ? '↕ Seret ikon ⇅ (atau pakai ⤒ ▲ ▼) untuk mengatur urutan tampil di katalog, berlaku di dalam tiap kategori.' : 'Urutan katalog hanya bisa diatur saat daftar tidak sedang dicari / disaring.'}</small> ${bisaUrut && semua.some(x => x.urut !== undefined) ? '<button type="button" class="kecil" data-urut="reset:">Kembalikan urutan awal</button>' : ''}</p>
+    <p class="redup"><small>${cocok.length} produk${cocok.length > tampil.length ? `, ditampilkan ${tampil.length}` : ''}</small>
     ${cocok.length ? ` <button type="button" class="kecil" data-massal="tampil">Tampilkan semua yang tersaring di katalog</button> <button type="button" class="kecil" data-massal="sembunyi">Sembunyikan semua yang tersaring</button>` : ''}</p><table>
-    <thead><tr><th>No</th><th>Gambar</th><th>Produk</th><th>Kode item</th><th>Harga</th><th>Warna / ukuran</th><th>Aksi</th></tr></thead>
+    <thead><tr><th>Urutan</th><th>No</th><th>Gambar</th><th>Produk</th><th>Kode item</th><th>Harga</th><th>Warna / ukuran</th><th>Aksi</th></tr></thead>
     <tbody>${tampil.map(p => `
-      <tr${p.tampil === false ? ' class="baris-sembunyi"' : ''}>
+      <tr${p.tampil === false ? ' class="baris-sembunyi"' : ''} data-baris="${aman(p.id)}">
+        <td class="sel-geser">${bisaUrut ? `<span class="pegangan" draggable="true" data-geser-id="${aman(p.id)}" title="Seret untuk memindah urutan">⇅</span><br><button type="button" class="kecil" data-urut="atas:${aman(p.id)}" title="Paling atas">⤒</button> <button type="button" class="kecil" data-urut="naik:${aman(p.id)}" title="Naik satu">▲</button> <button type="button" class="kecil" data-urut="turun:${aman(p.id)}" title="Turun satu">▼</button>` : '<small class="redup">–</small>'}</td>
         <td class="angka"><strong>${nomorProduk.get(p.id)}</strong></td>
         <td><img class="mini" src="${aman(p.gambar)}" alt="" loading="lazy" decoding="async">${p.galeri?.length ? `<br><small class="redup">+${p.galeri.length} foto</small>` : ''}</td>
         <td>${p.pin ? '📌 ' : ''}${aman(p.nama)}${p.kategori ? `<br><small class="redup">${aman(p.kategori)}</small>` : ''}${p.tampil === false ? '<br><span class="lencana s-Hutang">Disembunyikan dari katalog</span>' : ''}</td>
@@ -4062,7 +4072,7 @@ function tampilProduk() {
           <button class="kecil" data-pin="${aman(p.id)}">${p.pin ? 'Lepas pin' : '📌 Pin'}</button>
           <button class="kecil" data-ubah-tampil="${aman(p.id)}">${p.tampil === false ? 'Tampilkan' : 'Sembunyikan'}</button>
           <button class="kecil bahaya" data-buang="${aman(p.id)}">Hapus</button></td>
-      </tr>${idEdit === p.id && modeForm === 'produk' ? `<tr class="baris-edit"><td colspan="7"><div class="slot-form"><strong>Edit produk: ${aman(p.nama)}</strong></div></td></tr>` : ''}`).join('')}</tbody></table>${cocok.length > tampil.length
+      </tr>${idEdit === p.id && modeForm === 'produk' ? `<tr class="baris-edit"><td colspan="8"><div class="slot-form"><strong>Edit produk: ${aman(p.nama)}</strong></div></td></tr>` : ''}`).join('')}</tbody></table>${cocok.length > tampil.length
         ? `<button type="button" class="lebar" data-lagi="produk">Tampilkan 50 lagi (sisa ${cocok.length - tampil.length})</button>` : ''}`;
   const slot = idEdit && modeForm === 'produk' && elProduk.querySelector('.slot-form');
   if (slot) slot.appendChild(formProduk);   // form edit muncul tepat di bawah baris produk
@@ -4970,7 +4980,41 @@ function kosongkanForm() {
 }
 document.addEventListener('tab-tambah-produk', () => { if (idEdit) { kosongkanForm(); tampilProduk(); } else aturModeForm('baru'); }); // form kembali ke mode tambah
 
+function pindahProduk(id, mode, targetId) {
+  const semua = ambilProduk(); // sudah terurut sesuai urutan manual
+  if (mode === 'reset') { semua.forEach(p => { delete p.urut; }); simpanProduk(semua); return; }
+  const i = semua.findIndex(x => x.id === id); if (i < 0) return;
+  const [x] = semua.splice(i, 1);
+  let j;
+  if (mode === 'atas') j = 0;
+  else if (mode === 'naik') j = Math.max(0, i - 1);
+  else if (mode === 'turun') j = Math.min(semua.length, i + 1);
+  else { j = targetId ? semua.findIndex(y => y.id === targetId) : semua.length; if (j < 0) j = semua.length; }
+  semua.splice(j, 0, x);
+  semua.forEach((p, n) => { p.urut = n + 1; });
+  simpanProduk(semua);
+}
+let idGeser = null;
+elProduk.addEventListener('dragstart', e => {
+  const g = e.target.closest && e.target.closest('[data-geser-id]'); if (!g) return;
+  idGeser = g.dataset.geserId; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', idGeser);
+  const tr = g.closest('tr'); if (tr) { try { e.dataTransfer.setDragImage(tr, 10, 10); } catch (x) { /* abaikan */ } tr.classList.add('sedang-geser'); }
+});
+elProduk.addEventListener('dragover', e => {
+  if (!idGeser) return; const tr = e.target.closest('tr[data-baris]'); if (!tr) return;
+  e.preventDefault(); elProduk.querySelectorAll('tr.drop-atas').forEach(x => x.classList.remove('drop-atas')); tr.classList.add('drop-atas');
+  if (e.clientY < 70) window.scrollBy(0, -18); else if (window.innerHeight - e.clientY < 70) window.scrollBy(0, 18);
+});
+elProduk.addEventListener('drop', e => {
+  if (!idGeser) return; e.preventDefault();
+  const tr = e.target.closest('tr[data-baris]'), dari = idGeser; idGeser = null;
+  if (tr && tr.dataset.baris !== dari) pindahProduk(dari, 'ke', tr.dataset.baris);
+  tampilProduk();
+});
+elProduk.addEventListener('dragend', () => { idGeser = null; elProduk.querySelectorAll('tr.drop-atas, tr.sedang-geser').forEach(x => x.classList.remove('drop-atas', 'sedang-geser')); });
 elProduk.addEventListener('click', e => {
+  const tb = e.target.closest('[data-urut]');
+  if (tb) { const [mode, id] = tb.dataset.urut.split(':'); if (mode === 'reset' && !confirm('Kembalikan urutan produk ke urutan awal?')) return; pindahProduk(id, mode); return tampilProduk(); }
   const { edit, buang, lagi, ubahTampil, massal, pin } = e.target.dataset;
   if (pin) {
     const semua = ambilProduk();
