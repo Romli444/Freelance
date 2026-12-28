@@ -207,11 +207,11 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e5e8ec; verti
 /* Tata letak admin v0.2: sidebar (PC) / tab geser (HP) */
 #viewAdmin { max-width: min(1680px, 100%); }   /* admin memakai lebar layar, jadi tabel tidak memanjang ke bawah */
 #produk { overflow-x: auto; }
-#produk table { min-width: 980px; }
+#produk th, #produk td { padding-left: 5px; padding-right: 5px; }
 #produk td:nth-child(5), #produk td:nth-child(6), #produk td:nth-child(7) { white-space: nowrap; }
-#produk td:nth-child(3) { min-width: 150px; }
-#produk td:nth-child(8) { min-width: 260px; max-width: 420px; }
-#produk td.sel-geser, #produk th:last-child { width: 120px; }
+#produk td:nth-child(3) { min-width: 130px; }
+#produk td:nth-child(8) { min-width: 190px; max-width: 420px; }
+#produk td.sel-geser, #produk th:last-child { width: 150px; }
 .admin-tata { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 16px; align-items: start; }
 .admin-sisi { position: sticky; top: calc(var(--tinggi-header, 56px) + 12px); background: #fff; border: 1px solid #dfe3e8; border-radius: 10px; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
 .admin-sisi .nav-grup { text-align: left; border: 0; background: transparent; padding: 9px 12px; border-radius: 7px; font-size: .88rem; color: #1f2933; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 6px; margin: 0; }
@@ -327,6 +327,7 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
 .pegangan { cursor: grab; font-size: 1.25rem; line-height: 1; user-select: none; padding: 2px 6px; border-radius: 6px; background: #eef1f4; display: inline-block; }
 .pegangan:active { cursor: grabbing; }
 .sel-geser { white-space: nowrap; text-align: center; }
+.sel-geser .pegangan { vertical-align: middle; margin-right: 4px; }
 .sel-geser .kecil { padding: 2px 7px; min-height: 0; margin: 2px 0; }
 tr.drop-atas td { box-shadow: inset 0 4px 0 #1f3a5f; } tr.sedang-geser td { opacity: .45; }
 .lbl-wadah { display: flex; flex-wrap: wrap; }
@@ -2340,8 +2341,9 @@ const tanggal = iso => new Date(iso).toLocaleString('id-ID', { dateStyle: 'mediu
 const tanggalSaja = iso => new Date(iso).toLocaleDateString('id-ID', { dateStyle: 'medium' });
 // Pembayaran ditentukan admin saat pesanan diproses; sebelum itu belum tampil di nota
 /* Pembayaran: Cash (sudah dibayar) | Cash bayar saat barang sampai (nanti: true) | Tempo. Dua yang terakhir belum lunas sampai admin klik Tandai lunas (lunas: true). */
-const VERSI = 'v0.3.25'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
+const VERSI = 'v0.3.26'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
 const RIWAYAT_VERSI = [
+  ['v0.3.26', 'Kolom Urutan: ikon geser dan tombol ⤒ ▲ ▼ dijadikan satu baris.'],
   ['v0.3.25', 'Daftar Produk: filter "Semua produk / tampil / disembunyikan" diganti filter kategori (dengan jumlah produk). Urutan produk bisa diatur di dalam satu kategori.'],
   ['v0.3.24', 'Daftar Produk: Warna dan Ukuran dipisah jadi dua kolom. Kolom Ukuran hanya muncul bila ada produk yang memakai ukuran.'],
   ['v0.3.23', 'Area admin dilebarkan mengikuti layar dan kolom Daftar Produk diatur (harga tidak terpotong, warna lebih lebar) sehingga baris tidak memanjang ke bawah; kolom Urutan tidak terpotong lagi.'],
@@ -4101,7 +4103,7 @@ function tampilProduk() {
         <td>${ringkasWarnaHtml(p)}</td>
         ${adaUkuran ? `<td><small>${aman(ukuranProduk(p).join(', ') || '–')}</small></td>` : ''}
         <td><select class="pilih-aksi" data-aksi-id="${aman(p.id)}" aria-label="Kelola ${aman(p.nama)}" style="width:auto;min-width:110px;margin:0"><option value="">Kelola…</option><option value="edit">Edit</option><option value="kode">🏷 Barcode</option><option value="pin">${p.pin ? 'Lepas pin' : '📌 Pin'}</option><option value="ubahTampil">${p.tampil === false ? 'Tampilkan' : 'Sembunyikan'}</option><option value="buang">Hapus</option></select></td>
-        <td class="sel-geser">${bisaUrut ? `<span class="pegangan" draggable="true" data-geser-id="${aman(p.id)}" title="Seret untuk memindah urutan">⇅</span><br><button type="button" class="kecil" data-urut="atas:${aman(p.id)}" title="Paling atas">⤒</button> <button type="button" class="kecil" data-urut="naik:${aman(p.id)}" title="Naik satu">▲</button> <button type="button" class="kecil" data-urut="turun:${aman(p.id)}" title="Turun satu">▼</button>` : '<small class="redup">–</small>'}</td>
+        <td class="sel-geser">${bisaUrut ? `<span class="pegangan" draggable="true" data-geser-id="${aman(p.id)}" title="Seret untuk memindah urutan">⇅</span> <button type="button" class="kecil" data-urut="atas:${aman(p.id)}" title="Paling atas">⤒</button> <button type="button" class="kecil" data-urut="naik:${aman(p.id)}" title="Naik satu">▲</button> <button type="button" class="kecil" data-urut="turun:${aman(p.id)}" title="Turun satu">▼</button>` : '<small class="redup">–</small>'}</td>
       </tr>${idEdit === p.id && modeForm === 'produk' ? `<tr class="baris-edit"><td colspan="${adaUkuran ? 11 : 10}"><div class="slot-form"><strong>Edit produk: ${aman(p.nama)}</strong></div></td></tr>` : ''}`).join('')}</tbody></table>${cocok.length > tampil.length
         ? `<button type="button" class="lebar" data-lagi="produk">Tampilkan 50 lagi (sisa ${cocok.length - tampil.length})</button>` : ''}`;
   const slot = idEdit && modeForm === 'produk' && elProduk.querySelector('.slot-form');
