@@ -572,6 +572,7 @@ button.bagikan:hover { background: #f2f4f7; }
 .tabel-his td.brg { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 0; width: 100%; }
 .tabel-his td:last-child { text-align: right; }
 .tabel-his td:last-child button { margin: 0 0 0 4px; }
+.baris-kurang > td { background: #fff1f0; }
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -2219,6 +2220,7 @@ function pisahSisa(semua, p) {
   if (p.stokDipotong) baru.stokDipotong = true; // stok barang sisa ini sudah terpotong di pesanan asal
   if (p.pembayaran) baru.pembayaran = { ...p.pembayaran };
   if (p.pengunjung) baru.pengunjung = p.pengunjung;
+  if (!p.asliItems) { p.asliItems = p.items.map(i => ({ ...i, kirim: siapItem(i) })); p.asliTotal = p.total; } // catatan pesanan ASLI (sebelum barang yang belum terpenuhi dipisah)
   p.items = tetap;
   p.total = hitungTotal(tetap);
   delete p.hutangSejak;
@@ -2226,6 +2228,32 @@ function pisahSisa(semua, p) {
   semua.push(baru);
   return baru;
 }
+/* Isi pesanan ASLI untuk riwayat: semua yang dipesan pelanggan, lengkap dengan tanda yang belum terpenuhi.
+   Pesanan lama (dipisah sebelum fitur ini) direkonstruksi dari barang sisa di INV lanjutannya. */
+const kunciAsli = i => [i.productId, i.warna, i.ukuran || '', i.kemasan || 'satuan'].join('|');
+function itemAsliPesanan(p, semua = ambilPesanan()) {
+  const lanjut = (p.sisaKe || []).map(x => x.nomor).join(', ');
+  if (p.asliItems && p.asliItems.length) {
+    return p.asliItems.map(i => { const kirim = Math.min(i.qty, Number(i.kirim) || 0); return { i, dipesan: i.qty, terpenuhi: kirim, kurang: i.qty - kirim, lanjut: i.qty - kirim > 0 ? lanjut : '' }; });
+  }
+  const baris = p.items.map(i => {
+    const kirim = p.status === 'Selesai' ? i.qty : siapItem(i);
+    return { i, dipesan: i.qty, terpenuhi: kirim, kurang: i.qty - kirim, lanjut: '' };
+  });
+  const kumpul = (idDaftar, lihat) => idDaftar.forEach(ref => {
+    const x = semua.find(o => o.id === ref.id); if (!x || lihat.has(x.id)) return; lihat.add(x.id);
+    for (const it of x.items) {
+      const b = baris.find(y => kunciAsli(y.i) === kunciAsli(it));
+      if (b) { b.dipesan += it.qty; b.kurang += it.qty; b.lanjut = lanjutDari(b.lanjut, x.nomor); }
+      else baris.push({ i: it, dipesan: it.qty, terpenuhi: 0, kurang: it.qty, lanjut: x.nomor });
+    }
+    kumpul(x.sisaKe || [], lihat);
+  });
+  const lanjutDari = (a, n) => a ? (a.split(', ').includes(n) ? a : a + ', ' + n) : n;
+  kumpul(p.sisaKe || [], new Set([p.id]));
+  return baris;
+}
+const adaBelumTerpenuhi = (p, semua) => itemAsliPesanan(p, semua).some(x => x.kurang > 0);
 function pisahSisaId(idPesanan) {
   const semua = ambilPesanan();
   const p = semua.find(x => x.id === idPesanan);
@@ -2473,8 +2501,9 @@ const tanggal = iso => new Date(iso).toLocaleString('id-ID', { dateStyle: 'mediu
 const tanggalSaja = iso => new Date(iso).toLocaleDateString('id-ID', { dateStyle: 'medium' });
 // Pembayaran ditentukan admin saat pesanan diproses; sebelum itu belum tampil di nota
 /* Pembayaran: Cash (sudah dibayar) | Cash bayar saat barang sampai (nanti: true) | Tempo. Dua yang terakhir belum lunas sampai admin klik Tandai lunas (lunas: true). */
-const VERSI = 'v0.3.38'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
+const VERSI = 'v0.3.39'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
 const RIWAYAT_VERSI = [
+  ['v0.3.39', 'Riwayat Pesanan menampilkan isi pesanan ASLI (semua yang dipesan pelanggan) dengan tanda barang yang belum terpenuhi; Rincian memuat kolom Dipesan / Terpenuhi, total asli, dan nomor INV lanjutannya. Pesanan baru yang dipisah menyimpan salinan aslinya; pesanan lama direkonstruksi dari INV lanjutan.'],
   ['v0.3.38', 'Nota: tulisan LUNAS / BELUM LUNAS / TEMPO dihapus; nota pelanggan boleh dicetak 2x tanpa tanda, cetakan ke-3 dst. bertanda NOTA COPY. History: tombol Rincian dan Cetak sejajar, kolom Barang satu baris rapi (terpotong …, lengkap di Rincian).'],
   ['v0.3.37', 'Batas bawah harga bawaan dipindah ke Produk → Harga, dan diskon seluruh toko ke Produk → Promo (tidak lagi di Pengaturan). History: tombol Rincian (pop-up) di Riwayat Pesanan, History Nota Selesai, dan History Pembelian.'],
   ['v0.3.36', 'Pengaturan: form dibagi 4 kelompok kolom (Identitas toko, Nota & struk, Harga & diskon, Printer) agar memakai lebar layar. Seluruh isian dan tombol di Admin diseragamkan (tinggi, huruf, sudut).'],
@@ -6273,11 +6302,11 @@ function gambarHis(d) {
       && (!kata || normNama([p.nomor, p.namaPelanggan, p.pelangganKode, p.telepon, ...p.items.map(i => `${i.nama} ${i.warna}`)].join(' ')).includes(kata)))
       .sort((a, b) => (b.dibuat || '').localeCompare(a.dibuat || ''));
     if (!daftar.length) { el.innerHTML = '<p class="redup">Tidak ada pesanan yang cocok.</p>'; return; }
-    const tampil = daftar.slice(0, batasHis.pesanan);
+    const tampil = daftar.slice(0, batasHis.pesanan), semuaHis = ambilPesanan();
     el.innerHTML = `<p><small class="redup">${daftar.length} pesanan · total ${rupiah(daftar.reduce((t, p) => t + p.total - nilaiRetur(p), 0))} (setelah retur)</small></p>
       <div class="gulir"><table class="tabel-his"><thead><tr><th>No</th><th>Pelanggan</th><th>Barang</th><th>Tanggal order</th><th>Status</th><th>Bayar</th><th class="angka">Total</th><th></th></tr></thead><tbody>${tampil.map(p => `<tr>
         <td>${aman(p.nomor)}</td><td>${aman(p.namaPelanggan)}${p.pelangganKode ? ` <small class="redup">${aman(p.pelangganKode)}</small>` : ''}</td>
-        ${(() => { const tb = p.items.map(i => `${kodeTeks(i.productId)}${i.nama} ${labelVarian(i)} ×${teksJumlah(i)}`.replace(/\s+/g, ' ')).join(', '); return `<td class="brg" title="${aman(tb)}"><small class="redup">${aman(tb)}</small></td>`; })()}
+        ${(() => { const as = itemAsliPesanan(p, semuaHis), kur = as.some(x => x.kurang > 0); const tb = as.map(x => `${kodeTeks(x.i.productId)}${x.i.nama} ${labelVarian(x.i)} ×${x.dipesan} ${x.i.satuan || 'pcs'}${x.kurang > 0 ? ` (BELUM TERPENUHI ${x.kurang})` : ''}`.replace(/\s+/g, ' ')).join(', '); return `<td class="brg" title="${aman(tb)}">${kur ? '<span class="lencana s-Hutang">⚠ belum terpenuhi</span> ' : ''}<small class="redup">${aman(tb)}</small></td>`; })()}
         <td>${tanggal(p.dibuat)}</td><td><span class="lencana s-${p.status}">${p.status}</span></td><td>${aman(p.pembayaran ? (p.pembayaran.nanti ? 'Cash (bayar nanti)' : p.pembayaran.metode) : '–')}</td>
         <td class="angka">${rupiah(p.total)}${nilaiRetur(p) ? `<br><small class="habis">retur −${rupiah(nilaiRetur(p))}</small>` : ''}</td>
         <td><button type="button" class="kecil" data-hrinci="pesanan:${aman(p.id)}">Rincian</button> ${p.status === 'Selesai' ? `<button type="button" class="kecil utama" data-hnota="${aman(p.id)}">Cetak nota</button>` : `<button type="button" class="kecil" data-hnotaorder="${aman(p.id)}">Nota Order</button>`}</td></tr>`).join('')}</tbody></table></div>
@@ -6325,9 +6354,10 @@ elHis.addEventListener('change', e => hisUlang(e, '.h-mode, .h-status, .h-dari, 
 const dialogRincianHis = document.getElementById('dialogRincianHis');
 const barisInfo = (k, v) => v ? `<div><small class="redup">${k}</small><br>${v}</div>` : '';
 function htmlRincianPesanan(p) {
-  const sub = hitungTotal(p.items), ret = nilaiRetur(p), by = p.pembayaran;
+  const asli = itemAsliPesanan(p), by = p.pembayaran, ret = nilaiRetur(p);
   const bayar = by ? `${by.nanti ? 'Cash (bayar nanti)' : by.metode}${by.metode === 'Tempo' && by.hari ? ` ${by.hari} hari` : ''}${by.lunas ? ' · lunas' : (by.metode === 'Tempo' || by.nanti) ? ' · belum lunas' : ''}` : '–';
-  const beda = p.total - sub;
+  const totalAsli = asli.reduce((t, x) => t + x.dipesan * x.i.harga, 0), kurangNilai = asli.reduce((t, x) => t + x.kurang * x.i.harga, 0);
+  const adaKurang = asli.some(x => x.kurang > 0), tertunda = p.status !== 'Selesai' && !p.asliItems; // tertunda = belum difinalkan, jadi tidak ada nota yang dipotong
   return `<div class="rincian-kepala">
       ${barisInfo('Nomor', `<strong>${aman(p.nomor)}</strong> <span class="lencana s-${p.status}">${p.status}</span>`)}
       ${barisInfo('Pelanggan', `${aman(p.namaPelanggan)}${p.pelangganKode ? ` <small class="redup">${aman(p.pelangganKode)}</small>` : ''}`)}
@@ -6337,12 +6367,14 @@ function htmlRincianPesanan(p) {
       ${barisInfo('Pembayaran', aman(bayar))}
       ${barisInfo('Alamat', aman(p.alamat || '').replace(/\n/g, '<br>'))}
       ${barisInfo('Catatan', aman(p.catatan || '').replace(/\n/g, '<br>'))}
+      ${p.lanjutanDari ? barisInfo('Lanjutan dari', aman(p.lanjutanDari.nomor)) : ''}
     </div>
-    <div class="gulir"><table><thead><tr><th>Barang</th><th>Kode</th><th class="angka">Jumlah</th><th class="angka">Harga</th><th class="angka">Subtotal</th></tr></thead><tbody>${p.items.map(i => `<tr><td>${aman(i.nama)}${labelVarian(i) ? `<br><small class="redup">${aman(labelVarian(i))}</small>` : ''}${i.catatan ? `<br><small class="redup">Catatan: ${aman(i.catatan)}</small>` : ''}</td>${selKode(i.productId)}<td class="angka">${aman(teksJumlah(i))}</td><td class="angka">${rupiah(i.harga)}</td><td class="angka">${rupiah(i.harga * i.qty)}</td></tr>`).join('')}</tbody>
-      <tfoot><tr><td colspan="4" class="angka">Jumlah barang</td><td class="angka">${rupiah(sub)}</td></tr>
-      ${beda ? `<tr><td colspan="4" class="angka">Potongan / penyesuaian</td><td class="angka">${beda > 0 ? '+' : '−'}${rupiah(Math.abs(beda))}</td></tr>` : ''}
-      ${ret ? `<tr><td colspan="4" class="angka habis">Retur</td><td class="angka habis">−${rupiah(ret)}</td></tr>` : ''}
-      <tr><td colspan="4" class="angka"><strong>Total${ret ? ' (setelah retur)' : ''}</strong></td><td class="angka"><strong>${rupiah(p.total - ret)}</strong></td></tr></tfoot></table></div>
+    <p style="margin:6px 0;"><small class="redup">Isi pesanan asli sesuai yang dipesan pelanggan. ${adaKurang ? 'Baris merah = belum terpenuhi saat nota dibuat.' : 'Semua terpenuhi.'}</small></p>
+    <div class="gulir"><table><thead><tr><th>Barang</th><th>Kode</th><th class="angka">Dipesan</th><th class="angka">Terpenuhi</th><th class="angka">Harga</th><th class="angka">Subtotal</th></tr></thead><tbody>${asli.map(x => `<tr${x.kurang > 0 ? ' class="baris-kurang"' : ''}><td>${aman(x.i.nama)}${labelVarian(x.i) ? `<br><small class="redup">${aman(labelVarian(x.i))}</small>` : ''}${x.i.catatan ? `<br><small class="redup">Catatan: ${aman(x.i.catatan)}</small>` : ''}${x.kurang > 0 ? `<br><small class="habis">⚠ Belum terpenuhi ${x.kurang} ${aman(x.i.satuan || 'pcs')}${x.lanjut ? ` · dilanjutkan di ${aman(x.lanjut)}` : ''}</small>` : ''}</td>${selKode(x.i.productId)}<td class="angka">${x.dipesan} ${aman(x.i.satuan || 'pcs')}</td><td class="angka${x.kurang > 0 ? ' habis' : ''}">${x.terpenuhi}</td><td class="angka">${rupiah(x.i.harga)}</td><td class="angka">${rupiah(x.i.harga * x.dipesan)}</td></tr>`).join('')}</tbody>
+      <tfoot><tr><td colspan="5" class="angka">Total pesanan asli</td><td class="angka">${rupiah(totalAsli)}</td></tr>
+      ${kurangNilai ? (tertunda ? `<tr><td colspan="5" class="angka habis">Belum siap saat ini</td><td class="angka habis">${rupiah(kurangNilai)}</td></tr>` : `<tr><td colspan="5" class="angka habis">Belum terpenuhi (tidak masuk nota ini)</td><td class="angka habis">−${rupiah(kurangNilai)}</td></tr>`) : ''}
+      ${ret ? `<tr><td colspan="5" class="angka habis">Retur</td><td class="angka habis">−${rupiah(ret)}</td></tr>` : ''}
+      <tr><td colspan="5" class="angka"><strong>${tertunda ? 'Total pesanan' : 'Total nota'}${ret ? ' (setelah retur)' : ''}</strong></td><td class="angka"><strong>${rupiah(p.total - ret)}</strong></td></tr></tfoot></table></div>
     ${(p.retur || []).length ? `<p><small class="redup">Retur: ${aman((p.retur || []).map((r, n) => `R${n + 1} ${r.items.map(i => `${i.nama} ${labelVarian(i)} ×${i.qty}`.replace(/\s+/g, ' ')).join(', ')}`).join(' · '))}</small></p>` : ''}
     <div class="aksi" style="margin-top:10px;">${p.status === 'Selesai' ? `<button type="button" class="utama" data-hnota="${aman(p.id)}">Cetak nota</button>` : `<button type="button" data-hnotaorder="${aman(p.id)}">Nota Order</button>`}</div>`;
 }
