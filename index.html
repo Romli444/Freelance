@@ -790,6 +790,18 @@ button.bagikan:hover { background: #f2f4f7; }
       </div>
     </details>
 
+    <details class="kartu isi" id="detailKeluar">
+      <summary><strong>Pengeluaran</strong></summary>
+        <form id="formKeluar" style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;">
+          <input name="tanggal" type="date" aria-label="Tanggal" required>
+          <select name="kategori" aria-label="Kategori"></select>
+          <input name="ket" placeholder="Keterangan" maxlength="80">
+          <input name="jumlah" type="number" min="1" inputmode="numeric" placeholder="Jumlah (Rp)" required>
+          <button type="submit">Catat pengeluaran</button>
+        </form>
+        <div id="daftarKeluar"></div>
+    </details>
+
     <details class="kartu isi" id="detailKeuangan">
       <summary title="omzet, modal, laba &amp; margin per pelanggan"><strong>Laporan Keuangan</strong></summary>
       <div style="margin-top: 16px;">
@@ -800,13 +812,6 @@ button.bagikan:hover { background: #f2f4f7; }
           <button type="button" data-periode="tahunan">Tahunan</button>
         </div>
         <label>Periode <select id="keuPilih"></select></label>
-        <form id="formKeluar" style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;">
-          <input name="tanggal" type="date" aria-label="Tanggal" required>
-          <select name="kategori" aria-label="Kategori"></select>
-          <input name="ket" placeholder="Keterangan" maxlength="80">
-          <input name="jumlah" type="number" min="1" inputmode="numeric" placeholder="Jumlah (Rp)" required>
-          <button type="submit">Catat pengeluaran</button>
-        </form>
         <div id="keuLengkap"></div>
         <div id="keuangan" aria-live="polite"></div>
       </div>
@@ -2497,11 +2502,11 @@ const tanggal = iso => new Date(iso).toLocaleString('id-ID', { dateStyle: 'mediu
 const tanggalSaja = iso => new Date(iso).toLocaleDateString('id-ID', { dateStyle: 'medium' });
 // Pembayaran ditentukan admin saat pesanan diproses; sebelum itu belum tampil di nota
 /* Pembayaran: Cash (sudah dibayar) | Cash bayar saat barang sampai (nanti: true) | Tempo. Dua yang terakhir belum lunas sampai admin klik Tandai lunas (lunas: true). */
-const VERSI = 'v0.4.0'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
+const VERSI = 'v0.4.1'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
 const RIWAYAT_VERSI = [
+  ['v0.4.1', 'Pencatatan pengeluaran dipindah ke menu Pengeluaran; laporan keuangan hanya untuk dibaca.'],
   ['v0.4.0', 'Laporan keuangan lengkap: laba bersih, pengeluaran (termasuk tak terduga), piutang, cara pembayaran, produk teratas, potongan promo, nilai stok.'],
   ['v0.3.41', 'Menambahkan tag verifikasi Google Search Console.'],
-  ['v0.3.40', 'Header hanya menampilkan logo (nama toko tetap tampil bila belum ada logo); judul halaman ganda dan komentar yang tidak perlu dibersihkan.'],
 ];
 const bisaBelumLunas = p => Boolean(p.pembayaran && (p.pembayaran.metode === 'Tempo' || p.pembayaran.nanti));
 const belumLunas = p => bisaBelumLunas(p) && !p.pembayaran.lunas;
@@ -5837,6 +5842,9 @@ function tampilLengkap() {
     ? `<div class="gulir"><table class="tabel-rekap"><thead><tr>${kepala.map(k => `<th>${k}</th>`).join('')}</tr></thead><tbody>${baris.map(b => `<tr>${b.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
     : `<p class="redup">${kosong}</p>`;
   const bersih = omzet - modal - totalKeluar;
+  const semuaKeluar = [...baca(KUNCI.pengeluaran, [])].sort((a, b) => b.tanggal.localeCompare(a.tanggal));
+  document.getElementById('daftarKeluar').innerHTML = !keluarSiap ? '<p class="redup">Memuat…</p>'
+    : tabel(['Tanggal', 'Kategori', 'Keterangan', 'Jumlah', ''], semuaKeluar.map(k => [aman(k.tanggal), aman(k.kategori), aman(k.ket), rupiah(k.jumlah), `<button type="button" data-hapus-keluar="${aman(k.id)}">Hapus</button>`]), 'Belum ada pengeluaran.');
   document.getElementById('keuLengkap').innerHTML = `
     <div class="kartu-keu">
       <div><small>Omzet (setelah retur)</small><strong>${rupiah(omzet)}</strong></div>
@@ -5850,7 +5858,7 @@ function tampilLengkap() {
     ${tanpaModal ? `<p class="habis">${tanpaModal} baris barang belum punya data modal, jadi laba tampak lebih besar dari sebenarnya.</p>` : ''}
     ${keluarGagal ? `<p class="habis">Pengeluaran gagal dimuat: ${aman(keluarGagal)}</p>` : ''}
     <h4>Pengeluaran periode ini</h4>
-    ${tabel(['Tanggal', 'Kategori', 'Keterangan', 'Jumlah', ''], keluar.map(k => [aman(k.tanggal), aman(k.kategori), aman(k.ket), rupiah(k.jumlah), `<button type="button" data-hapus-keluar="${aman(k.id)}">Hapus</button>`]), 'Belum ada pengeluaran.')}
+    ${tabel(['Tanggal', 'Kategori', 'Keterangan', 'Jumlah'], keluar.map(k => [aman(k.tanggal), aman(k.kategori), aman(k.ket), rupiah(k.jumlah)]), 'Belum ada pengeluaran.')}
     <h4>Cara pembayaran (nota selesai, sebelum retur)</h4>
     ${tabel(['Cara', 'Jumlah'], Object.entries(bayar).map(([k, v]) => [aman(k), rupiah(v)]), 'Belum ada penjualan.')}
     <h4>Piutang belum lunas (semua waktu): ${rupiah(piutang.reduce((t, x) => t + x.sisa, 0))}</h4>
@@ -5871,7 +5879,7 @@ formKeluar.addEventListener('submit', e => {
   f.jumlah.value = ''; f.ket.value = '';
   tampilLengkap();
 });
-document.getElementById('keuLengkap').addEventListener('click', e => {
+document.getElementById('daftarKeluar').addEventListener('click', e => {
   const id = e.target.dataset.hapusKeluar;
   if (!id || !confirm('Hapus catatan pengeluaran ini?')) return;
   tulis(KUNCI.pengeluaran, baca(KUNCI.pengeluaran, []).filter(k => k.id !== id));
@@ -6738,6 +6746,7 @@ const GRUP_ADMIN = [
   ['stok', 'Stok', ['detailStok']],
   ['pembelian', 'Pembelian', ['detailPembelian']],
   ['pelanggan', 'Pelanggan', ['detailPelanggan']],
+  ['pengeluaran', 'Pengeluaran', ['detailKeluar']],
   ['laporan', 'Laporan', ['detailKeuangan', 'detailStatistik', 'detailRekap', 'detailMutasi'], ['Keuangan', 'Statistik Pengunjung', 'Rekap Pesanan (Produksi)', 'Mutasi Stok']],
   ['history', 'History', ['detailHistory'], ['Riwayat Pesanan', 'History Nota Selesai', 'History Pembelian']],
   ['pengaturan', 'Pengaturan', ['detailToko']]
