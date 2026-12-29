@@ -7,6 +7,7 @@
 <meta name="description" content="Katalog resmi Toko NaN. Cek stok, varian, harga, dan pemesanan produk Toko NaN secara langsung." />
 <meta name="keywords" content="katalog, Toko NaN, katalog toko Nan, belanja Toko NaN, pemesanan Toko NaN" />
 <meta name="robots" content="index, follow" />
+<meta name="google-site-verification" content="nhZGfLwO3RTIGNvs126RBfG3g0mCVUje9bkvt-0H2yI" />
 <link rel="canonical" href="https://katalog.toko-nan.workers.dev/" />
 
 <meta property="og:type" content="website" />
@@ -2487,11 +2488,11 @@ const tanggal = iso => new Date(iso).toLocaleString('id-ID', { dateStyle: 'mediu
 const tanggalSaja = iso => new Date(iso).toLocaleDateString('id-ID', { dateStyle: 'medium' });
 // Pembayaran ditentukan admin saat pesanan diproses; sebelum itu belum tampil di nota
 /* Pembayaran: Cash (sudah dibayar) | Cash bayar saat barang sampai (nanti: true) | Tempo. Dua yang terakhir belum lunas sampai admin klik Tandai lunas (lunas: true). */
-const VERSI = 'v0.3.40'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
+const VERSI = 'v0.3.41'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
 const RIWAYAT_VERSI = [
+  ['v0.3.41', 'Menambahkan tag verifikasi Google Search Console.'],
   ['v0.3.40', 'Header hanya menampilkan logo (nama toko tetap tampil bila belum ada logo); judul halaman ganda dan komentar yang tidak perlu dibersihkan.'],
   ['v0.3.39', 'Riwayat Pesanan menampilkan isi pesanan ASLI (semua yang dipesan pelanggan) dengan tanda barang yang belum terpenuhi; Rincian memuat kolom Dipesan / Terpenuhi, total asli, dan nomor INV lanjutannya. Pesanan baru yang dipisah menyimpan salinan aslinya; pesanan lama direkonstruksi dari INV lanjutan.'],
-  ['v0.3.38', 'Nota: tulisan LUNAS / BELUM LUNAS / TEMPO dihapus; nota pelanggan boleh dicetak 2x tanpa tanda, cetakan ke-3 dst. bertanda NOTA COPY. History: tombol Rincian dan Cetak sejajar, kolom Barang satu baris rapi (terpotong …, lengkap di Rincian).'],
 ];
 const bisaBelumLunas = p => Boolean(p.pembayaran && (p.pembayaran.metode === 'Tempo' || p.pembayaran.nanti));
 const belumLunas = p => bisaBelumLunas(p) && !p.pembayaran.lunas;
