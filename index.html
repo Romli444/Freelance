@@ -559,6 +559,15 @@ button.bagikan:hover { background: #f2f4f7; }
 #viewAdmin input[type=file] { box-sizing: border-box; height: 38px; padding: 0 4px; font-size: .85rem; border-radius: 8px; display: flex; align-items: center; }
 #viewAdmin input[type=file]::file-selector-button { height: 28px; margin: 0 8px 0 0; padding: 0 10px; border: 1px solid #c8ced6; border-radius: 6px; background: #f2f4f7; font: inherit; font-size: .85rem; cursor: pointer; }
 #viewAdmin button:not(.kecil):not(.nav-grup):not(.chip):not(.lebar-teks) { box-sizing: border-box; min-height: 38px; padding-top: 0; padding-bottom: 0; padding-left: 14px; padding-right: 14px; font-size: .92rem; border-radius: 8px; }
+/* Batas bawah & diskon toko kini di menu Produk (Harga / Promo) */
+.set-baris { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: flex-end; margin: 8px 0 12px; max-width: none; }
+.set-baris legend { font-size: .9rem; font-weight: 600; }
+.set-baris label { flex: 1 1 180px; max-width: 260px; margin: 6px 0; }
+.set-baris p { flex-basis: 100%; margin: 0 0 4px; }
+.set-baris .aksi { margin: 6px 0; }
+.rincian-kepala { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px 16px; margin: 4px 0 12px; }
+#dialogRincianHis { width: min(820px, 96vw); }
+#dialogRincianHis tfoot td { border-top: 1px solid #d9dee5; }
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -727,30 +736,6 @@ button.bagikan:hover { background: #f2f4f7; }
           </select></label>
         <label>Rekening pembayaran (tampil jelas di nota)<textarea name="rekening" rows="2" maxlength="120" placeholder="No. Rek: 1234567890&#10;a/n Nama"></textarea></label>
         <label>Teks di bawah nota (opsional)<textarea name="catatanNota" rows="2" maxlength="200"></textarea></label>
-        </div>
-        <div class="set-kolom"><h3>Harga &amp; diskon</h3>
-        <fieldset class="kemasan-form"><legend>Batas Bawah Harga Jual Bawaan (jika produk tidak diatur khusus)</legend>
-          <label>Jenis tambahan dari modal
-            <select name="jenisBatasDefault">
-              <option value="persen">Persentase dari modal (%)</option>
-              <option value="rupiah">Nominal tetap di atas modal (Rp)</option>
-            </select>
-          </label>
-          <label>Nilai tambahan (% atau Rp)<input name="nilaiBatasDefault" type="number" min="0" step="any" placeholder="2"></label>
-        </fieldset>
-        <fieldset class="kemasan-form"><legend>Diskon seluruh toko (opsional)</legend>
-          <label>Jenis diskon
-            <select name="diskonTokoTipe">
-              <option value="">Tidak ada</option>
-              <option value="persen">Persen (%)</option>
-              <option value="rupiah">Potongan rupiah per satuan terkecil</option>
-            </select></label>
-          <label>Nilai diskon<input name="diskonTokoNilai" type="number" min="0" step="any"></label>
-          <label>Mulai tanggal (opsional)<input name="diskonTokoMulai" type="date"></label>
-          <label>Sampai tanggal (opsional)<input name="diskonTokoSelesai" type="date"></label>
-          <label>Label promo (opsional, mis. "Promo 12/12")<input name="diskonTokoLabel" maxlength="40" placeholder="Promo 12/12"></label>
-          <p class="redup"><small>Berlaku untuk semua produk yang tidak punya diskon sendiri. Produk tertentu bisa dikecualikan atau diberi diskon lain di form produk. Kosongkan tanggal agar berlaku terus sampai dimatikan.</small></p>
-        </fieldset>
         </div>
         <div class="set-kolom"><h3>Printer</h3>
         <fieldset class="kemasan-form"><legend>Printer Bluetooth (percobaan)</legend>
@@ -988,6 +973,15 @@ button.bagikan:hover { background: #f2f4f7; }
     <details class="kartu isi" id="detailHarga">
       <summary><strong>Harga Produk</strong></summary>
       <p class="redup"><small>Atur modal, batas bawah, harga jual, dan harga bertingkat / grosir. Harga pak dan dus dihitung otomatis dari harga satuan.</small></p>
+        <fieldset class="kemasan-form set-baris"><legend>Batas Bawah Harga Jual Bawaan (jika produk tidak diatur khusus)</legend>
+          <label>Jenis tambahan dari modal
+            <select form="formToko" name="jenisBatasDefault">
+              <option value="persen">Persentase dari modal (%)</option>
+              <option value="rupiah">Nominal tetap di atas modal (Rp)</option>
+            </select>
+          </label>
+          <label>Nilai tambahan (% atau Rp)<input form="formToko" name="nilaiBatasDefault" type="number" min="0" step="any" placeholder="2"></label>
+        <div class="aksi"><button type="submit" form="formToko" class="utama">Simpan batas bawah</button></div></fieldset>
       <div class="baris-alat"><select id="filterKatHarga" aria-label="Filter kategori"><option value="">Semua kategori</option></select><input type="search" id="cariHarga" placeholder="Cari produk: nama, kode, kategori…" autocomplete="off"></div>
       <div id="daftarHarga"></div>
     </details>
@@ -996,6 +990,19 @@ button.bagikan:hover { background: #f2f4f7; }
     <details class="kartu isi" id="detailPromo">
       <summary><strong>Promo Produk</strong></summary>
       <p class="redup"><small>Atur diskon produk dan promo bersyarat (mis. beli produk B sebanyak tertentu, produk A lebih murah).</small></p>
+        <fieldset class="kemasan-form set-baris"><legend>Diskon seluruh toko (opsional)</legend>
+          <label>Jenis diskon
+            <select form="formToko" name="diskonTokoTipe">
+              <option value="">Tidak ada</option>
+              <option value="persen">Persen (%)</option>
+              <option value="rupiah">Potongan rupiah per satuan terkecil</option>
+            </select></label>
+          <label>Nilai diskon<input form="formToko" name="diskonTokoNilai" type="number" min="0" step="any"></label>
+          <label>Mulai tanggal (opsional)<input form="formToko" name="diskonTokoMulai" type="date"></label>
+          <label>Sampai tanggal (opsional)<input form="formToko" name="diskonTokoSelesai" type="date"></label>
+          <label>Label promo (opsional, mis. "Promo 12/12")<input form="formToko" name="diskonTokoLabel" maxlength="40" placeholder="Promo 12/12"></label>
+          <p class="redup"><small>Berlaku untuk semua produk yang tidak punya diskon sendiri. Produk tertentu bisa dikecualikan atau diberi diskon lain di form produk. Kosongkan tanggal agar berlaku terus sampai dimatikan.</small></p>
+        <div class="aksi"><button type="submit" form="formToko" class="utama">Simpan diskon toko</button></div></fieldset>
       <div class="baris-alat"><select id="filterKatPromo" aria-label="Filter kategori"><option value="">Semua kategori</option></select><input type="search" id="cariPromo" placeholder="Cari produk: nama, kode, kategori…" autocomplete="off"></div>
       <div id="daftarPromo"></div>
     </details>
@@ -1107,6 +1114,13 @@ button.bagikan:hover { background: #f2f4f7; }
     </form>
   </dialog>
 
+<dialog id="dialogRincianHis">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+    <h2 id="judulRincianHis" style="margin:0 0 6px;"></h2>
+    <button type="button" class="kecil" id="btnTutupRincianHis">Tutup ✕</button>
+  </div>
+  <div id="isiRincianHis"></div>
+</dialog>
 <dialog id="dialogStok">
     <form id="formStok" method="dialog">
       <h3 id="judulStok" style="margin-top:0"></h3>
@@ -2455,8 +2469,9 @@ const tanggal = iso => new Date(iso).toLocaleString('id-ID', { dateStyle: 'mediu
 const tanggalSaja = iso => new Date(iso).toLocaleDateString('id-ID', { dateStyle: 'medium' });
 // Pembayaran ditentukan admin saat pesanan diproses; sebelum itu belum tampil di nota
 /* Pembayaran: Cash (sudah dibayar) | Cash bayar saat barang sampai (nanti: true) | Tempo. Dua yang terakhir belum lunas sampai admin klik Tandai lunas (lunas: true). */
-const VERSI = 'v0.3.36'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
+const VERSI = 'v0.3.37'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
 const RIWAYAT_VERSI = [
+  ['v0.3.37', 'Batas bawah harga bawaan dipindah ke Produk → Harga, dan diskon seluruh toko ke Produk → Promo (tidak lagi di Pengaturan). History: tombol Rincian (pop-up) di Riwayat Pesanan, History Nota Selesai, dan History Pembelian.'],
   ['v0.3.36', 'Pengaturan: form dibagi 4 kelompok kolom (Identitas toko, Nota & struk, Harga & diskon, Printer) agar memakai lebar layar. Seluruh isian dan tombol di Admin diseragamkan (tinggi, huruf, sudut).'],
   ['v0.3.35', 'Semua toolbar admin (Produk, Stok, Harga, Promo, pencarian, filter riwayat) diseragamkan: tombol, pilihan, kolom cari, dan input berkas sama tinggi dan sama ukuran huruf.'],
   ['v0.3.34', 'Stok: saat tombol Isi stok ditekan, seluruh baris produk itu diberi warna kuning sebagai penanda yang sedang diisi; warna hilang saat pop-up ditutup.'],
@@ -5994,6 +6009,7 @@ formToko.addEventListener('submit', e => {
   const el = document.getElementById('pesanToko');
   el.textContent = 'Tersimpan.';
   setTimeout(() => { el.textContent = ''; }, 2500);
+  if (typeof toast === 'function') toast('Pengaturan toko tersimpan.');
 });
 const elLogo = document.getElementById('pratinjauLogo');
 let logoEdit = null;
@@ -6258,7 +6274,7 @@ function gambarHis(d) {
         <td><small class="redup">${aman(p.items.map(i => `${kodeTeks(i.productId)}${i.nama} ${labelVarian(i)} ×${teksJumlah(i)}`.replace(/\s+/g, ' ')).join(', ')).slice(0, 160)}</small></td>
         <td>${tanggal(p.dibuat)}</td><td><span class="lencana s-${p.status}">${p.status}</span></td><td>${aman(p.pembayaran ? (p.pembayaran.nanti ? 'Cash (bayar nanti)' : p.pembayaran.metode) : '–')}</td>
         <td class="angka">${rupiah(p.total)}${nilaiRetur(p) ? `<br><small class="habis">retur −${rupiah(nilaiRetur(p))}</small>` : ''}</td>
-        <td>${p.status === 'Selesai' ? `<button type="button" class="kecil utama" data-hnota="${aman(p.id)}">Cetak nota</button>` : `<button type="button" class="kecil" data-hnotaorder="${aman(p.id)}">Nota Order</button>`}</td></tr>`).join('')}</tbody></table></div>
+        <td><button type="button" class="kecil" data-hrinci="pesanan:${aman(p.id)}">Rincian</button> ${p.status === 'Selesai' ? `<button type="button" class="kecil utama" data-hnota="${aman(p.id)}">Cetak nota</button>` : `<button type="button" class="kecil" data-hnotaorder="${aman(p.id)}">Nota Order</button>`}</td></tr>`).join('')}</tbody></table></div>
       ${daftar.length > tampil.length ? '<button type="button" class="lebar" data-hlagi="pesanan">Tampilkan lebih banyak</button>' : ''}`;
   } else if (k === 'nota') {
     const daftar = ambilPesanan().filter(p => p.status === 'Selesai' && hisRentang(d, tanggalLokal(p.selesaiPada || p.dibuat))
@@ -6271,7 +6287,7 @@ function gambarHis(d) {
         <td>${aman(p.nomor)}</td><td>${aman(p.namaPelanggan)}${p.pelangganKode ? `<br><small class="redup">${aman(p.pelangganKode)}</small>` : ''}</td>
         <td>${tanggal(p.dibuat)}</td><td>${tanggal(p.selesaiPada || p.dibuat)}</td><td>${aman(p.pembayaran ? (p.pembayaran.nanti ? 'Cash (bayar nanti)' : p.pembayaran.metode) : '–')}</td>
         <td class="angka">${rupiah(p.total)}${nilaiRetur(p) ? `<br><small class="habis">retur −${rupiah(nilaiRetur(p))}</small>` : ''}</td>
-        <td><button type="button" class="kecil utama" data-hnota="${aman(p.id)}">Cetak nota</button>${(p.retur || []).map((r, n) => ` <button type="button" class="kecil" data-hretur="${aman(p.id)}" data-rid="${aman(r.id)}">Retur R${n + 1}</button>`).join('')}</td></tr>`).join('')}</tbody></table></div>
+        <td><button type="button" class="kecil" data-hrinci="pesanan:${aman(p.id)}">Rincian</button> <button type="button" class="kecil utama" data-hnota="${aman(p.id)}">Cetak nota</button>${(p.retur || []).map((r, n) => ` <button type="button" class="kecil" data-hretur="${aman(p.id)}" data-rid="${aman(r.id)}">Retur R${n + 1}</button>`).join('')}</td></tr>`).join('')}</tbody></table></div>
       ${daftar.length > tampil.length ? '<button type="button" class="lebar" data-hlagi="nota">Tampilkan lebih banyak</button>' : ''}`;
   } else if (k === 'beli') {
     if (!siapPembelian()) { el.innerHTML = '<p class="redup"><small>Memuat riwayat pembelian…</small></p>'; return; }
@@ -6283,12 +6299,9 @@ function gambarHis(d) {
     const tabel = !daftar.length ? '<p class="redup">Tidak ada pembelian yang cocok.</p>' : `<p><small class="redup">${daftar.length} pembelian · total ${rupiah(daftar.reduce((t, b) => t + totalBeliBersih(b), 0))} (setelah retur supplier)</small></p>
       <div class="gulir"><table><thead><tr><th>No</th><th>Tanggal</th><th>Supplier</th><th>Barang</th><th class="angka">Total</th><th></th></tr></thead><tbody>${tampil.map(b => `<tr>
         <td>${aman(b.nomor)}</td><td>${tglBeli(b.tanggal)}</td><td>${aman(b.supplier || '–')}${b.catatan ? `<br><small class="redup">${aman(b.catatan)}</small>` : ''}</td>
-        <td><details class="detail-beli"><summary><small>${b.items.length} barang: ${aman(b.items.map(i => `${kodeTeks(i.productId)}${i.nama} ${namaVar(i)} ×${i.qty} ${i.satuan}`.replace(/\s+/g, ' ')).join(', ')).slice(0, 110)}…</small></summary>
-          ${(b.modal || []).length ? `<small class="redup">Modal per satuan terkecil: ${aman(b.modal.map(m => `${m.nama} ${rupiah(m.modalBaru)}`).join(', '))}${b.modalDiperbarui ? '' : ' (modal produk tidak diubah)'}</small><br>` : ''}
-          ${(b.naikModal || []).length ? `<small class="habis">⚠️ Modal naik: ${aman(b.naikModal.map(n => `${n.nama} +${n.persen}%`).join(', '))}</small>` : ''}
-          <table><thead><tr><th>Barang</th><th>Kode</th><th class="angka">Jumlah</th><th class="angka">Harga beli</th><th class="angka">Subtotal</th></tr></thead><tbody>${b.items.map(i => `<tr><td>${aman(i.nama)}<br><small class="redup">${aman(namaVar(i) || '–')}</small></td>${selKode(i.productId)}<td class="angka">${i.qty} ${aman(i.satuan)}</td><td class="angka">${rupiah(i.harga)}</td><td class="angka">${rupiah(i.qty * i.harga)}</td></tr>`).join('')}${(b.biaya || []).map(x => `<tr><td colspan="4"><small>Biaya: ${aman(x.ket)}</small></td><td class="angka">${rupiah(x.jumlah)}</td></tr>`).join('')}</tbody></table></details></td>
+        <td><small class="redup">${b.items.length} barang: ${aman(b.items.map(i => `${i.nama} ${namaVar(i)} ×${i.qty}`.replace(/\s+/g, ' ')).join(', ')).slice(0, 110)}…</small></td>
         <td class="angka">${rupiah(totalBeliBersih(b))}${nilaiReturSup(b) ? `<br><small class="habis">retur −${rupiah(nilaiReturSup(b))}</small>` : ''}</td>
-        <td><button type="button" class="kecil utama" data-hbeli-cetak="${aman(b.id)}">Cetak</button> <button type="button" class="kecil" data-retur-beli="${aman(b.id)}">Retur ke supplier</button></td></tr>`).join('')}</tbody></table></div>
+        <td><button type="button" class="kecil" data-hrinci="beli:${aman(b.id)}">Rincian</button> <button type="button" class="kecil utama" data-hbeli-cetak="${aman(b.id)}">Cetak</button> <button type="button" class="kecil" data-retur-beli="${aman(b.id)}">Retur ke supplier</button></td></tr>`).join('')}</tbody></table></div>
       ${daftar.length > tampil.length ? '<button type="button" class="lebar" data-hlagi="beli">Tampilkan lebih banyak</button>' : ''}`;
     el.innerHTML = tabel + '<h3 style="margin:18px 0 6px;">Riwayat retur ke supplier</h3>' + htmlReturSup(semuaBeli, kata);
   }
@@ -6303,8 +6316,65 @@ elHis.addEventListener('toggle', e => {
 const hisUlang = (e, sel) => { const d = e.target.closest('details[data-his]'); if (d && e.target.matches(sel)) { batasHis.nota = batasHis.pesanan = batasHis.beli = 60; gambarHis(d); } };
 elHis.addEventListener('input', e => hisUlang(e, '.h-cari'));
 elHis.addEventListener('change', e => hisUlang(e, '.h-mode, .h-status, .h-dari, .h-sampai'));
+const dialogRincianHis = document.getElementById('dialogRincianHis');
+const barisInfo = (k, v) => v ? `<div><small class="redup">${k}</small><br>${v}</div>` : '';
+function htmlRincianPesanan(p) {
+  const sub = hitungTotal(p.items), ret = nilaiRetur(p), by = p.pembayaran;
+  const bayar = by ? `${by.nanti ? 'Cash (bayar nanti)' : by.metode}${by.metode === 'Tempo' && by.hari ? ` ${by.hari} hari` : ''}${by.lunas ? ' · lunas' : (by.metode === 'Tempo' || by.nanti) ? ' · belum lunas' : ''}` : '–';
+  const beda = p.total - sub;
+  return `<div class="rincian-kepala">
+      ${barisInfo('Nomor', `<strong>${aman(p.nomor)}</strong> <span class="lencana s-${p.status}">${p.status}</span>`)}
+      ${barisInfo('Pelanggan', `${aman(p.namaPelanggan)}${p.pelangganKode ? ` <small class="redup">${aman(p.pelangganKode)}</small>` : ''}`)}
+      ${barisInfo('Telepon', aman(p.telepon || ''))}
+      ${barisInfo('Tanggal order', tanggal(p.dibuat))}
+      ${barisInfo('Tanggal selesai', p.selesaiPada ? tanggal(p.selesaiPada) : '')}
+      ${barisInfo('Pembayaran', aman(bayar))}
+      ${barisInfo('Alamat', aman(p.alamat || '').replace(/\n/g, '<br>'))}
+      ${barisInfo('Catatan', aman(p.catatan || '').replace(/\n/g, '<br>'))}
+    </div>
+    <div class="gulir"><table><thead><tr><th>Barang</th><th>Kode</th><th class="angka">Jumlah</th><th class="angka">Harga</th><th class="angka">Subtotal</th></tr></thead><tbody>${p.items.map(i => `<tr><td>${aman(i.nama)}${labelVarian(i) ? `<br><small class="redup">${aman(labelVarian(i))}</small>` : ''}${i.catatan ? `<br><small class="redup">Catatan: ${aman(i.catatan)}</small>` : ''}</td>${selKode(i.productId)}<td class="angka">${aman(teksJumlah(i))}</td><td class="angka">${rupiah(i.harga)}</td><td class="angka">${rupiah(i.harga * i.qty)}</td></tr>`).join('')}</tbody>
+      <tfoot><tr><td colspan="4" class="angka">Jumlah barang</td><td class="angka">${rupiah(sub)}</td></tr>
+      ${beda ? `<tr><td colspan="4" class="angka">Potongan / penyesuaian</td><td class="angka">${beda > 0 ? '+' : '−'}${rupiah(Math.abs(beda))}</td></tr>` : ''}
+      ${ret ? `<tr><td colspan="4" class="angka habis">Retur</td><td class="angka habis">−${rupiah(ret)}</td></tr>` : ''}
+      <tr><td colspan="4" class="angka"><strong>Total${ret ? ' (setelah retur)' : ''}</strong></td><td class="angka"><strong>${rupiah(p.total - ret)}</strong></td></tr></tfoot></table></div>
+    ${(p.retur || []).length ? `<p><small class="redup">Retur: ${aman((p.retur || []).map((r, n) => `R${n + 1} ${r.items.map(i => `${i.nama} ${labelVarian(i)} ×${i.qty}`.replace(/\s+/g, ' ')).join(', ')}`).join(' · '))}</small></p>` : ''}
+    <div class="aksi" style="margin-top:10px;">${p.status === 'Selesai' ? `<button type="button" class="utama" data-hnota="${aman(p.id)}">Cetak nota</button>` : `<button type="button" data-hnotaorder="${aman(p.id)}">Nota Order</button>`}</div>`;
+}
+function htmlRincianBeli(b) {
+  const ret = nilaiReturSup(b);
+  return `<div class="rincian-kepala">
+      ${barisInfo('Nomor', `<strong>${aman(b.nomor)}</strong>`)}
+      ${barisInfo('Tanggal', tglBeli(b.tanggal))}
+      ${barisInfo('Supplier', aman(b.supplier || ''))}
+      ${barisInfo('Catatan', aman(b.catatan || ''))}
+    </div>
+    <div class="gulir"><table><thead><tr><th>Barang</th><th>Kode</th><th class="angka">Jumlah</th><th class="angka">Harga beli</th><th class="angka">Subtotal</th></tr></thead><tbody>${b.items.map(i => `<tr><td>${aman(i.nama)}${namaVar(i) ? `<br><small class="redup">${aman(namaVar(i))}</small>` : ''}</td>${selKode(i.productId)}<td class="angka">${i.qty} ${aman(i.satuan || 'pcs')}</td><td class="angka">${rupiah(i.harga)}</td><td class="angka">${rupiah(i.qty * i.harga)}</td></tr>`).join('')}</tbody>
+      <tfoot><tr><td colspan="4" class="angka">Jumlah barang</td><td class="angka">${rupiah(totalBarangBeli(b))}</td></tr>
+      ${(b.biaya || []).map(x => `<tr><td colspan="4" class="angka">Biaya: ${aman(x.ket)}</td><td class="angka">${rupiah(x.jumlah)}</td></tr>`).join('')}
+      ${ret ? `<tr><td colspan="4" class="angka habis">Retur ke supplier</td><td class="angka habis">−${rupiah(ret)}</td></tr>` : ''}
+      <tr><td colspan="4" class="angka"><strong>Total${ret ? ' (setelah retur)' : ''}</strong></td><td class="angka"><strong>${rupiah(totalBeliBersih(b))}</strong></td></tr></tfoot></table></div>
+    ${(b.modal || []).length ? `<p><small class="redup">Modal per satuan terkecil: ${aman(b.modal.map(m => `${m.nama} ${rupiah(m.modalBaru)}`).join(', '))}${b.modalDiperbarui ? '' : ' (modal produk tidak diubah)'}</small></p>` : ''}
+    ${(b.naikModal || []).length ? `<p><small class="habis">⚠️ Modal naik: ${aman(b.naikModal.map(n => `${n.nama} +${n.persen}%`).join(', '))}</small></p>` : ''}
+    <div class="aksi" style="margin-top:10px;"><button type="button" class="utama" data-hbeli-cetak="${aman(b.id)}">Cetak</button></div>`;
+}
+function bukaRincianHis(jenis, id) {
+  const p = jenis === 'pesanan' ? ambilPesanan().find(x => x.id === id) : ambilPembelian().find(x => x.id === id);
+  if (!p) return;
+  document.getElementById('judulRincianHis').textContent = (jenis === 'pesanan' ? 'Rincian pesanan ' : 'Rincian pembelian ') + p.nomor;
+  document.getElementById('isiRincianHis').innerHTML = jenis === 'pesanan' ? htmlRincianPesanan(p) : htmlRincianBeli(p);
+  dialogRincianHis.showModal();
+}
+document.getElementById('btnTutupRincianHis').addEventListener('click', () => dialogRincianHis.close());
+document.getElementById('isiRincianHis').addEventListener('click', e => { // tombol cetak di dalam rincian: tutup rincian lalu jalankan
+  const t = e.target.closest('button'); if (!t) return;
+  dialogRincianHis.close();
+  if (t.dataset.hnota) return bukaNota(t.dataset.hnota, true, 'asli');
+  if (t.dataset.hnotaorder) return bukaNota(t.dataset.hnotaorder, true, 'order');
+  if (t.dataset.hbeliCetak) return cetakNotaBeli(t.dataset.hbeliCetak);
+});
 elHis.addEventListener('click', e => {
   const t = e.target;
+  if (t.dataset.hrinci) { const [j, ...sisa] = t.dataset.hrinci.split(':'); return bukaRincianHis(j, sisa.join(':')); }
   if (t.dataset.hnota) return bukaNota(t.dataset.hnota, true, 'asli');
   if (t.dataset.hretur) return bukaNotaRetur(t.dataset.hretur, t.dataset.rid);
   if (t.dataset.hnotaorder) return bukaNota(t.dataset.hnotaorder, true, 'order');
