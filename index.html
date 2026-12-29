@@ -782,6 +782,12 @@ button.bagikan:hover { background: #f2f4f7; }
       </div>
     </details>
 
+    <details class="kartu isi" id="detailAnalisa">
+      <summary><strong>Analisa Keuangan</strong></summary>
+      <label>Periode <select id="analisaPilih"></select></label>
+      <div id="keuAnalisa"></div>
+    </details>
+
     <details class="kartu isi" id="detailStatistik">
       <summary title="berapa kali katalog dibuka &amp; produk yang diminati"><strong>Statistik Pengunjung</strong></summary>
       <div style="margin-top: 16px;">
@@ -911,6 +917,7 @@ button.bagikan:hover { background: #f2f4f7; }
             <label>Cari<input type="search" class="h-cari" placeholder="Supplier, produk, nomor…" autocomplete="off"></label>
           </div>
           <div class="h-isi" aria-live="polite"></div></details>
+        <details class="kel-pesanan" data-his="keluar"><summary><strong>History Pengeluaran</strong></summary><div class="h-isi"></div></details>
       </div>
     </details>
 
@@ -2502,11 +2509,11 @@ const tanggal = iso => new Date(iso).toLocaleString('id-ID', { dateStyle: 'mediu
 const tanggalSaja = iso => new Date(iso).toLocaleDateString('id-ID', { dateStyle: 'medium' });
 // Pembayaran ditentukan admin saat pesanan diproses; sebelum itu belum tampil di nota
 /* Pembayaran: Cash (sudah dibayar) | Cash bayar saat barang sampai (nanti: true) | Tempo. Dua yang terakhir belum lunas sampai admin klik Tandai lunas (lunas: true). */
-const VERSI = 'v0.4.1'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
+const VERSI = 'v0.4.2'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
 const RIWAYAT_VERSI = [
+  ['v0.4.2', 'Sub menu Analisa dan History Pengeluaran; laporan keuangan memakai satu pilihan periode.'],
   ['v0.4.1', 'Pencatatan pengeluaran dipindah ke menu Pengeluaran; laporan keuangan hanya untuk dibaca.'],
   ['v0.4.0', 'Laporan keuangan lengkap: laba bersih, pengeluaran (termasuk tak terduga), piutang, cara pembayaran, produk teratas, potongan promo, nilai stok.'],
-  ['v0.3.41', 'Menambahkan tag verifikasi Google Search Console.'],
 ];
 const bisaBelumLunas = p => Boolean(p.pembayaran && (p.pembayaran.metode === 'Tempo' || p.pembayaran.nanti));
 const belumLunas = p => bisaBelumLunas(p) && !p.pembayaran.lunas;
@@ -5743,8 +5750,8 @@ function tampilKeuangan() {
   const laba = p => p.omzet - p.modal;
   const kelas = n => n < 0 ? 'laba-minus' : 'laba-plus';
   const margin = p => p.omzet ? (laba(p) / p.omzet * 100).toFixed(1).replace('.', ',') + '%' : '–';
-  const ini = per[0];
-  const judulIni = { harian: 'Hari ini', mingguan: 'Minggu ini', bulanan: 'Bulan ini', tahunan: 'Tahun ini' }[periodeKeuangan];
+  const ini = per[Math.max(0, pilihKeu.selectedIndex)];
+  const judulIni = ini.label;
   const tot = per.reduce((t, p) => ({ modalLot: t.modalLot + p.modalLot, retur: t.retur + p.retur, pesanan: t.pesanan + p.pesanan, omzet: t.omzet + p.omzet, modal: t.modal + p.modal, tanpaModal: t.tanpaModal + p.tanpaModal, berjalan: t.berjalan + p.berjalan }), { modalLot: 0, retur: 0, pesanan: 0, omzet: 0, modal: 0, tanpaModal: 0, berjalan: 0 });
   document.querySelectorAll('#tabPeriode button').forEach(b => b.classList.toggle('aktif', b.dataset.periode === periodeKeuangan));
   const marginPlg = c => c.omzet > 0 ? ((c.omzet - c.modal) / c.omzet * 100).toFixed(1).replace('.', ',') + '%' : '–';
@@ -5764,15 +5771,6 @@ function tampilKeuangan() {
     ? p.daftarPlg.map(c => `<div class="item-plg-keu"><strong>${aman(c.nama)}</strong>${c.kode ? ` <small class="redup">(${aman(c.kode)})</small>` : ''}<br><small>Omzet <strong>${rupiah(c.omzet)}</strong> · Laba ${rupiah(c.omzet - c.modal)} · Margin ${marginPlg(c)}</small></div>`).join('')
     : '<span class="redup">–</span>';
   elKeuangan.innerHTML = `
-    <h3 class="judul-rincian">${judulIni} <small class="redup">(${aman(ini.label)})</small></h3>
-    <div class="kartu-keu">
-      <div><small>Pesanan selesai</small><strong>${ini.pesanan}</strong></div>
-      <div><small>Omzet${ini.retur ? ' (setelah retur)' : ''}</small><strong>${rupiah(ini.omzet)}</strong></div>
-      ${ini.retur ? `<div><small>Retur</small><strong class="laba-minus">−${rupiah(ini.retur)}</strong></div>` : ''}
-      <div><small>Modal</small><strong>${rupiah(ini.modal)}</strong></div>
-      <div><small>Laba</small><strong class="${kelas(laba(ini))}">${rupiah(laba(ini))}</strong></div>
-      <div><small>Belum selesai (${ini.nBerjalan} pesanan)</small><strong>${rupiah(ini.berjalan)}</strong></div>
-    </div>
     <div class="kartu" style="padding:10px 12px;margin:10px 0;background:#f9fafb;">
       <strong>Rincian Omzet, Modal, Laba &amp; Margin per Pelanggan (${aman(judulIni)})</strong>
       ${htmlPlg}
@@ -5804,7 +5802,7 @@ formKeluar.elements.tanggal.value = tanggalLokal(new Date().toISOString());
 function tampilLengkap() {
   if (awan && !keluarDimuat && userAdmin) {
     keluarDimuat = true;
-    awan.muatPengeluaran().then(() => { keluarSiap = true; keluarGagal = ''; tampilLengkap(); })
+    awan.muatPengeluaran().then(() => { keluarSiap = true; keluarGagal = ''; tampilKeuangan(); segarkanAdmin(); })
       .catch(e => { keluarDimuat = false; keluarGagal = e.code || e.message; });
   }
   const periode = daftarPeriode(periodeKeuangan), dipilih = Math.max(0, pilihKeu.selectedIndex);
@@ -5857,6 +5855,11 @@ function tampilLengkap() {
     </div>
     ${tanpaModal ? `<p class="habis">${tanpaModal} baris barang belum punya data modal, jadi laba tampak lebih besar dari sebenarnya.</p>` : ''}
     ${keluarGagal ? `<p class="habis">Pengeluaran gagal dimuat: ${aman(keluarGagal)}</p>` : ''}
+`;
+  const analisa = document.getElementById('analisaPilih');
+  analisa.innerHTML = pilihKeu.innerHTML;
+  analisa.selectedIndex = pilihKeu.selectedIndex;
+  document.getElementById('keuAnalisa').innerHTML = `
     <h4>Pengeluaran periode ini</h4>
     ${tabel(['Tanggal', 'Kategori', 'Keterangan', 'Jumlah'], keluar.map(k => [aman(k.tanggal), aman(k.kategori), aman(k.ket), rupiah(k.jumlah)]), 'Belum ada pengeluaran.')}
     <h4>Cara pembayaran (nota selesai, sebelum retur)</h4>
@@ -5864,8 +5867,7 @@ function tampilLengkap() {
     <h4>Piutang belum lunas (semua waktu): ${rupiah(piutang.reduce((t, x) => t + x.sisa, 0))}</h4>
     ${tabel(['Nota', 'Pelanggan', 'Pembayaran', 'Sisa'], piutang.map(({ p, sisa }) => [aman(p.nomor), aman(p.namaPelanggan), aman(teksBayar(p)), rupiah(sisa)]), 'Tidak ada piutang.')}
     <h4>10 produk dengan omzet terbesar</h4>
-    ${tabel(['Produk', 'Omzet', 'Laba kotor'], laris.map(x => [aman(x.nama), rupiah(x.omzet), rupiah(x.omzet - x.modal)]), 'Belum ada penjualan.')}
-    <h3>Rincian per pelanggan</h3>`;
+    ${tabel(['Produk', 'Omzet', 'Laba kotor'], laris.map(x => [aman(x.nama), rupiah(x.omzet), rupiah(x.omzet - x.modal)]), 'Belum ada penjualan.')}`;
 }
 
 formKeluar.addEventListener('submit', e => {
@@ -5885,7 +5887,8 @@ document.getElementById('daftarKeluar').addEventListener('click', e => {
   tulis(KUNCI.pengeluaran, baca(KUNCI.pengeluaran, []).filter(k => k.id !== id));
   tampilLengkap();
 });
-pilihKeu.addEventListener('change', tampilLengkap);
+pilihKeu.addEventListener('change', tampilKeuangan);
+document.getElementById('analisaPilih').addEventListener('change', e => { pilihKeu.selectedIndex = e.target.selectedIndex; tampilKeuangan(); });
 
 document.getElementById('tabPeriode').addEventListener('click', e => {
   if (!e.target.dataset.periode) return;
@@ -6340,6 +6343,13 @@ const hisBaris = {
 };
 function gambarHis(d) {
   const k = d.dataset.his, el = d.querySelector('.h-isi');
+  if (k === 'keluar') {
+    const daftar = [...baca(KUNCI.pengeluaran, [])].sort((a, b) => b.tanggal.localeCompare(a.tanggal));
+    el.innerHTML = daftar.length
+      ? `<p>${daftar.length} catatan · total ${rupiah(daftar.reduce((t, x) => t + x.jumlah, 0))}</p><div class="gulir"><table class="tabel-his"><thead><tr><th>Tanggal</th><th>Kategori</th><th>Keterangan</th><th class="angka">Jumlah</th></tr></thead><tbody>${daftar.map(x => `<tr><td>${aman(x.tanggal)}</td><td>${aman(x.kategori)}</td><td>${aman(x.ket)}</td><td class="angka">${rupiah(x.jumlah)}</td></tr>`).join('')}</tbody></table></div>`
+      : '<p class="redup">Belum ada pengeluaran.</p>';
+    return;
+  }
   const kata = normNama(hisNilai(d, 'cari'));
   if (k === 'pesanan') {
     const st = hisNilai(d, 'status');
@@ -6747,8 +6757,8 @@ const GRUP_ADMIN = [
   ['pembelian', 'Pembelian', ['detailPembelian']],
   ['pelanggan', 'Pelanggan', ['detailPelanggan']],
   ['pengeluaran', 'Pengeluaran', ['detailKeluar']],
-  ['laporan', 'Laporan', ['detailKeuangan', 'detailStatistik', 'detailRekap', 'detailMutasi'], ['Keuangan', 'Statistik Pengunjung', 'Rekap Pesanan (Produksi)', 'Mutasi Stok']],
-  ['history', 'History', ['detailHistory'], ['Riwayat Pesanan', 'History Nota Selesai', 'History Pembelian']],
+  ['laporan', 'Laporan', ['detailKeuangan', 'detailAnalisa', 'detailStatistik', 'detailRekap', 'detailMutasi'], ['Keuangan', 'Analisa', 'Statistik Pengunjung', 'Rekap Pesanan (Produksi)', 'Mutasi Stok']],
+  ['history', 'History', ['detailHistory'], ['Riwayat Pesanan', 'History Nota Selesai', 'History Pembelian', 'History Pengeluaran']],
   ['pengaturan', 'Pengaturan', ['detailToko']]
 ];
 const namaVarMut = i => [i.warna && i.warna.toLowerCase() !== 'universal' ? i.warna : '', i.ukuran].filter(Boolean).join(' ');
