@@ -568,6 +568,10 @@ button.bagikan:hover { background: #f2f4f7; }
 .rincian-kepala { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px 16px; margin: 4px 0 12px; }
 #dialogRincianHis { width: min(820px, 96vw); }
 #dialogRincianHis tfoot td { border-top: 1px solid #d9dee5; }
+.tabel-his th, .tabel-his td { white-space: nowrap; }
+.tabel-his td.brg { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 0; width: 100%; }
+.tabel-his td:last-child { text-align: right; }
+.tabel-his td:last-child button { margin: 0 0 0 4px; }
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -1309,7 +1313,7 @@ Alur status: **Baru → Diproses → Selesai**.
 Fitur lain di kartu pesanan:
 - **Edit pesanan** (barang, jumlah, harga, catatan) dan **Retur barang** (barang bisa kembali ke stok).
 - **Lunasi:** untuk pesanan belum lunas. Pilih cara bayar (Transfer / Tunai / QRIS / Lainnya), tanggal, dan catatan. Pesanan belum lunas dikumpulkan di tab **Belum Lunas**.
-- **Nota:** Nota Order (A4), nota selesai, nota retur. Nota pelanggan dicetak **sekali**. Cetakan berikutnya otomatis bertanda **NOTA COPY**.
+- **Nota:** Nota Order (A4), nota selesai, nota retur. Nota pelanggan boleh dicetak **2 kali** tanpa tanda. Cetakan ke-3 dan seterusnya otomatis bertanda **NOTA COPY** (tidak ada lagi tulisan LUNAS / BELUM LUNAS di nota).
 - **Masukkan ke pelanggan:** menautkan pesanan admin ke data pelanggan.
 - Cetak ke printer Bluetooth langsung atau lewat dialog cetak, mengikuti tampilan nota yang dipilih (Klasik / Jelas / Ringkas).
 
@@ -2469,8 +2473,9 @@ const tanggal = iso => new Date(iso).toLocaleString('id-ID', { dateStyle: 'mediu
 const tanggalSaja = iso => new Date(iso).toLocaleDateString('id-ID', { dateStyle: 'medium' });
 // Pembayaran ditentukan admin saat pesanan diproses; sebelum itu belum tampil di nota
 /* Pembayaran: Cash (sudah dibayar) | Cash bayar saat barang sampai (nanti: true) | Tempo. Dua yang terakhir belum lunas sampai admin klik Tandai lunas (lunas: true). */
-const VERSI = 'v0.3.37'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
+const VERSI = 'v0.3.38'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
 const RIWAYAT_VERSI = [
+  ['v0.3.38', 'Nota: tulisan LUNAS / BELUM LUNAS / TEMPO dihapus; nota pelanggan boleh dicetak 2x tanpa tanda, cetakan ke-3 dst. bertanda NOTA COPY. History: tombol Rincian dan Cetak sejajar, kolom Barang satu baris rapi (terpotong …, lengkap di Rincian).'],
   ['v0.3.37', 'Batas bawah harga bawaan dipindah ke Produk → Harga, dan diskon seluruh toko ke Produk → Promo (tidak lagi di Pengaturan). History: tombol Rincian (pop-up) di Riwayat Pesanan, History Nota Selesai, dan History Pembelian.'],
   ['v0.3.36', 'Pengaturan: form dibagi 4 kelompok kolom (Identitas toko, Nota & struk, Harga & diskon, Printer) agar memakai lebar layar. Seluruh isian dan tombol di Admin diseragamkan (tinggi, huruf, sudut).'],
   ['v0.3.35', 'Semua toolbar admin (Produk, Stok, Harga, Promo, pencarian, filter riwayat) diseragamkan: tombol, pilihan, kolom cari, dan input berkas sama tinggi dan sama ukuran huruf.'],
@@ -2511,7 +2516,8 @@ const RIWAYAT_VERSI = [
 ];
 const bisaBelumLunas = p => Boolean(p.pembayaran && (p.pembayaran.metode === 'Tempo' || p.pembayaran.nanti));
 const belumLunas = p => bisaBelumLunas(p) && !p.pembayaran.lunas;
-const sudahDicetak = p => ((p.notaCetak && p.notaCetak.jumlah) || 0) > 0; // nota pelanggan asli hanya sekali; setelah itu NOTA COPY
+const BATAS_CETAK_ASLI = 2; // nota pelanggan boleh dicetak 2x tanpa tanda; mulai cetakan ke-3 bertanda NOTA COPY
+const sudahDicetak = p => ((p.notaCetak && p.notaCetak.jumlah) || 0) >= BATAS_CETAK_ASLI;
 const teksBayar = p => {
   if (!p.pembayaran) return 'Belum ditentukan';
   const b = p.pembayaran;
@@ -2589,7 +2595,7 @@ function htmlStempel(p, toko) {
   const logoUrl = stempelLogo.sumber && stempelLogo.sumber === toko.logoBW ? stempelLogo.url : '';
   return `<div class="stempel-timpa"><div class="stempel">${logoUrl ? `<img class="st-logo" src="${aman(logoUrl)}" alt="Stempel ${aman(toko.nama)}">` : `<div class="st-nama">${aman(toko.nama)}</div>`}</div></div>`;
 }
-const teksWm = p => sudahDicetak(p) ? 'NOTA COPY' : belumLunas(p) ? (p.pembayaran.metode === 'Tempo' ? 'TEMPO' : 'BELUM LUNAS') : 'LUNAS';
+const teksWm = p => sudahDicetak(p) ? 'NOTA COPY' : ''; // tanpa tulisan LUNAS / BELUM LUNAS
 /* Tema tampilan nota (untuk A4/A5): klasik, modern, ringkas, faktur */
 const TEMA_NOTA = { klasik: 'Klasik (bawaan)', modern: 'Modern (pita warna, baris belang)', ringkas: 'Ringkas (kolom hemat tempat)', faktur: 'Faktur (kotak bergaris)' };
 /* Tema struk 58/80 mm: klasik, jelas (sans-serif, huruf tebal), ringkas (satu baris per barang) */
@@ -2696,7 +2702,7 @@ function htmlNotaRetur(p, r, k) {
 function htmlNota(p, jenis = p.status === 'Selesai' ? 'asli' : 'order', ukuranPaksa = null) {
   const toko = ambilToko();
   const u = ukuranPaksa || (jenis === 'order' ? 'a4' : toko.ukuranNota); // nota order selalu A4 (dicetak sendiri untuk persiapan)
-  const wm = jenis === 'asli' ? `<div class="wm-nota" aria-hidden="true">${teksWm(p)}</div>` : '';
+  const wm = jenis === 'asli' && teksWm(p) ? `<div class="wm-nota" aria-hidden="true">${teksWm(p)}</div>` : '';
   if (u === '58' || u === '80') return `<div class="nota-${u} struk ber-wm struk-${temaStruk(toko)}">${wm}${htmlStruk(p, toko, jenis)}</div>`;
   return `<div class="nota-${u === 'a5' ? 'a5' : 'a4'} ber-wm tema-${temaNota(toko)}">${wm}${htmlNotaBiasa(p, toko, jenis)}</div>`;
 }
@@ -4122,7 +4128,7 @@ function kartuPesanan(p) {
         <div><strong>${aman(p.namaPelanggan)}</strong>${p.pelangganKode ? ` <small class="redup">${aman(p.pelangganKode)}</small>` : ''}<br><small class="redup">${p.nomor} · ${tanggal(p.dibuat)}${p.oleh ? ` · oleh ${aman(p.oleh)}` : ''}${p.tamu ? ' · pesanan tamu' : ''}${p.pengunjung ? ` · membuka katalog ${p.pengunjung.kunjungan}×` : ''}</small></div>
         <div class="lencana-kolom"><span class="lencana s-${p.status}">${p.status}</span>${lencanaSiap}</div>
       </div>
-      ${sudahDicetak(p) ? `<div><small class="redup">🖨 Nota pelanggan sudah dicetak ${p.notaCetak.jumlah}× (pertama ${aman(tanggal(p.notaCetak.pertama))}) — cetak berikutnya bertanda NOTA COPY</small></div>` : ''}
+      ${(p.notaCetak && p.notaCetak.jumlah) ? `<div><small class="redup">🖨 Nota pelanggan sudah dicetak ${p.notaCetak.jumlah}× (pertama ${aman(tanggal(p.notaCetak.pertama))}) — ${sudahDicetak(p) ? 'cetak berikutnya bertanda NOTA COPY' : `sisa ${BATAS_CETAK_ASLI - p.notaCetak.jumlah}× cetak asli, setelah itu bertanda NOTA COPY`}</small></div>` : ''}
       ${userAdmin && !p.pelangganId ? `<div><button type="button" class="kecil" data-masukplg="${id}">Masukkan ke pelanggan</button></div>` : ''}
       ${belumLunas(p) && p.status !== 'Baru' ? `<div><span class="lencana s-Hutang">Belum lunas</span> <small>${aman(teksBayar(p))}</small> <button type="button" class="utama kecil" data-lunas="${id}">Lunasi</button></div>` : ''}
       ${p.status === 'Diproses' ? '' : `<div><small>Pembayaran: <strong>${aman(teksBayar(p))}</strong></small>${p.status === 'Baru' ? ` <button type="button" class="kecil" data-bayar="${id}">${p.pembayaran ? 'Ubah' : 'Atur'} pembayaran</button>` : ''}</div>`}
@@ -4626,7 +4632,7 @@ const areaCetak = document.getElementById('areaCetak');
 // Nama berkas PDF = judul dokumen saat dicetak: "<nama pelanggan> <tanggal>" (Order/Retur diberi awalan)
 const judulBerkas = (awalan, nama, waktu) => [awalan, String(nama || 'Pelanggan').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim(), tanggalLokal(waktu)].filter(Boolean).join(' ');
 let judulAsli = null, notaAsliId = null, menungguCatat = null;
-// Cetak nota pelanggan dicatat; cetak berikutnya bertanda air NOTA COPY
+// Cetak nota pelanggan dicatat; mulai cetakan ke-3 bertanda air NOTA COPY
 function catatCetakNota(id) {
   if (!id || !userAdmin) return;
   const semua = ambilPesanan(), p = semua.find(x => x.id === id);
@@ -6269,9 +6275,9 @@ function gambarHis(d) {
     if (!daftar.length) { el.innerHTML = '<p class="redup">Tidak ada pesanan yang cocok.</p>'; return; }
     const tampil = daftar.slice(0, batasHis.pesanan);
     el.innerHTML = `<p><small class="redup">${daftar.length} pesanan · total ${rupiah(daftar.reduce((t, p) => t + p.total - nilaiRetur(p), 0))} (setelah retur)</small></p>
-      <div class="gulir"><table><thead><tr><th>No</th><th>Pelanggan</th><th>Barang</th><th>Tanggal order</th><th>Status</th><th>Bayar</th><th class="angka">Total</th><th></th></tr></thead><tbody>${tampil.map(p => `<tr>
-        <td>${aman(p.nomor)}</td><td>${aman(p.namaPelanggan)}${p.pelangganKode ? `<br><small class="redup">${aman(p.pelangganKode)}</small>` : ''}</td>
-        <td><small class="redup">${aman(p.items.map(i => `${kodeTeks(i.productId)}${i.nama} ${labelVarian(i)} ×${teksJumlah(i)}`.replace(/\s+/g, ' ')).join(', ')).slice(0, 160)}</small></td>
+      <div class="gulir"><table class="tabel-his"><thead><tr><th>No</th><th>Pelanggan</th><th>Barang</th><th>Tanggal order</th><th>Status</th><th>Bayar</th><th class="angka">Total</th><th></th></tr></thead><tbody>${tampil.map(p => `<tr>
+        <td>${aman(p.nomor)}</td><td>${aman(p.namaPelanggan)}${p.pelangganKode ? ` <small class="redup">${aman(p.pelangganKode)}</small>` : ''}</td>
+        ${(() => { const tb = p.items.map(i => `${kodeTeks(i.productId)}${i.nama} ${labelVarian(i)} ×${teksJumlah(i)}`.replace(/\s+/g, ' ')).join(', '); return `<td class="brg" title="${aman(tb)}"><small class="redup">${aman(tb)}</small></td>`; })()}
         <td>${tanggal(p.dibuat)}</td><td><span class="lencana s-${p.status}">${p.status}</span></td><td>${aman(p.pembayaran ? (p.pembayaran.nanti ? 'Cash (bayar nanti)' : p.pembayaran.metode) : '–')}</td>
         <td class="angka">${rupiah(p.total)}${nilaiRetur(p) ? `<br><small class="habis">retur −${rupiah(nilaiRetur(p))}</small>` : ''}</td>
         <td><button type="button" class="kecil" data-hrinci="pesanan:${aman(p.id)}">Rincian</button> ${p.status === 'Selesai' ? `<button type="button" class="kecil utama" data-hnota="${aman(p.id)}">Cetak nota</button>` : `<button type="button" class="kecil" data-hnotaorder="${aman(p.id)}">Nota Order</button>`}</td></tr>`).join('')}</tbody></table></div>
@@ -6283,8 +6289,8 @@ function gambarHis(d) {
     if (!daftar.length) { el.innerHTML = '<p class="redup">Belum ada nota selesai yang cocok.</p>'; return; }
     const tampil = daftar.slice(0, batasHis.nota);
     el.innerHTML = `<p><small class="redup">${daftar.length} nota selesai · total ${rupiah(daftar.reduce((t, p) => t + p.total - nilaiRetur(p), 0))} (setelah retur)</small></p>
-      <div class="gulir"><table><thead><tr><th>No</th><th>Pelanggan</th><th>Tanggal order</th><th>Tanggal selesai</th><th>Bayar</th><th class="angka">Total</th><th></th></tr></thead><tbody>${tampil.map(p => `<tr>
-        <td>${aman(p.nomor)}</td><td>${aman(p.namaPelanggan)}${p.pelangganKode ? `<br><small class="redup">${aman(p.pelangganKode)}</small>` : ''}</td>
+      <div class="gulir"><table class="tabel-his"><thead><tr><th>No</th><th>Pelanggan</th><th>Tanggal order</th><th>Tanggal selesai</th><th>Bayar</th><th class="angka">Total</th><th></th></tr></thead><tbody>${tampil.map(p => `<tr>
+        <td>${aman(p.nomor)}</td><td>${aman(p.namaPelanggan)}${p.pelangganKode ? ` <small class="redup">${aman(p.pelangganKode)}</small>` : ''}</td>
         <td>${tanggal(p.dibuat)}</td><td>${tanggal(p.selesaiPada || p.dibuat)}</td><td>${aman(p.pembayaran ? (p.pembayaran.nanti ? 'Cash (bayar nanti)' : p.pembayaran.metode) : '–')}</td>
         <td class="angka">${rupiah(p.total)}${nilaiRetur(p) ? `<br><small class="habis">retur −${rupiah(nilaiRetur(p))}</small>` : ''}</td>
         <td><button type="button" class="kecil" data-hrinci="pesanan:${aman(p.id)}">Rincian</button> <button type="button" class="kecil utama" data-hnota="${aman(p.id)}">Cetak nota</button>${(p.retur || []).map((r, n) => ` <button type="button" class="kecil" data-hretur="${aman(p.id)}" data-rid="${aman(r.id)}">Retur R${n + 1}</button>`).join('')}</td></tr>`).join('')}</tbody></table></div>
@@ -6297,9 +6303,9 @@ function gambarHis(d) {
       .sort((a, b) => (b.tanggal || '').localeCompare(a.tanggal || '') || b.urutan - a.urutan);
     const tampil = daftar.slice(0, batasHis.beli);
     const tabel = !daftar.length ? '<p class="redup">Tidak ada pembelian yang cocok.</p>' : `<p><small class="redup">${daftar.length} pembelian · total ${rupiah(daftar.reduce((t, b) => t + totalBeliBersih(b), 0))} (setelah retur supplier)</small></p>
-      <div class="gulir"><table><thead><tr><th>No</th><th>Tanggal</th><th>Supplier</th><th>Barang</th><th class="angka">Total</th><th></th></tr></thead><tbody>${tampil.map(b => `<tr>
+      <div class="gulir"><table class="tabel-his"><thead><tr><th>No</th><th>Tanggal</th><th>Supplier</th><th>Barang</th><th class="angka">Total</th><th></th></tr></thead><tbody>${tampil.map(b => `<tr>
         <td>${aman(b.nomor)}</td><td>${tglBeli(b.tanggal)}</td><td>${aman(b.supplier || '–')}${b.catatan ? `<br><small class="redup">${aman(b.catatan)}</small>` : ''}</td>
-        <td><small class="redup">${b.items.length} barang: ${aman(b.items.map(i => `${i.nama} ${namaVar(i)} ×${i.qty}`.replace(/\s+/g, ' ')).join(', ')).slice(0, 110)}…</small></td>
+        ${(() => { const tb = b.items.map(i => `${i.nama} ${namaVar(i)} ×${i.qty}`.replace(/\s+/g, ' ')).join(', '); return `<td class="brg" title="${aman(tb)}"><small class="redup">${b.items.length} barang: ${aman(tb)}</small></td>`; })()}
         <td class="angka">${rupiah(totalBeliBersih(b))}${nilaiReturSup(b) ? `<br><small class="habis">retur −${rupiah(nilaiReturSup(b))}</small>` : ''}</td>
         <td><button type="button" class="kecil" data-hrinci="beli:${aman(b.id)}">Rincian</button> <button type="button" class="kecil utama" data-hbeli-cetak="${aman(b.id)}">Cetak</button> <button type="button" class="kecil" data-retur-beli="${aman(b.id)}">Retur ke supplier</button></td></tr>`).join('')}</tbody></table></div>
       ${daftar.length > tampil.length ? '<button type="button" class="lebar" data-hlagi="beli">Tampilkan lebih banyak</button>' : ''}`;
@@ -7293,7 +7299,7 @@ function susunStruk(p, toko, jenis) {
   if ((p.retur || []).length) { g(); t('Retur:'); for (const i of p.retur.flatMap(r => r.items)) kk(`${i.nama} x${i.qty}`, '-' + rp(i.qty * i.harga)); kk('SETELAH RETUR', rp(p.total - nilaiRetur(p)), { b: 1 }); }
   g();
   t('Pembayaran:'); t(teksBayarNota(p), { b: 1 });
-  if (jenis === 'asli') o.push({ k: 'stat', s: sudahDicetak(p) ? 'NOTA COPY' : belumLunas(p) ? 'BELUM LUNAS' : 'LUNAS' });
+  if (jenis === 'asli' && sudahDicetak(p)) o.push({ k: 'stat', s: 'NOTA COPY' });
   if (toko.rekening && jenis !== 'order') { g(); t('TRANSFER KE REKENING', { c: 1 }); t(toko.rekening, { c: 1, b: 1 }); }
   if (toko.catatanNota) { g(); t(toko.catatanNota, { c: 1 }); }
   o.push({ k: 'sp', n: 3 });
