@@ -799,6 +799,15 @@ button.bagikan:hover { background: #f2f4f7; }
           <button type="button" data-periode="bulanan">Bulanan</button>
           <button type="button" data-periode="tahunan">Tahunan</button>
         </div>
+        <label>Periode <select id="keuPilih"></select></label>
+        <form id="formKeluar" style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;">
+          <input name="tanggal" type="date" aria-label="Tanggal" required>
+          <select name="kategori" aria-label="Kategori"></select>
+          <input name="ket" placeholder="Keterangan" maxlength="80">
+          <input name="jumlah" type="number" min="1" inputmode="numeric" placeholder="Jumlah (Rp)" required>
+          <button type="submit">Catat pengeluaran</button>
+        </form>
+        <div id="keuLengkap"></div>
         <div id="keuangan" aria-live="polite"></div>
       </div>
     </details>
@@ -1381,7 +1390,7 @@ Kode tidak boleh sama dengan kode produk lain.
 </script>
 <script>
 /* storage.js — data & logika bisnis, dipakai oleh semua halaman */
-const KUNCI = { produk: 'app_produk', keranjang: 'app_keranjang', pesanan: 'app_pesanan', toko: 'app_toko', pelanggan: 'app_pelanggan', pembelian: 'app_pembelian' };
+const KUNCI = { produk: 'app_produk', keranjang: 'app_keranjang', pesanan: 'app_pesanan', toko: 'app_toko', pelanggan: 'app_pelanggan', pembelian: 'app_pembelian', pengeluaran: 'app_pengeluaran' };
 const STATUS = ['Baru', 'Diproses', 'Selesai'];
 
 // Gambar contoh (SVG) supaya aplikasi langsung jalan tanpa file gambar
@@ -1404,7 +1413,7 @@ const PRODUK_AWAL = [
 
 /* Jika awan.js dimuat, produk/pesanan/pengaturan toko disimpan online; keranjang tetap di browser */
 let awan = null;
-const KUNCI_AWAN = new Set([KUNCI.produk, KUNCI.pesanan, KUNCI.toko, KUNCI.pelanggan, KUNCI.pembelian]);
+const KUNCI_AWAN = new Set([KUNCI.produk, KUNCI.pesanan, KUNCI.toko, KUNCI.pelanggan, KUNCI.pembelian, KUNCI.pengeluaran]);
 // Beberapa penyimpanan sekaligus (berhasil semua atau gagal semua). Aman dipanggil bersarang.
 const atomik = fn => (awan ? awan.atomik(fn) : fn());
 
@@ -2488,11 +2497,11 @@ const tanggal = iso => new Date(iso).toLocaleString('id-ID', { dateStyle: 'mediu
 const tanggalSaja = iso => new Date(iso).toLocaleDateString('id-ID', { dateStyle: 'medium' });
 // Pembayaran ditentukan admin saat pesanan diproses; sebelum itu belum tampil di nota
 /* Pembayaran: Cash (sudah dibayar) | Cash bayar saat barang sampai (nanti: true) | Tempo. Dua yang terakhir belum lunas sampai admin klik Tandai lunas (lunas: true). */
-const VERSI = 'v0.3.41'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
+const VERSI = 'v0.4.0'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
 const RIWAYAT_VERSI = [
+  ['v0.4.0', 'Laporan keuangan lengkap: laba bersih, pengeluaran (termasuk tak terduga), piutang, cara pembayaran, produk teratas, potongan promo, nilai stok.'],
   ['v0.3.41', 'Menambahkan tag verifikasi Google Search Console.'],
   ['v0.3.40', 'Header hanya menampilkan logo (nama toko tetap tampil bila belum ada logo); judul halaman ganda dan komentar yang tidak perlu dibersihkan.'],
-  ['v0.3.39', 'Riwayat Pesanan menampilkan isi pesanan ASLI (semua yang dipesan pelanggan) dengan tanda barang yang belum terpenuhi; Rincian memuat kolom Dipesan / Terpenuhi, total asli, dan nomor INV lanjutannya. Pesanan baru yang dipisah menyimpan salinan aslinya; pesanan lama direkonstruksi dari INV lanjutan.'],
 ];
 const bisaBelumLunas = p => Boolean(p.pembayaran && (p.pembayaran.metode === 'Tempo' || p.pembayaran.nanti));
 const belumLunas = p => bisaBelumLunas(p) && !p.pembayaran.lunas;
@@ -2727,10 +2736,10 @@ async function simpanGambar(dataUrl) {
   return data.url;
 }
 
-const awanData = { produk: [], pesanan: [], toko: {}, pelanggan: [], pembelian: [] };
+const awanData = { produk: [], pesanan: [], toko: {}, pelanggan: [], pembelian: [], pengeluaran: [] };
 let versiData = 0; // naik setiap data berubah; dipakai untuk menyimpan tampilan yang sudah dihitung (cache)
 const setData = (nama, nilai) => { awanData[nama] = nilai; versiData++; };
-const NAMA_AWAN = { [KUNCI.produk]: 'produk', [KUNCI.pesanan]: 'pesanan', [KUNCI.toko]: 'toko', [KUNCI.pelanggan]: 'pelanggan', [KUNCI.pembelian]: 'pembelian' };
+const NAMA_AWAN = { [KUNCI.produk]: 'produk', [KUNCI.pesanan]: 'pesanan', [KUNCI.toko]: 'toko', [KUNCI.pelanggan]: 'pelanggan', [KUNCI.pembelian]: 'pembelian', [KUNCI.pengeluaran]: 'pengeluaran' };
 /* Tata letak data di Firestore (semua di koleksi "toko", jadi aturan keamanan lama tetap berlaku):
      toko/pengaturan        pengaturan toko
      toko/produk_<id>       satu dokumen per produk      (batas 1 MB per produk, bukan per seluruh toko)
@@ -2738,7 +2747,7 @@ const NAMA_AWAN = { [KUNCI.produk]: 'produk', [KUNCI.pesanan]: 'pesanan', [KUNCI
      toko/pelanggan_<id>    satu dokumen per pelanggan
    Format lama (toko/produk, toko/pesanan, toko/pelanggan berisi {items:[…]}) dipindahkan SEKALI oleh admin
    dan tidak dihapus. */
-const AWALAN = { produk: 'produk_', pesanan: 'pesanan_', pelanggan: 'pelanggan_', pembelian: 'pembelian_' };
+const AWALAN = { produk: 'produk_', pesanan: 'pesanan_', pelanggan: 'pelanggan_', pembelian: 'pembelian_', pengeluaran: 'pengeluaran_' };
 const DOK_LAMA = { produk: 'produk', pesanan: 'pesanan', pelanggan: 'pelanggan' };
 const BATAS_DOKUMEN = 900000; // karakter; batas Firestore 1 MiB per dokumen
 let dbAwan = null;
@@ -2760,7 +2769,8 @@ const urutAwan = {
   produk: (a, b) => angkaId(a) - angkaId(b) || String(a.id).localeCompare(String(b.id)),
   pesanan: (a, b) => (a.urutan || 0) - (b.urutan || 0),
   pelanggan: (a, b) => (a.nomor || 0) - (b.nomor || 0),
-  pembelian: (a, b) => (a.urutan || 0) - (b.urutan || 0)
+  pembelian: (a, b) => (a.urutan || 0) - (b.urutan || 0),
+  pengeluaran: (a, b) => String(a.tanggal).localeCompare(String(b.tanggal))
 };
 
 function laporGagal(err, info) {
@@ -2957,6 +2967,8 @@ function muatAwan() {
   };
   let janjiBeli = null; // riwayat pembelian: hanya dimuat untuk admin yang login
   awan.muatPembelian = () => janjiBeli || (janjiBeli = koleksi('pembelian').then(() => { pembelianSiap = true; }).catch(err => { janjiBeli = null; throw err; }));
+  let janjiKeluar = null;
+  awan.muatPengeluaran = () => janjiKeluar || (janjiKeluar = koleksi('pengeluaran').catch(err => { janjiKeluar = null; throw err; }));
   return Promise.race([muat(), habisWaktu]);
 }
 
@@ -5721,6 +5733,7 @@ function rincianModalHtml(c) {
     <tbody>${baris}</tbody></table></div></details>`;
 }
 function tampilKeuangan() {
+  tampilLengkap();
   const per = hitungKeuangan(periodeKeuangan);
   const laba = p => p.omzet - p.modal;
   const kelas = n => n < 0 ? 'laba-minus' : 'laba-plus';
@@ -5774,6 +5787,97 @@ function tampilKeuangan() {
     <p class="redup"><small>Omzet dihitung dari <strong>barang yang sudah selesai</strong> (pesanan berstatus Selesai dan barangnya tercentang siap), pada tanggal selesainya. Barang persiapan/hutang tidak dihitung. Retur mengurangi omzet pada tanggal retur. Laba = omzet − modal (modal diambil dari data produk saat pesanan dibuat).
     "Belum selesai" = pesanan Baru/Diproses yang dibuat pada periode itu, ditambah barang persiapan/hutang yang belum gagal; belum dihitung sebagai omzet.${tot.tanpaModal ? '<br><span class="habis">* Ada barang tanpa data modal, laba periode itu bisa lebih kecil dari yang tertulis.</span>' : ''}</small></p>`;
 }
+
+/* ---- Laporan keuangan lengkap (v0.4.0) ---- */
+const KATEGORI_KELUAR = ['Tak terduga', 'Gaji', 'Sewa', 'Listrik & air', 'Transportasi', 'Perlengkapan', 'Lain-lain'];
+const formKeluar = document.getElementById('formKeluar');
+const pilihKeu = document.getElementById('keuPilih');
+let keluarSiap = !awan, keluarDimuat = false, keluarGagal = '';
+formKeluar.elements.kategori.innerHTML = KATEGORI_KELUAR.map(k => `<option>${aman(k)}</option>`).join('');
+formKeluar.elements.tanggal.value = tanggalLokal(new Date().toISOString());
+
+function tampilLengkap() {
+  if (awan && !keluarDimuat && userAdmin) {
+    keluarDimuat = true;
+    awan.muatPengeluaran().then(() => { keluarSiap = true; keluarGagal = ''; tampilLengkap(); })
+      .catch(e => { keluarDimuat = false; keluarGagal = e.code || e.message; });
+  }
+  const periode = daftarPeriode(periodeKeuangan), dipilih = Math.max(0, pilihKeu.selectedIndex);
+  pilihKeu.innerHTML = periode.map(p => `<option>${aman(p.label)}</option>`).join('');
+  pilihKeu.selectedIndex = Math.min(dipilih, periode.length - 1);
+  const per = periode[pilihKeu.selectedIndex];
+  const dalam = t => { if (!t) return false; const d = tanggalLokal(t); return d >= per.mulai && d <= per.akhir; };
+  const produk = new Map(), bayar = {};
+  let omzet = 0, modal = 0, potongan = 0, tanpaModal = 0;
+  const catat = (i, qty, kembali) => {
+    const x = produk.get(i.productId || i.nama) || { nama: i.nama, omzet: 0, modal: 0 };
+    const o = i.harga * qty, m = kembali === false ? 0 : (i.modal || 0) * qty;
+    x.omzet += o; x.modal += m; omzet += o; modal += m;
+    produk.set(i.productId || i.nama, x);
+  };
+  const semua = ambilPesanan();
+  for (const p of semua) {
+    if (p.status !== 'Selesai') continue;
+    if (dalam(p.selesaiPada || p.dibuat)) {
+      const { siap } = pecahSiap(p);
+      siap.forEach(i => { catat(i, i.qty); if (!i.modal) tanpaModal++; });
+      potongan += hematNota({ items: siap });
+      const cara = p.pembayaran ? p.pembayaran.metode + (p.pembayaran.nanti ? ' (bayar saat sampai)' : '') : 'Belum ditentukan';
+      bayar[cara] = (bayar[cara] || 0) + hitungTotal(siap);
+    }
+    for (const r of p.retur || []) if (dalam(r.tanggal)) r.items.forEach(i => catat(i, -i.qty, !!r.kembaliStok));
+  }
+  const keluar = baca(KUNCI.pengeluaran, []).filter(k => dalam(k.tanggal)).sort((a, b) => b.tanggal.localeCompare(a.tanggal));
+  const totalKeluar = keluar.reduce((t, k) => t + k.jumlah, 0);
+  const piutang = semua.filter(p => bisaBelumLunas(p) && !p.pembayaran.lunas).map(p => ({ p,
+    sisa: p.total - (p.retur || []).reduce((t, r) => t + r.items.reduce((s, i) => s + i.harga * i.qty, 0), 0) })).filter(x => x.sisa > 0);
+  const nilaiStok = lihatProduk().reduce((t, p) => t + totalStok(p) * (Number(p.modal) || 0), 0);
+  const laris = [...produk.values()].sort((a, b) => b.omzet - a.omzet).slice(0, 10);
+  const tabel = (kepala, baris, kosong) => baris.length
+    ? `<div class="gulir"><table class="tabel-rekap"><thead><tr>${kepala.map(k => `<th>${k}</th>`).join('')}</tr></thead><tbody>${baris.map(b => `<tr>${b.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
+    : `<p class="redup">${kosong}</p>`;
+  const bersih = omzet - modal - totalKeluar;
+  document.getElementById('keuLengkap').innerHTML = `
+    <div class="kartu-keu">
+      <div><small>Omzet (setelah retur)</small><strong>${rupiah(omzet)}</strong></div>
+      <div><small>Modal barang</small><strong>${rupiah(modal)}</strong></div>
+      <div><small>Laba kotor</small><strong>${rupiah(omzet - modal)}</strong></div>
+      <div><small>Pengeluaran</small><strong>${keluarSiap ? rupiah(totalKeluar) : '…'}</strong></div>
+      <div><small>Laba bersih</small><strong class="${bersih < 0 ? 'laba-minus' : 'laba-plus'}">${keluarSiap ? rupiah(bersih) : '…'}</strong></div>
+      <div><small>Potongan diskon/promo</small><strong>${rupiah(potongan)}</strong></div>
+      <div><small>Nilai stok saat ini (modal)</small><strong>${rupiah(nilaiStok)}</strong></div>
+    </div>
+    ${tanpaModal ? `<p class="habis">${tanpaModal} baris barang belum punya data modal, jadi laba tampak lebih besar dari sebenarnya.</p>` : ''}
+    ${keluarGagal ? `<p class="habis">Pengeluaran gagal dimuat: ${aman(keluarGagal)}</p>` : ''}
+    <h4>Pengeluaran periode ini</h4>
+    ${tabel(['Tanggal', 'Kategori', 'Keterangan', 'Jumlah', ''], keluar.map(k => [aman(k.tanggal), aman(k.kategori), aman(k.ket), rupiah(k.jumlah), `<button type="button" data-hapus-keluar="${aman(k.id)}">Hapus</button>`]), 'Belum ada pengeluaran.')}
+    <h4>Cara pembayaran (nota selesai, sebelum retur)</h4>
+    ${tabel(['Cara', 'Jumlah'], Object.entries(bayar).map(([k, v]) => [aman(k), rupiah(v)]), 'Belum ada penjualan.')}
+    <h4>Piutang belum lunas (semua waktu): ${rupiah(piutang.reduce((t, x) => t + x.sisa, 0))}</h4>
+    ${tabel(['Nota', 'Pelanggan', 'Pembayaran', 'Sisa'], piutang.map(({ p, sisa }) => [aman(p.nomor), aman(p.namaPelanggan), aman(teksBayar(p)), rupiah(sisa)]), 'Tidak ada piutang.')}
+    <h4>10 produk dengan omzet terbesar</h4>
+    ${tabel(['Produk', 'Omzet', 'Laba kotor'], laris.map(x => [aman(x.nama), rupiah(x.omzet), rupiah(x.omzet - x.modal)]), 'Belum ada penjualan.')}
+    <h3>Rincian per pelanggan</h3>`;
+}
+
+formKeluar.addEventListener('submit', e => {
+  e.preventDefault();
+  if (!keluarSiap) return alert('Data pengeluaran belum termuat. Coba lagi sebentar.');
+  const f = formKeluar.elements, jumlah = Number(f.jumlah.value);
+  if (!f.tanggal.value || !(jumlah > 0)) return alert('Isi tanggal dan jumlah.');
+  try {
+    tulis(KUNCI.pengeluaran, [...baca(KUNCI.pengeluaran, []), { id: 'k' + Date.now(), tanggal: f.tanggal.value, kategori: f.kategori.value, ket: f.ket.value.trim(), jumlah }]);
+  } catch (err) { return alert(err.message); }
+  f.jumlah.value = ''; f.ket.value = '';
+  tampilLengkap();
+});
+document.getElementById('keuLengkap').addEventListener('click', e => {
+  const id = e.target.dataset.hapusKeluar;
+  if (!id || !confirm('Hapus catatan pengeluaran ini?')) return;
+  tulis(KUNCI.pengeluaran, baca(KUNCI.pengeluaran, []).filter(k => k.id !== id));
+  tampilLengkap();
+});
+pilihKeu.addEventListener('change', tampilLengkap);
 
 document.getElementById('tabPeriode').addEventListener('click', e => {
   if (!e.target.dataset.periode) return;
