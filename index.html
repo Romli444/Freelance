@@ -449,6 +449,8 @@ input.siap-jml { display: inline-block; width: 64px; margin: 0 4px 0 0; padding:
 .tabel-stok-sheet thead th { font-weight: 400; font-size: .95rem; padding: 8px; }
 .tabel-stok-sheet td.tengah, .tabel-stok-sheet td.angka { text-align: center; }
 .tabel-stok-sheet tbody tr.awal-produk > td { border-top: 2px solid #000; }
+.tabel-stok-sheet tbody tr.sedang-isi > td { background: #ffe58a; }
+#dialogStok::backdrop { background: rgba(0,0,0,.2); }
 .tabel-stok-sheet tbody tr:first-child > td { border-top-width: 1px; }
 .tabel-stok-sheet .kode-barang { background: none; padding: 0; font-size: .9rem; }
 .tabel-stok-sheet img.mini { display: block; margin: 0 auto; }
@@ -530,6 +532,33 @@ button.bagikan:hover { background: #f2f4f7; }
 .bar-notif { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; padding: 8px 10px; background: #f3f6fb; border-radius: 8px; }
 .bar-notif label { display: flex; align-items: center; gap: 6px; margin: 0; }
 .bar-notif input { width: auto; margin: 0; }
+/* Toolbar admin diseragamkan: tombol, pilihan, kolom cari, dan input berkas sama tinggi, sama huruf */
+.baris-alat, .bar-cari { gap: 8px; align-items: center; }
+.baris-alat > button, .baris-alat > select, .baris-alat > input, .baris-alat input[type=file],
+.bar-cari > button, .bar-cari > input, .bar-cari > select,
+.filter-rekap input, .filter-rekap select, .filter-rekap button {
+  box-sizing: border-box; height: 38px; margin: 0; font: inherit; font-size: .92rem; line-height: 1.2; border-radius: 8px; }
+.baris-alat > button, .bar-cari > button, .filter-rekap button { padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
+.baris-alat > select, .bar-cari > select, .filter-rekap select { padding: 0 28px 0 10px; width: auto; }
+.baris-alat > input[type=search], .bar-cari > input, .filter-rekap input { padding: 0 12px; }
+.baris-alat input[type=file] { width: 230px; padding: 0 4px; display: inline-flex; align-items: center; }
+.baris-alat input[type=file]::file-selector-button { height: 28px; margin: 0 8px 0 0; padding: 0 10px; border: 1px solid #c8ced6; border-radius: 6px; background: #f2f4f7; font: inherit; font-size: .85rem; cursor: pointer; }
+.baris-alat > label { font-size: .92rem; }
+.baris-alat input[type=file] { font-size: .85rem; }
+.filter-rekap { align-items: flex-end; }
+/* Pengaturan: form dibagi beberapa kolom supaya tempat kosong terpakai */
+#detailToko #formToko { max-width: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px 24px; align-items: start; }
+.set-kolom { border: 1px solid #e5e8ec; border-radius: 10px; padding: 4px 14px 10px; background: #fcfdfe; min-width: 0; }
+.set-kolom h3 { font-size: 1rem; margin: 10px 0 4px; }
+.set-kolom .kemasan-form { margin: 10px 0; padding: 4px 10px 8px; }
+.set-simpan { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; }
+/* Semua isian di Admin diseragamkan: tinggi, huruf, sudut */
+#viewAdmin label > input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]), #viewAdmin label > select { box-sizing: border-box; height: 38px; padding: 0 10px; font-size: .92rem; border-radius: 8px; }
+#viewAdmin label > select { padding-right: 28px; }
+#viewAdmin label > textarea { font-size: .92rem; border-radius: 8px; padding: 8px 10px; }
+#viewAdmin input[type=file] { box-sizing: border-box; height: 38px; padding: 0 4px; font-size: .85rem; border-radius: 8px; display: flex; align-items: center; }
+#viewAdmin input[type=file]::file-selector-button { height: 28px; margin: 0 8px 0 0; padding: 0 10px; border: 1px solid #c8ced6; border-radius: 6px; background: #f2f4f7; font: inherit; font-size: .85rem; cursor: pointer; }
+#viewAdmin button:not(.kecil):not(.nav-grup):not(.chip):not(.lebar-teks) { box-sizing: border-box; min-height: 38px; padding-top: 0; padding-bottom: 0; padding-left: 14px; padding-right: 14px; font-size: .92rem; border-radius: 8px; }
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -667,12 +696,15 @@ button.bagikan:hover { background: #f2f4f7; }
       <summary title="nama, alamat, telepon, teks nota"><strong>Pengaturan Toko</strong></summary>
       <p id="infoLisensi" class="redup" style="margin: 12px 0 0;"></p>
       <form id="formToko" style="margin-top: 16px;">
+        <div class="set-kolom"><h3>Identitas toko</h3>
         <label>Nama toko<input name="nama" maxlength="80" required></label>
         <label>Logo toko (opsional; PNG/JPG/SVG, latar putih atau transparan)<input name="logo" type="file" accept="image/*"></label>
         <div id="pratinjauLogo" class="pratinjau-logo"></div>
         <div id="pratinjauStempel" class="pratinjau-logo"></div>
         <label>Alamat (opsional)<textarea name="alamat" rows="2" maxlength="200"></textarea></label>
         <label>Telepon / WhatsApp (opsional)<input name="telepon" maxlength="40"></label>
+        </div>
+        <div class="set-kolom"><h3>Nota &amp; struk</h3>
         <label>Tampilan nota (untuk ukuran A4 / A5)
           <select name="temaNota">
             <option value="klasik">Klasik (bawaan)</option>
@@ -693,6 +725,10 @@ button.bagikan:hover { background: #f2f4f7; }
             <option value="a5">A5</option>
             <option value="a4">A4</option>
           </select></label>
+        <label>Rekening pembayaran (tampil jelas di nota)<textarea name="rekening" rows="2" maxlength="120" placeholder="No. Rek: 1234567890&#10;a/n Nama"></textarea></label>
+        <label>Teks di bawah nota (opsional)<textarea name="catatanNota" rows="2" maxlength="200"></textarea></label>
+        </div>
+        <div class="set-kolom"><h3>Harga &amp; diskon</h3>
         <fieldset class="kemasan-form"><legend>Batas Bawah Harga Jual Bawaan (jika produk tidak diatur khusus)</legend>
           <label>Jenis tambahan dari modal
             <select name="jenisBatasDefault">
@@ -702,7 +738,6 @@ button.bagikan:hover { background: #f2f4f7; }
           </label>
           <label>Nilai tambahan (% atau Rp)<input name="nilaiBatasDefault" type="number" min="0" step="any" placeholder="2"></label>
         </fieldset>
-        <label>Rekening pembayaran (tampil jelas di nota)<textarea name="rekening" rows="2" maxlength="120" placeholder="No. Rek: 1234567890&#10;a/n Nama"></textarea></label>
         <fieldset class="kemasan-form"><legend>Diskon seluruh toko (opsional)</legend>
           <label>Jenis diskon
             <select name="diskonTokoTipe">
@@ -716,15 +751,19 @@ button.bagikan:hover { background: #f2f4f7; }
           <label>Label promo (opsional, mis. "Promo 12/12")<input name="diskonTokoLabel" maxlength="40" placeholder="Promo 12/12"></label>
           <p class="redup"><small>Berlaku untuk semua produk yang tidak punya diskon sendiri. Produk tertentu bisa dikecualikan atau diberi diskon lain di form produk. Kosongkan tanggal agar berlaku terus sampai dimatikan.</small></p>
         </fieldset>
-        <label>Teks di bawah nota (opsional)<textarea name="catatanNota" rows="2" maxlength="200"></textarea></label>
+        </div>
+        <div class="set-kolom"><h3>Printer</h3>
         <fieldset class="kemasan-form"><legend>Printer Bluetooth (percobaan)</legend>
           <small class="redup">Untuk mengecek apakah printer thermal Anda bisa dicetak langsung dari Chrome di Android tanpa aplikasi tambahan. Nyalakan printer, lalu tekan tombol di bawah dan pilih printernya dari daftar. Hanya berfungsi untuk printer Bluetooth BLE, di Chrome (Android atau PC), lewat HTTPS.</small>
           <div class="aksi" style="margin-top:8px"><button type="button" id="btnTesPrinter" class="kecil">Sambung printer &amp; tes cetak</button></div>
           <label>Cara cetak langsung <select id="pilihModeBT"><option value="gambar">Gambar (rapi seperti RawBT, sedikit lebih lama)</option><option value="teks">Teks (cepat, huruf bawaan printer)</option></select></label>
           <pre id="infoPrinter" class="redup" style="white-space:pre-wrap;font-size:.8rem;margin:8px 0 0"></pre>
         </fieldset>
-        <button class="utama">Simpan Pengaturan</button>
+        </div>
+        <div class="set-simpan">
+  <button class="utama">Simpan Pengaturan</button>
         <span id="pesanToko" role="status"></span>
+        </div>
       </form>
     </details>
 
@@ -2416,8 +2455,11 @@ const tanggal = iso => new Date(iso).toLocaleString('id-ID', { dateStyle: 'mediu
 const tanggalSaja = iso => new Date(iso).toLocaleDateString('id-ID', { dateStyle: 'medium' });
 // Pembayaran ditentukan admin saat pesanan diproses; sebelum itu belum tampil di nota
 /* Pembayaran: Cash (sudah dibayar) | Cash bayar saat barang sampai (nanti: true) | Tempo. Dua yang terakhir belum lunas sampai admin klik Tandai lunas (lunas: true). */
-const VERSI = 'v0.3.33'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
+const VERSI = 'v0.3.36'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
 const RIWAYAT_VERSI = [
+  ['v0.3.36', 'Pengaturan: form dibagi 4 kelompok kolom (Identitas toko, Nota & struk, Harga & diskon, Printer) agar memakai lebar layar. Seluruh isian dan tombol di Admin diseragamkan (tinggi, huruf, sudut).'],
+  ['v0.3.35', 'Semua toolbar admin (Produk, Stok, Harga, Promo, pencarian, filter riwayat) diseragamkan: tombol, pilihan, kolom cari, dan input berkas sama tinggi dan sama ukuran huruf.'],
+  ['v0.3.34', 'Stok: saat tombol Isi stok ditekan, seluruh baris produk itu diberi warna kuning sebagai penanda yang sedang diisi; warna hilang saat pop-up ditutup.'],
   ['v0.3.33', 'Tabel Stok dibuat seperti lembar kerja: garis hitam tegas, isi rata tengah, tanpa kotak abu-abu pada judul.'],
   ['v0.3.32', 'Stok: kolom Foto ditambahkan; tombol Isi/Ubah kode dihapus (kode diatur lewat Edit produk); garis tebal pemisah antar produk. Kolom pencarian dipindah ke paling kanan di Stok, Harga, Promo, dan Buku Mutasi.'],
   ['v0.3.31', 'Kasir: rekomendasi produk saat mengetik (panah/Enter/klik); pilihan warna jadi pop-up seperti katalog; daftar barang di bawah Tambah barang; tampilan dipadatkan; halaman tidak bergeser, hanya daftar barang yang digulir.'],
@@ -4291,7 +4333,8 @@ function tampilStok() {
   // Satu baris per varian; Nomor, Produk, Total stok, dan tombol digabung per produk (seperti di Excel)
   const baris = tampil.map((p, n) => {
     const v = p.warna.length ? p.warna : [{ nama: '', ukuran: '', stok: 0 }];
-    return v.map((w, k) => `<tr${k === 0 ? ' class="awal-produk"' : ''}>${k === 0 ? `<td rowspan="${v.length}" class="tengah">${nomorProduk.get(p.id)}</td><td rowspan="${v.length}" class="tengah"><img class="mini" src="${aman(p.gambar)}" alt="" loading="lazy" decoding="async"></td><td rowspan="${v.length}" class="tengah sel-kode">${cellKode(p)}</td><td rowspan="${v.length}" class="nama-produk">${aman(p.nama)}${p.kategori ? `<br><small class="redup">${aman(p.kategori)}</small>` : ''}</td>` : ''}
+    const diisi = dialogStok.open && idStok === p.id; // produk yang sedang diisi stoknya diberi warna penanda
+    return v.map((w, k) => `<tr data-pid="${aman(p.id)}" class="${k === 0 ? 'awal-produk' : ''}${diisi ? ' sedang-isi' : ''}">${k === 0 ? `<td rowspan="${v.length}" class="tengah">${nomorProduk.get(p.id)}</td><td rowspan="${v.length}" class="tengah"><img class="mini" src="${aman(p.gambar)}" alt="" loading="lazy" decoding="async"></td><td rowspan="${v.length}" class="tengah sel-kode">${cellKode(p)}</td><td rowspan="${v.length}" class="nama-produk">${aman(p.nama)}${p.kategori ? `<br><small class="redup">${aman(p.kategori)}</small>` : ''}</td>` : ''}
       <td>${aman(w.ukuran || '')}</td><td>${aman(tanpaWarna(p) ? '' : w.nama)}</td><td class="angka">${angkaStok(Number(w.stok) || 0)}</td>
       ${k === 0 ? `<td rowspan="${v.length}" class="tengah"><strong>${angkaStok(totalStok(p))}</strong><br><small class="redup">${aman(p.satuan || 'pcs')}</small></td><td rowspan="${v.length}" class="tengah"><button class="kecil" data-stok="${aman(p.id)}">Isi stok</button></td>` : ''}</tr>`).join('');
   }).join('');
@@ -4436,8 +4479,12 @@ elDaftarStok.addEventListener('click', e => {
       const v = nilai(n, u);
       return v ? `<td><input type="number" step="1" data-warna="${aman(n)}" data-ukuran="${aman(u)}" value="${aman(String(v.stok ?? 0))}" aria-label="Stok ${aman(n)} ${aman(u)}"></td>` : '<td>–</td>';
     }).join('')}</tr>`).join('')}</tbody></table>`;
+  elDaftarStok.querySelectorAll('tr.sedang-isi').forEach(t => t.classList.remove('sedang-isi'));
+  elDaftarStok.querySelectorAll('tr[data-pid]').forEach(t => { if (t.dataset.pid === stok) t.classList.add('sedang-isi'); });
   dialogStok.showModal();
+  const baris = elDaftarStok.querySelector('tr.sedang-isi'); if (baris) baris.scrollIntoView({ block: 'nearest' });
 });
+dialogStok.addEventListener('close', () => elDaftarStok.querySelectorAll('tr.sedang-isi').forEach(t => t.classList.remove('sedang-isi')));
 document.getElementById('btnBatalStok').addEventListener('click', () => dialogStok.close());
 formStok.addEventListener('submit', e => {
   e.preventDefault();
