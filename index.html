@@ -784,8 +784,10 @@ button.bagikan:hover { background: #f2f4f7; }
       <div style="margin-top: 16px;">
         <div class="baris-alat">
           <label>Import <input type="file" id="fileImportCsv" accept=".xlsx,.csv" title="Import produk dari Excel (.xlsx) atau CSV"></label>
-          <input type="search" id="cariProduk" placeholder="Cari produk: nama, kategori, warna…" aria-label="Cari produk" autocomplete="off"><button type="button" class="utama" id="btnCariProduk">Cari</button>
+          <button type="button" id="btnEksporSemuaProduk" title="Export semua produk ke Excel">Export semua</button>
+          <button type="button" id="btnEksporSaringProduk" title="Export hanya produk yang sedang tampil sesuai kategori / pencarian">Export tersaring</button>
           <select id="filterTampil" aria-label="Filter kategori produk"><option value="">Semua kategori</option></select>
+          <input type="search" id="cariProduk" placeholder="Cari produk: nama, kategori, warna…" aria-label="Cari produk" autocomplete="off"><button type="button" class="utama" id="btnCariProduk">Cari</button>
         </div>
         <details class="info-mini"><summary>Petunjuk import produk</summary><small class="redup" style="display: block; margin-top: 4px;">Header dibaca <b>menurut nama kolom</b> (urutan bebas): <b>nama</b>, kategori, harga (atau <b>harga jual</b>), modal (atau <b>harga modal</b>), batas, satuan, warna, ukuran, stok. Pemisah koma atau titik koma. Beberapa warna/ukuran dipisah dengan <b>|</b> atau <b>;</b>. Kolom satuan kosong otomatis diisi <b>pcs</b>, kategori kosong = <b>Umum</b>, foto/gambar diabaikan. Jika stok diisi, stok akan <b>ditambahkan</b> ke stok lama.</small></details>
         <div id="barisR2" class="redup" hidden style="margin-bottom: 12px;">
@@ -2369,8 +2371,9 @@ const tanggal = iso => new Date(iso).toLocaleString('id-ID', { dateStyle: 'mediu
 const tanggalSaja = iso => new Date(iso).toLocaleDateString('id-ID', { dateStyle: 'medium' });
 // Pembayaran ditentukan admin saat pesanan diproses; sebelum itu belum tampil di nota
 /* Pembayaran: Cash (sudah dibayar) | Cash bayar saat barang sampai (nanti: true) | Tempo. Dua yang terakhir belum lunas sampai admin klik Tandai lunas (lunas: true). */
-const VERSI = 'v0.3.27'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
+const VERSI = 'v0.3.28'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
 const RIWAYAT_VERSI = [
+  ['v0.3.28', 'Daftar Produk: tombol Export semua / Export tersaring (sesuai kategori & pencarian); pencarian dipindah ke paling kanan; kolom Harga jual rata kanan sejajar dengan judulnya.'],
   ['v0.3.27', 'Admin dirapikan: toolbar Produk, Stok, Harga, Promo satu baris dengan filter kategori; form Tambah Produk dua kolom; header tabel menetap saat digulir; Pembelian dua kolom (riwayat hanya di History Pembelian); History Pesanan dan History Pembelian berbentuk tabel dan bisa dicetak.'],
   ['v0.3.26', 'Kolom Urutan: ikon geser dan tombol ⤒ ▲ ▼ dijadikan satu baris.'],
   ['v0.3.25', 'Daftar Produk: filter "Semua produk / tampil / disembunyikan" diganti filter kategori (dengan jumlah produk). Urutan produk bisa diatur di dalam satu kategori.'],
@@ -3882,17 +3885,22 @@ function cetakRekap() {
   window.print();
 }
 // Export semua produk (satu baris per varian). Kolom "stok" kosong: dipakai untuk mengisi/menghitung stok saat import.
-function eksporSemuaProduk() {
-  const produk = lihatProduk();
-  if (!produk.length) return alert('Belum ada produk.');
+function eksporProduk(produk, awalan) {
+  if (!produk.length) return alert('Tidak ada produk untuk diexport.');
   const baris = [['nama', 'kode', 'kategori', 'warna', 'ukuran', 'stok', 'harga modal', 'harga jual', 'stok saat ini', 'satuan']];
   for (const pr of produk) {
     const v = pr.warna.length ? pr.warna : [{ nama: '', ukuran: '', stok: 0 }];
     for (const w of v) baris.push([pr.nama, pr.kode || '', pr.kategori || '', teksWarna(w.nama), w.ukuran || '', '', Number(pr.modal) || 0, Number(pr.harga) || 0, Number(w.stok) || 0, pr.satuan || 'pcs']);
   }
-  unduhBerkas(buatXlsx(baris, [34, 14, 16, 18, 12, 10, 13, 13, 14, 10], 'Produk'), `semua-produk-${tanggalLokal(Date.now())}.xlsx`);
+  unduhBerkas(buatXlsx(baris, [34, 14, 16, 18, 12, 10, 13, 13, 14, 10], 'Produk'), `${awalan}-${tanggalLokal(Date.now())}.xlsx`);
 }
+const eksporSemuaProduk = () => eksporProduk(lihatProduk(), 'semua-produk');
 document.getElementById('btnEksporProduk').addEventListener('click', eksporSemuaProduk);
+document.getElementById('btnEksporSemuaProduk').addEventListener('click', eksporSemuaProduk);
+document.getElementById('btnEksporSaringProduk').addEventListener('click', () => {
+  const kat = document.getElementById('filterTampil').value;
+  eksporProduk(lihatProduk().filter(cocokProduk), 'produk-' + (kat ? kat.toLowerCase().replace(/[^a-z0-9]+/g, '-') : 'tersaring'));
+});
 // Export Excel: kolom nama/warna/ukuran/stok cocok dengan format import stok. Kolom "stok" terisi jumlah yang kurang (isi stok),
 // ubah sesuai yang benar-benar dibeli, lalu import dengan cara "Tambah ke stok lama". "harga modal" dan "harga jual" (per satuan terkecil, harga sekarang) juga ikut diperbarui saat diimport.
 function eksporRekap() {
@@ -4111,6 +4119,7 @@ function tampilProduk() {
   const cocok = semua.filter(cocokProduk);
   const tampil = cocok.slice(0, batasProduk);
   const adaUkuran = tampil.some(p => ukuranProduk(p).length); // kolom Ukuran hanya muncul bila ada produk yang memakai ukuran
+  document.getElementById('btnEksporSaringProduk').textContent = `Export tersaring (${cocok.length})`;
   const bisaUrut = !elCariProduk.value.trim(); // boleh diatur saat disaring per kategori; tidak saat mencari kata // urutan hanya bisa diatur saat daftar tidak sedang disaring
   elProduk.innerHTML = `<p class="redup"><small>${cocok.length} produk${cocok.length > tampil.length ? `, ditampilkan ${tampil.length}` : ''}</small>${bisaUrut && semua.some(x => x.urut !== undefined) ? ' <button type="button" class="kecil" data-urut="reset:">Kembalikan urutan awal</button>' : ''}
     ${cocok.length ? ` <button type="button" class="kecil" data-massal="tampil">Tampilkan semua yang tersaring di katalog</button> <button type="button" class="kecil" data-massal="sembunyi">Sembunyikan semua yang tersaring</button>` : ''}</p><table>
@@ -4123,7 +4132,7 @@ function tampilProduk() {
         ${selKode(p.id)}
         <td class="angka">${p.modal ? rupiah(p.modal) : '<small class="habis">belum diisi</small>'}</td>
         <td class="angka">${p.modal || p.batasHarga ? rupiah(batasHarga(p)) : '–'}</td>
-        <td>${(() => { const dk = diskonProduk(p); const k0 = daftarKemasan(p)[0]; return dk && k0.hargaAsal ? `<span class="lencana s-Hutang">Diskon −${k0.persen}%${dk.asal === 'toko' ? ' (toko)' : ''}</span><br>` : ''; })()}${daftarKemasan(p, true).map(k => `${rupiah(k.harga)} / ${aman(k.satuan)}${k.isi > 1 ? ` <small>(isi ${k.isi})</small>` : ''}`).join('<br>')}</td>
+        <td class="angka">${(() => { const dk = diskonProduk(p); const k0 = daftarKemasan(p)[0]; return dk && k0.hargaAsal ? `<span class="lencana s-Hutang">Diskon −${k0.persen}%${dk.asal === 'toko' ? ' (toko)' : ''}</span><br>` : ''; })()}${daftarKemasan(p, true).map(k => `${rupiah(k.harga)} / ${aman(k.satuan)}${k.isi > 1 ? ` <small>(isi ${k.isi})</small>` : ''}`).join('<br>')}</td>
         <td>${ringkasWarnaHtml(p)}</td>
         ${adaUkuran ? `<td><small>${aman(ukuranProduk(p).join(', ') || '–')}</small></td>` : ''}
         <td><select class="pilih-aksi" data-aksi-id="${aman(p.id)}" aria-label="Kelola ${aman(p.nama)}" style="width:auto;min-width:110px;margin:0"><option value="">Kelola…</option><option value="edit">Edit</option><option value="kode">🏷 Barcode</option><option value="pin">${p.pin ? 'Lepas pin' : '📌 Pin'}</option><option value="ubahTampil">${p.tampil === false ? 'Tampilkan' : 'Sembunyikan'}</option><option value="buang">Hapus</option></select></td>
