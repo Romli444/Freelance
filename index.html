@@ -448,6 +448,8 @@ input.siap-jml { display: inline-block; width: 64px; margin: 0 4px 0 0; padding:
 .tabel-stok-sheet th, .tabel-stok-sheet td { border: 1px solid #c9ced6; padding: 5px 10px; vertical-align: middle; }
 .tabel-stok-sheet thead th { text-align: center; background: #f2f4f7; }
 .tabel-stok-sheet td.tengah { text-align: center; }
+.tabel-stok-sheet tbody tr.awal-produk > td { border-top: 3px solid #475467; }
+.tabel-stok-sheet tbody tr:first-child > td { border-top-width: 1px; }
 .tabel-stok-rapi td { vertical-align: middle; padding: 6px 8px; }
 .tabel-stok-rapi td:first-child { max-width: 180px; }
 .chips-stok { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -914,9 +916,9 @@ button.bagikan:hover { background: #f2f4f7; }
         <div class="baris-alat">
           <button type="button" id="btnEksporProduk" class="utama">Export (.xlsx)</button>
           <label>Import opname <input type="file" id="fileImportStok" accept=".xlsx,.csv" title="Import hasil stok opname dari Excel (.xlsx) atau CSV"></label>
-          <input type="search" id="cariStok" placeholder="Cari stok: nama, kode, kategori, warna…" aria-label="Cari stok" autocomplete="off"><button type="button" class="utama" id="btnCariStok">Cari</button>
-          <select id="filterKatStok" aria-label="Filter kategori"><option value="">Semua kategori</option></select>
           <button type="button" id="btnKodeMassal" title="Beri kode angka berurutan ke produk yang belum punya kode">Kode otomatis</button>
+          <select id="filterKatStok" aria-label="Filter kategori"><option value="">Semua kategori</option></select>
+          <input type="search" id="cariStok" placeholder="Cari stok: nama, kode, kategori, warna…" aria-label="Cari stok" autocomplete="off"><button type="button" class="utama" id="btnCariStok">Cari</button>
         </div>
         <details class="info-mini"><summary>Petunjuk export dan import</summary><small class="redup" style="display:block;margin-top:4px">Berisi semua produk dan variannya beserta harga modal, harga jual, dan stok saat ini. Ubah harga di Excel, lalu import lagi di bawah. Stok tidak bisa ditambah lewat Excel: tambah stok lewat menu <b>Pembelian</b>; koreksi hasil hitung fisik lewat <b>Stok Opname</b> di bawah.</small><small class="redup" style="display:block;margin-top:4px"><b>Stok opname menimpa stok sistem</b> dengan angka hasil hitung fisik di file (bukan menambah). Setiap selisih dicatat di riwayat opname.</small><small class="redup" style="display:block;margin-top:4px">Header baris pertama (urutan bebas): <b>nama</b> (atau <b>kode</b>), <b>warna</b>, <b>ukuran</b>, <b>stok</b> (hasil hitung fisik). Opsional: <b>harga modal</b> dan <b>harga jual</b> (per satuan terkecil) untuk memperbarui harga produk; kolom <b>stok</b> boleh dikosongkan bila hanya ingin mengubah harga. Kolom lain diabaikan, jadi file hasil <b>Export Excel</b> di Rekap Pesanan bisa langsung diimport. Produk harus sudah ada di menu Produk; baris dicocokkan lewat nama produk, warna, dan ukuran. Produk tanpa warna: kosongkan kolom warna (atau isi Universal). Pemisah koma atau titik koma.</small></details>
         <div class="gulir" id="daftarStok"></div>
@@ -930,11 +932,11 @@ button.bagikan:hover { background: #f2f4f7; }
       <div style="margin-top: 12px;">
         <p class="redup"><small>Setiap perubahan stok tercatat otomatis (siapa, kapan, alasan) dan tidak bisa diubah dari aplikasi. Stok bertambah lewat <b>Pembelian</b> / retur, berkurang lewat <b>penjualan</b>, dan hanya <b>Stok Opname</b> (wajib alasan) yang bisa menimpa.</small></p>
         <div class="filter-rekap">
-          <label>Cari<input type="search" id="mCari" placeholder="Produk, nomor nota/beli, alasan…" autocomplete="off"></label>
           <label>Jenis<select id="mJenis"><option value="">Semua</option></select></label>
           <label>Dari tanggal<input type="date" id="mDari"></label>
           <label>Sampai tanggal<input type="date" id="mSampai"></label>
           <button type="button" id="mMuat" class="kecil">Muat ulang</button>
+          <label>Cari<input type="search" id="mCari" placeholder="Produk, nomor nota/beli, alasan…" autocomplete="off"></label>
         </div>
         <div id="mIsi" class="gulir"></div>
       </div>
@@ -944,7 +946,7 @@ button.bagikan:hover { background: #f2f4f7; }
     <details class="kartu isi" id="detailHarga">
       <summary><strong>Harga Produk</strong></summary>
       <p class="redup"><small>Atur modal, batas bawah, harga jual, dan harga bertingkat / grosir. Harga pak dan dus dihitung otomatis dari harga satuan.</small></p>
-      <div class="baris-alat"><input type="search" id="cariHarga" placeholder="Cari produk: nama, kode, kategori…" autocomplete="off"><select id="filterKatHarga" aria-label="Filter kategori"><option value="">Semua kategori</option></select></div>
+      <div class="baris-alat"><select id="filterKatHarga" aria-label="Filter kategori"><option value="">Semua kategori</option></select><input type="search" id="cariHarga" placeholder="Cari produk: nama, kode, kategori…" autocomplete="off"></div>
       <div id="daftarHarga"></div>
     </details>
 
@@ -952,7 +954,7 @@ button.bagikan:hover { background: #f2f4f7; }
     <details class="kartu isi" id="detailPromo">
       <summary><strong>Promo Produk</strong></summary>
       <p class="redup"><small>Atur diskon produk dan promo bersyarat (mis. beli produk B sebanyak tertentu, produk A lebih murah).</small></p>
-      <div class="baris-alat"><input type="search" id="cariPromo" placeholder="Cari produk: nama, kode, kategori…" autocomplete="off"><select id="filterKatPromo" aria-label="Filter kategori"><option value="">Semua kategori</option></select></div>
+      <div class="baris-alat"><select id="filterKatPromo" aria-label="Filter kategori"><option value="">Semua kategori</option></select><input type="search" id="cariPromo" placeholder="Cari produk: nama, kode, kategori…" autocomplete="off"></div>
       <div id="daftarPromo"></div>
     </details>
 
@@ -2411,8 +2413,9 @@ const tanggal = iso => new Date(iso).toLocaleString('id-ID', { dateStyle: 'mediu
 const tanggalSaja = iso => new Date(iso).toLocaleDateString('id-ID', { dateStyle: 'medium' });
 // Pembayaran ditentukan admin saat pesanan diproses; sebelum itu belum tampil di nota
 /* Pembayaran: Cash (sudah dibayar) | Cash bayar saat barang sampai (nanti: true) | Tempo. Dua yang terakhir belum lunas sampai admin klik Tandai lunas (lunas: true). */
-const VERSI = 'v0.3.31'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
+const VERSI = 'v0.3.32'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
 const RIWAYAT_VERSI = [
+  ['v0.3.32', 'Stok: kolom Foto ditambahkan; tombol Isi/Ubah kode dihapus (kode diatur lewat Edit produk); garis tebal pemisah antar produk. Kolom pencarian dipindah ke paling kanan di Stok, Harga, Promo, dan Buku Mutasi.'],
   ['v0.3.31', 'Kasir: rekomendasi produk saat mengetik (panah/Enter/klik); pilihan warna jadi pop-up seperti katalog; daftar barang di bawah Tambah barang; tampilan dipadatkan; halaman tidak bergeser, hanya daftar barang yang digulir.'],
   ['v0.3.30', 'Daftar Produk: kolom Harga jual (judul dan isi) dikembalikan rata kiri.'],
   ['v0.3.29', 'Katalog: pilihan satuan dipindah ke pop-up tambah (kartu lebih rapi); 5 produk per baris; daftar produk & stok di Admin otomatis memuat lanjutan saat digulir ke bawah.'],
@@ -4269,7 +4272,7 @@ document.getElementById('btnCariStok').addEventListener('click', cariStok);
 const totalStok = p => p.warna.reduce((n, w) => n + (Number(w.stok) || 0), 0);
 function cellKode(p) {
   const lain = (p.kodeLain || []).filter(x => x && x.kode);
-  return `${p.kode ? `<span class="kode-barang" style="margin:0">${aman(p.kode)}</span>` : '<small class="redup">belum ada</small>'}${lain.map(x => `<br><span class="kode-barang" style="margin:2px 0 0" title="${aman(x.ket || 'kode lain')}">${aman(x.kode)}</span>${x.kem && x.kem !== 'satuan' ? ` <small><b>${aman(x.kem)}</b></small>` : ''}${x.ket ? ` <small class="redup">${aman(x.ket)}</small>` : ''}`).join('')}<br><button type="button" class="kecil" data-kode="${aman(p.id)}" style="margin-top:4px">${p.kode ? 'Ubah kode' : 'Isi kode'}</button>`;
+  return `${p.kode ? `<span class="kode-barang" style="margin:0">${aman(p.kode)}</span>` : '<small class="redup">belum ada</small>'}${lain.map(x => `<br><span class="kode-barang" style="margin:2px 0 0" title="${aman(x.ket || 'kode lain')}">${aman(x.kode)}</span>${x.kem && x.kem !== 'satuan' ? ` <small><b>${aman(x.kem)}</b></small>` : ''}${x.ket ? ` <small class="redup">${aman(x.ket)}</small>` : ''}`).join('')}`;
 }
 function tampilStok() {
   const kata = elCariStok.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -4284,15 +4287,15 @@ function tampilStok() {
   // Satu baris per varian; Nomor, Produk, Total stok, dan tombol digabung per produk (seperti di Excel)
   const baris = tampil.map((p, n) => {
     const v = p.warna.length ? p.warna : [{ nama: '', ukuran: '', stok: 0 }];
-    return v.map((w, k) => `<tr>${k === 0 ? `<td rowspan="${v.length}" class="tengah">${nomorProduk.get(p.id)}</td><td rowspan="${v.length}" class="tengah sel-kode">${cellKode(p)}</td><td rowspan="${v.length}"><strong>${aman(p.nama)}</strong>${labelKode(p)}${p.kategori ? `<br><small class="redup">${aman(p.kategori)}</small>` : ''}</td>` : ''}
+    return v.map((w, k) => `<tr${k === 0 ? ' class="awal-produk"' : ''}>${k === 0 ? `<td rowspan="${v.length}" class="tengah">${nomorProduk.get(p.id)}</td><td rowspan="${v.length}" class="tengah"><img class="mini" src="${aman(p.gambar)}" alt="" loading="lazy" decoding="async"></td><td rowspan="${v.length}" class="tengah sel-kode">${cellKode(p)}</td><td rowspan="${v.length}"><strong>${aman(p.nama)}</strong>${labelKode(p)}${p.kategori ? `<br><small class="redup">${aman(p.kategori)}</small>` : ''}</td>` : ''}
       <td>${aman(w.ukuran || '')}</td><td>${aman(tanpaWarna(p) ? '' : w.nama)}</td><td class="angka">${angkaStok(Number(w.stok) || 0)}</td>
       ${k === 0 ? `<td rowspan="${v.length}" class="tengah"><strong>${angkaStok(totalStok(p))}</strong><br><small class="redup">${aman(p.satuan || 'pcs')}</small></td><td rowspan="${v.length}" class="tengah"><button class="kecil" data-stok="${aman(p.id)}">Isi stok</button></td>` : ''}</tr>`).join('');
   }).join('');
   elDaftarStok.innerHTML = `<p class="redup"><small>${cocok.length} produk${cocok.length > tampil.length ? `, ditampilkan ${tampil.length}` : ''}</small></p>
     <table class="tabel-stok-sheet">
-      <thead><tr><th rowspan="2">Nomor</th><th rowspan="2">Kode</th><th rowspan="2">Produk</th><th colspan="2">Rincian</th><th rowspan="2">Stok</th><th rowspan="2">Total stok</th><th rowspan="2"></th></tr>
+      <thead><tr><th rowspan="2">Nomor</th><th rowspan="2">Foto</th><th rowspan="2">Kode</th><th rowspan="2">Produk</th><th colspan="2">Rincian</th><th rowspan="2">Stok</th><th rowspan="2">Total stok</th><th rowspan="2"></th></tr>
         <tr><th>Ukuran</th><th>Warna</th></tr></thead>
-      <tbody>${baris || '<tr><td colspan="8" class="tengah redup">Tidak ada produk.</td></tr>'}</tbody></table>${cocok.length > tampil.length
+      <tbody>${baris || '<tr><td colspan="9" class="tengah redup">Tidak ada produk.</td></tr>'}</tbody></table>${cocok.length > tampil.length
         ? `<button type="button" class="lebar" data-lagi="stok">Tampilkan 50 lagi (sisa ${cocok.length - tampil.length})</button>` : ''}`;
   tampilRiwayatOpname();
   pantauLagi();
