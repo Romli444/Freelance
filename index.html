@@ -17,7 +17,7 @@ nav a.aktif { background: #fff; color: var(--tema); font-weight: 600; }
 main { max-width: 1150px; margin: 0 auto; padding: 16px; }
 h2 { font-size: 1.1rem; margin-top: 0; }
 /* Katalog full width di HP karena keranjang dipindah ke float */
-.grid { align-items: start; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; margin-bottom: 0; }
+.grid { align-items: start; display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 16px; margin-bottom: 0; }
 #katalog { margin-bottom: 80px; }
 .kategori-lipat { margin-bottom: 12px; }
 .bar-cari { display: flex; gap: 6px; margin-bottom: 12px; }
@@ -467,7 +467,7 @@ button.bagikan:hover { background: #f2f4f7; }
 .banner-diskon { background: #fff1f0; border: 1px solid #f5b5af; color: #912018; border-radius: 10px; padding: 10px 12px; margin: 0 0 12px; }
 .kotak-diskon { border: 2px solid #f04438; border-radius: 12px; padding: 8px 10px 10px; margin: 0 0 14px; background: #fffafa; }
 .kotak-diskon .grid { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 8px; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
-.kotak-diskon .grid > .kartu { flex: 0 0 max(210px, calc((100% - 48px) / 4)); scroll-snap-align: start; }
+.kotak-diskon .grid > .kartu { flex: 0 0 max(170px, calc((100% - 64px) / 5)); scroll-snap-align: start; }
 .geser-etalase { margin-left: auto; display: inline-flex; gap: 4px; }
 .kotak-diskon .kepala-bagikan { margin-bottom: 8px; }
 .grup-rekap { margin: 14px 0 6px; }
@@ -547,6 +547,7 @@ button.bagikan:hover { background: #f2f4f7; }
       <button type="button" class="kecil" id="btnTutupPilih">Tutup ✕</button>
     </div>
     <p class="redup" style="margin: 12px 0 6px;"><small>Isi jumlah pada pilihan yang diinginkan. Tombol <b>+</b> di kanan untuk menambah catatan.</small></p>
+    <label id="wadahSatuan" hidden>Satuan<select id="pilSatuan"></select></label>
     <div id="isiPilih" class="warna-daftar"></div>
     <button class="utama lebar" style="margin-top: 12px;">+ Tambah ke Keranjang</button>
   </form>
@@ -2371,8 +2372,10 @@ const tanggal = iso => new Date(iso).toLocaleString('id-ID', { dateStyle: 'mediu
 const tanggalSaja = iso => new Date(iso).toLocaleDateString('id-ID', { dateStyle: 'medium' });
 // Pembayaran ditentukan admin saat pesanan diproses; sebelum itu belum tampil di nota
 /* Pembayaran: Cash (sudah dibayar) | Cash bayar saat barang sampai (nanti: true) | Tempo. Dua yang terakhir belum lunas sampai admin klik Tandai lunas (lunas: true). */
-const VERSI = 'v0.3.28'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
+const VERSI = 'v0.3.30'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
 const RIWAYAT_VERSI = [
+  ['v0.3.30', 'Daftar Produk: kolom Harga jual (judul dan isi) dikembalikan rata kiri.'],
+  ['v0.3.29', 'Katalog: pilihan satuan dipindah ke pop-up tambah (kartu lebih rapi); 5 produk per baris; daftar produk & stok di Admin otomatis memuat lanjutan saat digulir ke bawah.'],
   ['v0.3.28', 'Daftar Produk: tombol Export semua / Export tersaring (sesuai kategori & pencarian); pencarian dipindah ke paling kanan; kolom Harga jual rata kanan sejajar dengan judulnya.'],
   ['v0.3.27', 'Admin dirapikan: toolbar Produk, Stok, Harga, Promo satu baris dengan filter kategori; form Tambah Produk dua kolom; header tabel menetap saat digulir; Pembelian dua kolom (riwayat hanya di History Pembelian); History Pesanan dan History Pembelian berbentuk tabel dan bisa dicetak.'],
   ['v0.3.26', 'Kolom Urutan: ikon geser dan tombol ⤒ ▲ ▼ dijadikan satu baris.'],
@@ -3009,8 +3012,7 @@ const kartuProduk = p => `
         </div>
         ${(() => { const dk = diskonProduk(p); return dk && daftarKemasan(p)[0].hargaAsal ? (dk.label ? `<div class="label-promo">🏷️ ${aman(dk.label)}</div>` : '') + htmlHitung(akhirDiskon(dk)) : ''; })()}
         ${(() => { const ps = p.promoSyarat, b = ps && cariProdukId(ps.syaratId), d = ps && diskonBerlaku(ps); return b && d && b.id !== p.id ? `<div class="info-grosir">🎁 ${d.label ? aman(d.label) + ': ' : ''}beli ${aman(b.nama)} min ${ps.min} ${aman(b.satuan || 'pcs')} → ${d.tipe === 'persen' ? 'diskon ' + d.nilai + '%' : 'potongan ' + rupiah(d.nilai) + ' / ' + aman(p.satuan || 'pcs')} untuk produk ini</div>` : ''; })()}
-        ${p.pak || p.dus ? `<label>Satuan<select class="kemasan">${daftarKemasan(p).map(k =>
-          `<option value="${k.kode}">${aman(k.satuan)}</option>`).join('')}</select></label>` : ''}
+        <input type="hidden" class="kemasan" value="${aman(daftarKemasan(p)[0].kode)}">
         <div class="baris-aksi"><button class="utama lebar">+ Tambah</button></div>
       </form>
     </article>`;
@@ -3103,7 +3105,7 @@ function tampilKatalog() {
   const akhirEtalase = Math.max(0, ...promo.filter(p => idPromo.has(p.id)).map(p => akhirDiskon(diskonProduk(p))));
   const hitungEtalase = akhirEtalase ? htmlHitung(akhirEtalase).replace('class="hitung-mundur"', 'class="hitung-mundur hitung-judul"') : '';
   if (promo.length) {
-    elKatalog.insertAdjacentHTML('afterbegin', `<div class="kotak-diskon"><div class="kepala-bagikan"><strong>${diskonList.length ? '🏷️ Sedang Diskon' : terlarisList.length || baruList.length ? '✨ Produk Pilihan' : '⭐ Pilihan Toko'}</strong>${hitungEtalase} ${promo.length > 4 ? ' <span class="geser-etalase"><button type="button" class="kecil" data-geser="-1" aria-label="Geser kiri">‹</button><button type="button" class="kecil" data-geser="1" aria-label="Geser kanan">›</button></span>' : ''}</div><div class="grid"></div><div class="muat-wadah"></div></div>`);
+    elKatalog.insertAdjacentHTML('afterbegin', `<div class="kotak-diskon"><div class="kepala-bagikan"><strong>${diskonList.length ? '🏷️ Sedang Diskon' : terlarisList.length || baruList.length ? '✨ Produk Pilihan' : '⭐ Pilihan Toko'}</strong>${hitungEtalase} ${promo.length > 5 ? ' <span class="geser-etalase"><button type="button" class="kecil" data-geser="-1" aria-label="Geser kiri">‹</button><button type="button" class="kecil" data-geser="1" aria-label="Geser kanan">›</button></span>' : ''}</div><div class="grid"></div><div class="muat-wadah"></div></div>`);
     isiGrid(elKatalog.querySelector('.kotak-diskon .grid'), promo);
   }
   const dtk = ambilToko().diskon, dtb = diskonBerlaku(dtk);
@@ -3242,10 +3244,22 @@ function bukaPilihan(kartu) {
   document.getElementById('judulPilih').textContent = p.nama;
   document.getElementById('ringkasPilih').textContent = `${(kartu.querySelector('.harga-akhir') || kartu.querySelector('.harga-klik')).textContent} ${kartu.querySelector('.satuan-harga').textContent}`;
   document.getElementById('isiPilih').innerHTML = panelWarna(p);
+  const ks = daftarKemasan(p), pilSat = document.getElementById('pilSatuan');
+  pilSat.innerHTML = ks.map(k => `<option value="${aman(k.kode)}">${aman(k.satuan)}</option>`).join('');
+  document.getElementById('wadahSatuan').hidden = ks.length < 2;
+  segarkanRingkasPilih();
   dialogPilih.showModal();
   catatMinat(p.id);
   formPilih.querySelector('.qty-warna')?.focus();
 }
+// Satuan dipilih di pop-up; harga di bagian atas pop-up mengikuti satuan yang dipilih
+function segarkanRingkasPilih() {
+  const p = kartuPilih && cariProdukId(kartuPilih.dataset.id);
+  if (!p) return;
+  const km = daftarKemasan(p).find(x => x.kode === document.getElementById('pilSatuan').value) || daftarKemasan(p)[0];
+  document.getElementById('ringkasPilih').textContent = `${rupiah(km.harga)} / ${km.satuan}${km.isi > 1 ? ` (isi ${km.isi} ${p.satuan || 'pcs'})` : ''}`;
+}
+document.getElementById('pilSatuan').addEventListener('change', segarkanRingkasPilih);
 elKatalog.addEventListener('submit', e => { e.preventDefault(); bukaPilihan(e.target); });
 document.getElementById('btnTutupPilih').addEventListener('click', () => dialogPilih.close());
 
@@ -3268,8 +3282,9 @@ formPilih.addEventListener('submit', e => {
   e.preventDefault();
   const kartu = kartuPilih;
   if (!kartu) return;
-  const kemasan = kartu.querySelector('.kemasan')?.value || 'satuan';
-  const namaSatuan = kartu.querySelector('.kemasan')?.selectedOptions[0].text || '';
+  const pilSat = document.getElementById('pilSatuan');
+  const kemasan = pilSat.value || 'satuan';
+  const namaSatuan = pilSat.selectedOptions[0]?.text || '';
   const barisWarna = [...formPilih.querySelectorAll('.qty-warna')];
   const isi = barisWarna.filter(i => i.value !== '' && Number(i.value) !== 0);
   const salah = isi.find(i => !Number.isSafeInteger(Number(i.value)) || Number(i.value) < 1);
@@ -4091,6 +4106,11 @@ function cocokProduk(p) {
   const t = [p.nama, ...semuaKode(p), p.kategori, ...p.warna.map(w => w.nama)].join(' ').toLowerCase();
   return kata.every(k => t.includes(k));
 }
+// Gulir ke bawah di daftar admin: tombol "Tampilkan 50 lagi" ditekan otomatis saat hampir terlihat
+const pengamatAdmin = 'IntersectionObserver' in window ? new IntersectionObserver(daf => {
+  for (const x of daf) if (x.isIntersecting) { pengamatAdmin.unobserve(x.target); x.target.click(); }
+}, { rootMargin: '300px 0px' }) : null;
+const pantauLagi = () => { if (pengamatAdmin) document.querySelectorAll('button[data-lagi="produk"], button[data-lagi="stok"]').forEach(b => pengamatAdmin.observe(b)); };
 let batasProduk = 50; // jumlah baris produk yang ditampilkan (bertambah saat "Tampilkan lagi")
 const cariProduk = () => { batasProduk = 50; tampilProduk(); };
 document.getElementById('filterTampil').addEventListener('change', () => cariProduk());
@@ -4123,7 +4143,7 @@ function tampilProduk() {
   const bisaUrut = !elCariProduk.value.trim(); // boleh diatur saat disaring per kategori; tidak saat mencari kata // urutan hanya bisa diatur saat daftar tidak sedang disaring
   elProduk.innerHTML = `<p class="redup"><small>${cocok.length} produk${cocok.length > tampil.length ? `, ditampilkan ${tampil.length}` : ''}</small>${bisaUrut && semua.some(x => x.urut !== undefined) ? ' <button type="button" class="kecil" data-urut="reset:">Kembalikan urutan awal</button>' : ''}
     ${cocok.length ? ` <button type="button" class="kecil" data-massal="tampil">Tampilkan semua yang tersaring di katalog</button> <button type="button" class="kecil" data-massal="sembunyi">Sembunyikan semua yang tersaring</button>` : ''}</p><table>
-    <thead><tr><th>No</th><th>Gambar</th><th>Produk</th><th>Kode item</th><th class="angka">Modal</th><th class="angka">Batas jual</th><th class="angka">Harga jual</th><th>Warna</th>${adaUkuran ? '<th>Ukuran</th>' : ''}<th>Kelola</th><th>Urutan</th></tr></thead>
+    <thead><tr><th>No</th><th>Gambar</th><th>Produk</th><th>Kode item</th><th class="angka">Modal</th><th class="angka">Batas jual</th><th>Harga jual</th><th>Warna</th>${adaUkuran ? '<th>Ukuran</th>' : ''}<th>Kelola</th><th>Urutan</th></tr></thead>
     <tbody>${tampil.map(p => `
       <tr${p.tampil === false ? ' class="baris-sembunyi"' : ''} data-baris="${aman(p.id)}">
         <td class="angka"><strong>${nomorProduk.get(p.id)}</strong></td>
@@ -4132,7 +4152,7 @@ function tampilProduk() {
         ${selKode(p.id)}
         <td class="angka">${p.modal ? rupiah(p.modal) : '<small class="habis">belum diisi</small>'}</td>
         <td class="angka">${p.modal || p.batasHarga ? rupiah(batasHarga(p)) : '–'}</td>
-        <td class="angka">${(() => { const dk = diskonProduk(p); const k0 = daftarKemasan(p)[0]; return dk && k0.hargaAsal ? `<span class="lencana s-Hutang">Diskon −${k0.persen}%${dk.asal === 'toko' ? ' (toko)' : ''}</span><br>` : ''; })()}${daftarKemasan(p, true).map(k => `${rupiah(k.harga)} / ${aman(k.satuan)}${k.isi > 1 ? ` <small>(isi ${k.isi})</small>` : ''}`).join('<br>')}</td>
+        <td>${(() => { const dk = diskonProduk(p); const k0 = daftarKemasan(p)[0]; return dk && k0.hargaAsal ? `<span class="lencana s-Hutang">Diskon −${k0.persen}%${dk.asal === 'toko' ? ' (toko)' : ''}</span><br>` : ''; })()}${daftarKemasan(p, true).map(k => `${rupiah(k.harga)} / ${aman(k.satuan)}${k.isi > 1 ? ` <small>(isi ${k.isi})</small>` : ''}`).join('<br>')}</td>
         <td>${ringkasWarnaHtml(p)}</td>
         ${adaUkuran ? `<td><small>${aman(ukuranProduk(p).join(', ') || '–')}</small></td>` : ''}
         <td><select class="pilih-aksi" data-aksi-id="${aman(p.id)}" aria-label="Kelola ${aman(p.nama)}" style="width:auto;min-width:110px;margin:0"><option value="">Kelola…</option><option value="edit">Edit</option><option value="kode">🏷 Barcode</option><option value="pin">${p.pin ? 'Lepas pin' : '📌 Pin'}</option><option value="ubahTampil">${p.tampil === false ? 'Tampilkan' : 'Sembunyikan'}</option><option value="buang">Hapus</option></select></td>
@@ -4143,6 +4163,7 @@ function tampilProduk() {
   if (slot) slot.appendChild(formProduk);   // form edit muncul tepat di bawah baris produk
   else if (idEdit && modeForm === 'produk') { wadahFormAsal.open = true; pilihGrupAdmin('produk', 1); } // produk tidak sedang tampil di daftar: pakai form di menu "Tambah Produk"
   tampilHP();
+  pantauLagi();
 }
 
 /* ---- Sub menu Harga & Promo: daftar ringkas; form yang sama dibuka di baris produk (hanya bagian harga / promo yang tampil) ---- */
@@ -4234,6 +4255,7 @@ function tampilStok() {
       <tbody>${baris || '<tr><td colspan="8" class="tengah redup">Tidak ada produk.</td></tr>'}</tbody></table>${cocok.length > tampil.length
         ? `<button type="button" class="lebar" data-lagi="stok">Tampilkan 50 lagi (sisa ${cocok.length - tampil.length})</button>` : ''}`;
   tampilRiwayatOpname();
+  pantauLagi();
 }
 function tampilRiwayatOpname() {
   const el = document.getElementById('riwayatOpname');
