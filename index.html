@@ -3,7 +3,27 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Aplikasi Pemesanan</title>
+<title>Katalog Toko NaN — Belanja Online &amp; Pemesanan</title>
+<title>Katalog Toko NaN — Belanja Online &amp; Pemesanan</title>
+<meta name="description" content="Katalog resmi Toko NaN. Cek stok, varian, harga, dan pemesanan produk Toko NaN secara langsung." />
+<meta name="keywords" content="katalog, Toko NaN, katalog toko Nan, belanja Toko NaN, pemesanan Toko NaN" />
+<meta name="robots" content="index, follow" />
+<link rel="canonical" href="https://katalog.toko-nan.workers.dev/" />
+
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Katalog Toko NaN — Belanja Online &amp; Pemesanan" />
+<meta property="og:description" content="Katalog resmi Toko NaN. Cek stok, varian, harga, dan pemesanan produk Toko NaN secara langsung." />
+<meta property="og:url" content="https://katalog.toko-nan.workers.dev/" />
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Store",
+  "name": "Toko NaN",
+  "description": "Katalog produk dan pemesanan Toko NaN.",
+  "url": "https://katalog.toko-nan.workers.dev/"
+}
+</script>
 <link rel="icon" id="ikonTab" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231f3a5f'/%3E%3Cpath d='M18 24h28l-3 24H21z' fill='none' stroke='%23fff' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M25 24a7 7 0 0 1 14 0' fill='none' stroke='%23fff' stroke-width='4'/%3E%3C/svg%3E">
 <style>
 * { box-sizing: border-box; }
@@ -164,7 +184,6 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e5e8ec; verti
 .isi-kel { padding: 8px 10px 12px; }
 .lencana-kel { background: #e5e8ec; color: #344054; border-radius: 999px; padding: 1px 10px; font-size: .85rem; font-weight: 600; }
 .lencana-kel.merah { background: #d92d20; color: #fff; }
-/* Tema nota */
 .nk { display: block; }
 .tema-modern, .tema-ringkas, .tema-faktur { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .tema-modern .nk, .tema-faktur .nk { display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: space-between; align-items: flex-start; }
@@ -204,7 +223,6 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e5e8ec; verti
 #viewKatalog input, #viewKatalog textarea, #viewKatalog select, #dialogKeranjang input, #dialogKeranjang textarea, #dialogPilih input, #dialogPilih textarea, #viewKatalog a[href^="tel"] { text-transform: none; }
 .info-grosir { font-size: .8rem; color: #0f5132; background: #e8f5ee; border-radius: 6px; padding: 4px 8px; margin: 4px 0; }
 .kode-barang { display: inline-block; background: #eef1f6; color: #344054; border-radius: 4px; padding: 0 6px; font-family: ui-monospace, monospace; font-size: .75rem; margin-left: 4px; }
-/* Tata letak admin v0.2: sidebar (PC) / tab geser (HP) */
 #viewAdmin { max-width: min(1680px, 100%); }
 /* Daftar panjang di admin: judul kolom menetap saat digulir (daftar menggulir di dalam kotaknya) */
 @media (min-width: 900px) {
@@ -213,7 +231,6 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e5e8ec; verti
   #viewAdmin .admin-isi .gulir thead tr:nth-child(2) th { top: 34px; }
   #viewAdmin .admin-isi article.pesanan .gulir, #viewAdmin .admin-isi .rincian-modal .gulir, #viewAdmin .admin-isi #bVarianDaftar { max-height: none; overflow-x: auto; overflow-y: visible; }
   #viewAdmin .admin-isi article.pesanan .gulir thead th, #viewAdmin .admin-isi .rincian-modal .gulir thead th { position: static; box-shadow: none; }
-  /* form produk memakai lebar layar: dua kolom */
   #formProduk { max-width: none !important; column-count: 2; column-gap: 40px; }
   #formProduk > * { break-inside: avoid; }
 }
@@ -406,7 +423,6 @@ tr.drop-atas td { box-shadow: inset 0 4px 0 #1f3a5f; } tr.sedang-geser td { opac
   th, td { padding: 4px; }
 }
 
-/* --- CSS TAMBAHAN UNTUK FLOATING CART --- */
 #tombolKeranjangFloat {
   position: fixed;
   bottom: 24px;
@@ -532,7 +548,6 @@ button.bagikan:hover { background: #f2f4f7; }
 .bar-notif { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; padding: 8px 10px; background: #f3f6fb; border-radius: 8px; }
 .bar-notif label { display: flex; align-items: center; gap: 6px; margin: 0; }
 .bar-notif input { width: auto; margin: 0; }
-/* Toolbar admin diseragamkan: tombol, pilihan, kolom cari, dan input berkas sama tinggi, sama huruf */
 .baris-alat, .bar-cari { gap: 8px; align-items: center; }
 .baris-alat > button, .baris-alat > select, .baris-alat > input, .baris-alat input[type=file],
 .bar-cari > button, .bar-cari > input, .bar-cari > select,
@@ -546,13 +561,11 @@ button.bagikan:hover { background: #f2f4f7; }
 .baris-alat > label { font-size: .92rem; }
 .baris-alat input[type=file] { font-size: .85rem; }
 .filter-rekap { align-items: flex-end; }
-/* Pengaturan: form dibagi beberapa kolom supaya tempat kosong terpakai */
 #detailToko #formToko { max-width: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px 24px; align-items: start; }
 .set-kolom { border: 1px solid #e5e8ec; border-radius: 10px; padding: 4px 14px 10px; background: #fcfdfe; min-width: 0; }
 .set-kolom h3 { font-size: 1rem; margin: 10px 0 4px; }
 .set-kolom .kemasan-form { margin: 10px 0; padding: 4px 10px 8px; }
 .set-simpan { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; }
-/* Semua isian di Admin diseragamkan: tinggi, huruf, sudut */
 #viewAdmin label > input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]), #viewAdmin label > select { box-sizing: border-box; height: 38px; padding: 0 10px; font-size: .92rem; border-radius: 8px; }
 #viewAdmin label > select { padding-right: 28px; }
 #viewAdmin label > textarea { font-size: .92rem; border-radius: 8px; padding: 8px 10px; }
@@ -586,7 +599,6 @@ button.bagikan:hover { background: #f2f4f7; }
   <nav><a id="navKatalog" href="#katalog">Katalog</a><a id="navKasir" href="#kasir">Kasir</a><a id="navAdmin" href="#admin">Admin<span id="lencanaNav" class="lencana-notif" hidden></span></a></nav>
 </header>
 
-<!-- TAMPILAN KATALOG (Full Width) -->
 <main id="viewKatalog">
     <div class="bar-cari">
       <input type="search" id="cariKatalog" placeholder="Cari produk, warna, atau kategori…" aria-label="Cari produk" autocomplete="off">
@@ -598,10 +610,8 @@ button.bagikan:hover { background: #f2f4f7; }
     <section id="hubungiKami" class="kartu isi hubungi-kami" hidden></section>
 </main>
 
-<!-- TOMBOL KERANJANG MELAYANG -->
 <button id="tombolKeranjangFloat" hidden>🛒 Keranjang (<span id="angkaKeranjang">0</span>)</button>
 
-<!-- DIALOG KERANJANG (POP-UP) -->
 <dialog id="dialogKeranjang">
   <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
     <h2 style="margin: 0;">Keranjang Pesanan</h2>
@@ -620,7 +630,6 @@ button.bagikan:hover { background: #f2f4f7; }
   <div id="pesan" role="status"></div>
 </dialog>
 
-<!-- DIALOG PILIH WARNA / JUMLAH -->
 <dialog id="dialogPilih">
   <form id="formPilih" novalidate>
     <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
@@ -687,7 +696,6 @@ button.bagikan:hover { background: #f2f4f7; }
 </main>
 
 <main id="viewAdmin" hidden>
-    <!-- PANEL LOGIN ADMIN -->
     <div id="panelLoginAdmin" class="kartu isi" style="max-width: 400px; margin: 24px auto;">
       <h2>Login Admin</h2>
       <p class="redup">Masuk untuk mengelola toko, stok, produk, dan pesanan.</p>
@@ -699,13 +707,11 @@ button.bagikan:hover { background: #f2f4f7; }
       <div id="pesanLoginAdmin" class="pesan gagal" hidden></div>
     </div>
 
-    <!-- KONTEN ADMIN (TERBUKA SETELAH LOGIN) -->
     <div id="kontenAdminTerbuka" hidden>
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; flex-wrap: wrap;">
         <small class="redup" id="infoEmailAdmin"></small>
         <button type="button" id="btnLogoutAdmin" class="kecil bahaya">Keluar (Logout)</button>
       </div>
-    <!-- PENGATURAN TOKO -->
     <details class="kartu isi" id="detailToko">
       <summary title="nama, alamat, telepon, teks nota"><strong>Pengaturan Toko</strong></summary>
       <p id="infoLisensi" class="redup" style="margin: 12px 0 0;"></p>
@@ -757,7 +763,6 @@ button.bagikan:hover { background: #f2f4f7; }
       </form>
     </details>
 
-    <!-- REKAP PESANAN -->
     <details class="kartu isi" id="detailRekap">
       <summary><strong>Rekap Pesanan (Laporan Produksi)</strong></summary>
       <div style="margin-top: 16px;">
@@ -776,7 +781,6 @@ button.bagikan:hover { background: #f2f4f7; }
       </div>
     </details>
 
-    <!-- LAPORAN KEUANGAN -->
     <details class="kartu isi" id="detailStatistik">
       <summary title="berapa kali katalog dibuka &amp; produk yang diminati"><strong>Statistik Pengunjung</strong></summary>
       <div style="margin-top: 16px;">
@@ -798,7 +802,6 @@ button.bagikan:hover { background: #f2f4f7; }
       </div>
     </details>
 
-    <!-- DAFTAR PESANAN -->
     <details class="kartu isi" id="detailPesanan">
       <summary><strong>Daftar Pesanan</strong><span id="lencanaPesanan" class="lencana-notif" hidden></span></summary>
       <div style="margin-top: 16px;">
@@ -810,7 +813,6 @@ button.bagikan:hover { background: #f2f4f7; }
       </div>
     </details>
 
-    <!-- KATEGORI PRODUK -->
     <details class="kartu isi" id="detailKategori">
       <summary title="pengelompokan di katalog"><strong>Kategori Produk</strong></summary>
       <div style="margin-top: 16px;">
@@ -822,7 +824,6 @@ button.bagikan:hover { background: #f2f4f7; }
       </div>
     </details>
 
-    <!-- SATUAN PRODUK -->
     <details class="kartu isi" id="detailSatuan">
       <summary title="pcs, lembar, dus, … dipilih saat menambah produk"><strong>Satuan Produk</strong></summary>
       <div style="margin-top: 16px;">
@@ -834,7 +835,6 @@ button.bagikan:hover { background: #f2f4f7; }
       </div>
     </details>
 
-    <!-- PELANGGAN -->
     <details class="kartu isi" id="detailPelanggan">
       <summary title="nomor urut PLG, riwayat order"><strong>Pelanggan</strong></summary>
       <div style="margin-top: 16px;">
@@ -852,7 +852,6 @@ button.bagikan:hover { background: #f2f4f7; }
       </div>
     </details>
 
-    <!-- PRODUK & STOK -->
     <details class="kartu isi" id="detailProduk">
       <summary title="deskripsi, harga, warna/ukuran, foto"><strong>Produk</strong></summary>
       <div style="margin-top: 16px;">
@@ -872,7 +871,6 @@ button.bagikan:hover { background: #f2f4f7; }
       </div>
     </details>
 
-    <!-- HISTORY -->
     <details class="kartu isi" id="detailHistory">
       <summary title="pesanan per pelanggan / tanggal, nota selesai, pembelian"><strong>History</strong></summary>
       <div style="margin-top: 16px;" id="isiHistory">
@@ -901,7 +899,6 @@ button.bagikan:hover { background: #f2f4f7; }
       </div>
     </details>
 
-    <!-- PEMBELIAN -->
     <details class="kartu isi" id="detailPembelian">
       <summary title="isi stok: barang, harga beli, supplier, biaya tambahan"><strong>Pembelian</strong></summary>
       <div style="margin-top: 16px;">
@@ -941,7 +938,6 @@ button.bagikan:hover { background: #f2f4f7; }
       </div>
     </details>
 
-    <!-- STOK PRODUK -->
     <details class="kartu isi" id="detailStok">
       <summary title="hitung fisik menimpa stok sistem; stok bertambah hanya lewat Pembelian, berkurang lewat penjualan"><strong>Stok Opname</strong></summary>
       <div style="margin-top: 16px;">
@@ -958,7 +954,6 @@ button.bagikan:hover { background: #f2f4f7; }
       </div>
     </details>
 
-    <!-- BUKU MUTASI STOK -->
     <details class="kartu isi" id="detailMutasi">
       <summary title="semua perubahan stok tercatat: pembelian, penjualan, retur, opname"><strong>Buku Mutasi Stok</strong></summary>
       <div style="margin-top: 12px;">
@@ -974,7 +969,6 @@ button.bagikan:hover { background: #f2f4f7; }
       </div>
     </details>
 
-    <!-- HARGA PRODUK -->
     <details class="kartu isi" id="detailHarga">
       <summary><strong>Harga Produk</strong></summary>
       <p class="redup"><small>Atur modal, batas bawah, harga jual, dan harga bertingkat / grosir. Harga pak dan dus dihitung otomatis dari harga satuan.</small></p>
@@ -991,7 +985,6 @@ button.bagikan:hover { background: #f2f4f7; }
       <div id="daftarHarga"></div>
     </details>
 
-    <!-- PROMO PRODUK -->
     <details class="kartu isi" id="detailPromo">
       <summary><strong>Promo Produk</strong></summary>
       <p class="redup"><small>Atur diskon produk dan promo bersyarat (mis. beli produk B sebanyak tertentu, produk A lebih murah).</small></p>
@@ -1012,7 +1005,6 @@ button.bagikan:hover { background: #f2f4f7; }
       <div id="daftarPromo"></div>
     </details>
 
-    <!-- TAMBAH / EDIT PRODUK -->
     <details class="kartu isi" id="detailFormProduk">
       <summary><strong id="judulForm">Tambah Produk Baru</strong></summary>
       <form id="formProduk" style="margin-top: 16px;">
@@ -1468,7 +1460,6 @@ function ambilProduk() {
   if (!produk) { produk = JSON.parse(JSON.stringify(PRODUK_AWAL)); tulis(KUNCI.produk, produk); }
   return produk.map(perbaikiFoto).sort(urutManualProduk); // kategori kosong = 'Umum'; alamat foto lama diperbarui
 }
-/* Pengaturan toko (tampil di header dan nota) */
 const TOKO_AWAL = { nama: 'Toko Saya', alamat: '', telepon: '', catatanNota: 'Terima kasih atas pesanan Anda.', rekening: 'No. Rek: 3840081701\na/n Romli', diskon: { tipe: '', nilai: 0, mulai: '', selesai: '' }, ukuranNota: '58', logo: '', logoBW: '', kategori: [],
   jenisBatasDefault: 'persen', nilaiBatasDefault: 2, // 'persen' (%) atau 'rupiah' (Rp) tambahan di atas modal sebagai bawaan jika produk tidak punya batas khusus
   // Kesiapan multi-tenant & lisensi. Nilai ini harus ditetapkan/divalidasi di server (lihat aturan Firestore), bukan di browser.
@@ -1495,7 +1486,7 @@ const TOKO_AWAL = { nama: 'Toko Saya', alamat: '', telepon: '', catatanNota: 'Te
       asli.set.call(el, baru);
       let n = 0, k = 0;
       while (k < baru.length && n < digitSebelum) { if (/\d/.test(baru[k])) n++; k++; }
-      try { el.setSelectionRange(k, k); } catch (e) { /* abaikan */ }
+      try { el.setSelectionRange(k, k); } catch (e) { }
     });
   }
   const pindai = akar => (akar.matches && akar.matches('input.uang') ? [akar] : []).concat([...(akar.querySelectorAll ? akar.querySelectorAll('input.uang') : [])]).forEach(pasang);
@@ -1507,7 +1498,6 @@ const ambilToko = () => ({ ...TOKO_AWAL, ...baca(KUNCI.toko, {}) });
 // Pencocokan disamakan tanpa membedakan huruf besar/kecil (case-insensitive) & rapikan spasi ganda
 const normKat = k => String(k || '').trim().replace(/\s+/g, ' ');
 const kunciKat = k => normKat(k).toLowerCase();
-// Pilihan filter kategori (dengan jumlah produk); pilihan yang sedang aktif dipertahankan
 function isiPilihKategori(sel, produk) {
   const aktif = sel.value;
   const kats = daftarKategori().filter(k => produk.some(p => kunciKat(p.kategori || '') === kunciKat(k)));
@@ -1692,11 +1682,11 @@ let userAdmin = null; // pengguna admin yang sedang login (dideklarasikan di awa
 const hariIni = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 function dataPengunjung() {
   let v = null;
-  try { v = JSON.parse(localStorage.getItem('app_pengunjung') || 'null'); } catch (e) { /* abaikan */ }
+  try { v = JSON.parse(localStorage.getItem('app_pengunjung') || 'null'); } catch (e) { }
   if (!v || !v.id) v = { id: 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), buka: 0, terakhir: '' };
   return v;
 }
-function simpanPengunjung(v) { try { localStorage.setItem('app_pengunjung', JSON.stringify(v)); } catch (e) { /* abaikan */ } }
+function simpanPengunjung(v) { try { localStorage.setItem('app_pengunjung', JSON.stringify(v)); } catch (e) { } }
 function tulisStat(isi) {
   try {
     if (typeof dbAwan === 'undefined' || !dbAwan || localStorage.getItem('app_abaikan_stat')) return;
@@ -1716,7 +1706,7 @@ function catatKunjungan() {
     tulisStat(inc => ({ tanggal: hari, kunjungan: inc(1), ...(baruHariIni ? { unik: inc(1) } : {}) }));
     const idTautan = new URLSearchParams(location.search).get('produk');
     if (idTautan) tulisStat(inc => ({ tautan: { [idTautan]: inc(1) } }));
-  } catch (e) { /* abaikan */ }
+  } catch (e) { }
 }
 const catatMinat = idProduk => tulisStat(inc => ({ minat: { [idProduk]: inc(1) } }));
 const infoPengunjung = () => { const v = dataPengunjung(); simpanPengunjung(v); return { id: v.id, kunjungan: v.buka }; }; // ID disimpan agar pesanan dari perangkat ini dikenali
@@ -1756,7 +1746,6 @@ function perbaruiTerlaris() {
 }
 const produkTerlaris = p => (ambilToko().terlaris || []).includes(p.id);
 
-/* ---- Pembelian (isi stok): barang, harga beli, supplier, biaya tambahan (parkir, bensin, ...) ---- */
 const ambilPembelian = () => baca(KUNCI.pembelian, []);
 const siapPembelian = () => !awan || pembelianSiap;
 const totalBarangBeli = b => b.items.reduce((t, i) => t + i.qty * i.harga, 0);
@@ -2015,7 +2004,6 @@ function tingkatBerlaku(p, km, totalDasar) {
   const cocok = tingkatProduk(p).filter(t => t.min <= totalDasar).pop();
   return cocok && cocok.harga < km.harga ? cocok : null;
 }
-// Keranjang digabung dengan data produk terbaru (nama & harga)
 /* Promo bersyarat: p.promoSyarat = { syaratId, min, tipe, nilai, mulai, selesai, label }. Produk ini dapat diskon kalau produk lain (syaratId)
    dibeli minimal `min` (satuan terkecil, semua varian & kemasan) dalam transaksi yang sama. Harga akhir = yang paling murah dari semua aturan (tidak ditumpuk). */
 function promoSyaratInfo(p, peta) {
@@ -2419,7 +2407,7 @@ function hapusPesanan(id) {
     const p = semua.find(x => x.id === id);
     const sisa = semua.filter(x => x.id !== id);
     simpanSemuaPesanan(sisa);
-    if (p && p.pelangganId) { // ringkasan pelanggan ikut diperbarui
+    if (p && p.pelangganId) {
       const daftar = ambilPelanggan();
       const c = daftar.find(x => x.id === p.pelangganId);
       if (c) { c.ringkasan = ringkasanPelanggan(c.id, sisa); simpanPelanggan(daftar); }
@@ -2427,7 +2415,6 @@ function hapusPesanan(id) {
   });
 }
 
-/* Rekap produksi */
 const URUTAN_UKURAN = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '2XL', 'XXXL', '3XL', '4XL', '5XL'];
 function urutUkuran(a, b) {
   const posisi = u => { const n = URUTAN_UKURAN.indexOf(u.toUpperCase()); return n < 0 ? 99 : n; };
@@ -2495,7 +2482,6 @@ function buatRekap(mulai, selesai, f = {}) {
   };
 }
 
-/* Utilitas tampilan */
 const rupiah = n => 'Rp ' + Number(n).toLocaleString('id-ID');
 const tanggal = iso => new Date(iso).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
 const tanggalSaja = iso => new Date(iso).toLocaleDateString('id-ID', { dateStyle: 'medium' });
@@ -2505,43 +2491,6 @@ const VERSI = 'v0.3.39'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
 const RIWAYAT_VERSI = [
   ['v0.3.39', 'Riwayat Pesanan menampilkan isi pesanan ASLI (semua yang dipesan pelanggan) dengan tanda barang yang belum terpenuhi; Rincian memuat kolom Dipesan / Terpenuhi, total asli, dan nomor INV lanjutannya. Pesanan baru yang dipisah menyimpan salinan aslinya; pesanan lama direkonstruksi dari INV lanjutan.'],
   ['v0.3.38', 'Nota: tulisan LUNAS / BELUM LUNAS / TEMPO dihapus; nota pelanggan boleh dicetak 2x tanpa tanda, cetakan ke-3 dst. bertanda NOTA COPY. History: tombol Rincian dan Cetak sejajar, kolom Barang satu baris rapi (terpotong …, lengkap di Rincian).'],
-  ['v0.3.37', 'Batas bawah harga bawaan dipindah ke Produk → Harga, dan diskon seluruh toko ke Produk → Promo (tidak lagi di Pengaturan). History: tombol Rincian (pop-up) di Riwayat Pesanan, History Nota Selesai, dan History Pembelian.'],
-  ['v0.3.36', 'Pengaturan: form dibagi 4 kelompok kolom (Identitas toko, Nota & struk, Harga & diskon, Printer) agar memakai lebar layar. Seluruh isian dan tombol di Admin diseragamkan (tinggi, huruf, sudut).'],
-  ['v0.3.35', 'Semua toolbar admin (Produk, Stok, Harga, Promo, pencarian, filter riwayat) diseragamkan: tombol, pilihan, kolom cari, dan input berkas sama tinggi dan sama ukuran huruf.'],
-  ['v0.3.34', 'Stok: saat tombol Isi stok ditekan, seluruh baris produk itu diberi warna kuning sebagai penanda yang sedang diisi; warna hilang saat pop-up ditutup.'],
-  ['v0.3.33', 'Tabel Stok dibuat seperti lembar kerja: garis hitam tegas, isi rata tengah, tanpa kotak abu-abu pada judul.'],
-  ['v0.3.32', 'Stok: kolom Foto ditambahkan; tombol Isi/Ubah kode dihapus (kode diatur lewat Edit produk); garis tebal pemisah antar produk. Kolom pencarian dipindah ke paling kanan di Stok, Harga, Promo, dan Buku Mutasi.'],
-  ['v0.3.31', 'Kasir: rekomendasi produk saat mengetik (panah/Enter/klik); pilihan warna jadi pop-up seperti katalog; daftar barang di bawah Tambah barang; tampilan dipadatkan; halaman tidak bergeser, hanya daftar barang yang digulir.'],
-  ['v0.3.30', 'Daftar Produk: kolom Harga jual (judul dan isi) dikembalikan rata kiri.'],
-  ['v0.3.29', 'Katalog: pilihan satuan dipindah ke pop-up tambah (kartu lebih rapi); 5 produk per baris; daftar produk & stok di Admin otomatis memuat lanjutan saat digulir ke bawah.'],
-  ['v0.3.28', 'Daftar Produk: tombol Export semua / Export tersaring (sesuai kategori & pencarian); pencarian dipindah ke paling kanan; kolom Harga jual rata kanan sejajar dengan judulnya.'],
-  ['v0.3.27', 'Admin dirapikan: toolbar Produk, Stok, Harga, Promo satu baris dengan filter kategori; form Tambah Produk dua kolom; header tabel menetap saat digulir; Pembelian dua kolom (riwayat hanya di History Pembelian); History Pesanan dan History Pembelian berbentuk tabel dan bisa dicetak.'],
-  ['v0.3.26', 'Kolom Urutan: ikon geser dan tombol ⤒ ▲ ▼ dijadikan satu baris.'],
-  ['v0.3.25', 'Daftar Produk: filter "Semua produk / tampil / disembunyikan" diganti filter kategori (dengan jumlah produk). Urutan produk bisa diatur di dalam satu kategori.'],
-  ['v0.3.24', 'Daftar Produk: Warna dan Ukuran dipisah jadi dua kolom. Kolom Ukuran hanya muncul bila ada produk yang memakai ukuran.'],
-  ['v0.3.23', 'Area admin dilebarkan mengikuti layar dan kolom Daftar Produk diatur (harga tidak terpotong, warna lebih lebar) sehingga baris tidak memanjang ke bawah; kolom Urutan tidak terpotong lagi.'],
-  ['v0.3.22', 'Daftar Produk: kolom terpisah Modal, Batas jual, Harga jual (keterangan modal + % dihapus); daftar warna panjang bisa dibuka lewat "lanjutkan"; keterangan cara mengatur urutan dihapus.'],
-  ['v0.3.21', 'Pilihan "Aksi…" di Daftar Produk diganti "Kelola…" (judul kolom juga Kelola).'],
-  ['v0.3.20', 'Aksi di Daftar Produk berupa pilihan (dropdown): Edit, Barcode, Pin, Sembunyikan, Hapus.'],
-  ['v0.3.19', 'Tombol Aksi di Daftar Produk disembunyikan dalam menu ⋯ Aksi; klik untuk menampilkan Edit, Barcode, Pin, Sembunyikan, Hapus.'],
-  ['v0.3.18', 'Kolom Urutan dipindah ke paling kanan. Tombol 🏷 Barcode di Daftar Produk membuka dialog kode dan cetak label barcode.'],
-  ['v0.3.17', 'Urutan produk di katalog bisa diatur manual: di Daftar Produk seret ikon ⇅ (atau tombol ⤒ ▲ ▼). Berlaku di dalam tiap kategori dan untuk produk pin; etalase diskon / terlaris / baru tetap mengikuti aturannya. Ada tombol Kembalikan urutan awal.'],
-  ['v0.3.16', 'Nomor versi di sidebar tampil sebagai teks biasa tanpa bingkai tombol.'],
-  ['v0.3.15', 'Panduan dipindah ke menu sidebar tepat di bawah Pengaturan dan jadi hanya-baca: isinya dari README.md (ikut yang ada di GitHub), tanpa pengaturan di aplikasi.'],
-  ['v0.3.14', 'Tombol 📖 Panduan di menu admin: menampilkan README sebagai tutorial. Alamat README GitHub diisi di Pengaturan, jadi panduan ikut diperbarui saat README di GitHub diedit (tanpa unggah ulang aplikasi). Kalau GitHub tidak terjangkau memakai salinan bawaan.'],
-  ['v0.3.13', 'Kasir: pesan barcode asing diperbaiki ("sisa kode tidak dikenali"). Fitur ingat barcode: pilih warna sekali, scan berikutnya langsung masuk ke warna itu; daftar barcode yang diingat bisa dihapus di dialog Kode.'],
-  ['v0.3.12', 'Kasir mengenali kode otomatis per warna (mis. 50298-PINK), kode supplier (5029820pink / 502982003 = kode 50298, isi 20, warna) dan barcode asing yang diawali kode barang. Kode warna supplier diisi di dialog Kode. Pembuat barcode sendiri: cetak label Code 128 per warna, serta tombol Kode otomatis di menu Stok.'],
-  ['v0.3.11', 'Kolom Kode ditambahkan di semua tabel yang memuat produk/item: Daftar Produk, rincian stok & kartu pesanan, edit pesanan, retur, rincian modal laporan, draf & riwayat pembelian, retur supplier, statistik, opname, dan mutasi stok.'],
-  ['v0.3.10', 'Tabel Harga dan Promo: tambah kolom Kode item.'],
-  ['v0.3.9', 'Produk dipisah: menu Produk hanya pengaturan produk (nama, kode, satuan, foto, warna). Sub menu baru Harga (modal, batas bawah, harga jual, harga bertingkat) dan Promo (diskon, promo bersyarat). Harga per pak/dus dibuang dari form: dihitung otomatis dari harga satuan & harga bertingkat. Produk baru tanpa harga disembunyikan sampai diberi harga.'],
-  ['v0.3.8', 'History memakai tab di atas (Riwayat Pesanan, History Nota Selesai, History Pembelian). Isi dus bisa dimasukkan dalam pak (mis. 1 dus isi 100 pak, 1 pak isi 20 = 2.000), otomatis dikonversi.'],
-  ['v0.3.7', 'Tambah Produk kembali jadi sub menu di dalam menu Produk (tab Daftar Produk / Tambah Produk).'],
-  ['v0.3.6', 'Katalog memuat produk berikutnya otomatis saat digulir ke bawah. Menu Admin: Tambah Produk jadi menu sendiri; Laporan jadi menu sendiri dengan tab Keuangan, Statistik Pengunjung, Rekap Pesanan, Mutasi Stok.'],
-  ['v0.3.5', 'Tampilan Jelas dikembalikan seperti semula: hanya nama produk dan total yang tebal.'],
-  ['v0.3.4', 'Cetak langsung Bluetooth sekarang mengikuti pilihan tampilan nota: Klasik (huruf mesin ketik, garis putus-putus), Jelas (huruf tebal), Ringkas (satu baris per barang, rapat).'],
-  ['v0.3.3', 'Tanda air foto katalog lebih besar; header tetap di atas saat digulir; laporan margin baru: kolom Modal batch & Laba batch (modal per baris pembelian pcs/pak/dus/roll, satuan kecil diambil dulu baru dus).'],
-  ['v0.3.2', 'Tanda air kecil nama/logo toko di pojok kanan bawah setiap foto katalog (kartu produk dan tampilan foto besar).'],
-  ['v0.3.1', 'Awal v0.3: nota pelanggan dicetak 1x (cetak berikutnya NOTA COPY); pelunasan dengan cara bayar (Transfer/Tunai/QRIS/Lainnya) + tanggal + catatan; ditambah semua fitur v0.2 (kasir panel warna, modal dari pembelian terakhir, rincian modal, retur supplier tanpa pembatalan pembelian, cash bayar nanti, tamu vs admin).']
 ];
 const bisaBelumLunas = p => Boolean(p.pembayaran && (p.pembayaran.metode === 'Tempo' || p.pembayaran.nanti));
 const belumLunas = p => bisaBelumLunas(p) && !p.pembayaran.lunas;
@@ -2736,7 +2685,6 @@ function htmlNota(p, jenis = p.status === 'Selesai' ? 'asli' : 'order', ukuranPa
   return `<div class="nota-${u === 'a5' ? 'a5' : 'a4'} ber-wm tema-${temaNota(toko)}">${wm}${htmlNotaBiasa(p, toko, jenis)}</div>`;
 }
 
-// Ukuran kertas cetak mengikuti pilihan di Pengaturan Toko
 const HALAMAN = { a4: 'size: A4; margin: 12mm', a5: 'size: A5; margin: 10mm' };
 // Struk: lebar tetap, tinggi dihitung dari isi nota (browser tidak mendukung tinggi "auto")
 function aturHalamanCetak(elStruk, ukuranPaksa = null) {
@@ -3131,7 +3079,6 @@ const panelWarna = p => {
   atur(); window.addEventListener('resize', atur); window.addEventListener('load', atur);
   if (h && window.ResizeObserver) new ResizeObserver(atur).observe(h);
 })();
-// Tanda air toko (kecil, pojok kanan bawah) di setiap foto katalog
 const wmFoto = () => { const t = ambilToko(); return `<span class="wm-foto">${t.logo ? `<img src="${aman(t.logo)}" alt="">` : ''}${aman(t.nama || '')}</span>`; };
 const kartuProduk = p => `
     <article class="kartu produk">
@@ -3164,7 +3111,6 @@ const cocokCari = (p, kata) => {
 function tampilKatalogInti() {
   idPromo = new Set();
   const semuaProduk = lihatProdukKatalog();
-  // Tab kategori (hanya jika ada 2 kategori atau lebih)
   const kategori = daftarKategori().filter(k => semuaProduk.some(p => kunciKat(p.kategori || '') === kunciKat(k)));
   if (filterKat && !kategori.includes(filterKat)) filterKat = '';
   elChip.hidden = kategori.length < 2;
@@ -3270,7 +3216,6 @@ elKatalog.addEventListener('click', async e => {
     return tampilKatalog();
   }
 });
-// Dipanggil dari tombol Bagikan di pop-up foto
 async function bagikanProduk(idProduk) {
   const pr = cariProdukId(idProduk);
   if (!pr) return;
@@ -3285,7 +3230,6 @@ async function bagikanProduk(idProduk) {
   catch { prompt('Salin tautan produk ini:', lengkap); }
 }
 
-// Pencarian & tab kategori
 let waktuCari;
 const jalankanCari = () => { cariKat = elCari.value; tampilKatalog(); };
 elCari.addEventListener('input', () => { clearTimeout(waktuCari); waktuCari = setTimeout(jalankanCari, 200); });
@@ -3324,7 +3268,6 @@ function tampilKeranjang() {
   const baris = krj.map((k, n) => ({ n, i: itemDariKeranjang(k, petaKrj, true) })).filter(x => x.i);
   const items = baris.map(x => x.i);
 
-  // Update tombol float
   const totalQty = items.reduce((t, i) => t + i.qty, 0);
   btnFloat.hidden = totalQty === 0;
   angkaFloat.textContent = totalQty;
@@ -3546,7 +3489,6 @@ form.addEventListener('submit', async e => {
   tampilPesan(`Pesanan <strong>${p.nomor}</strong> tersimpan untuk ${aman(p.namaPelanggan)} (${aman(p.pelangganKode)}). <button type="button" class="kecil" data-lihat="${aman(p.id)}">Lihat nota order</button>${urlWA ? ` <a class="tombol-wa kecil" href="${aman(urlWA)}" target="_blank" rel="noopener">💬 Kirim pesanan ke WhatsApp</a>` : ''}`, 'sukses');
 });
 
-// Event buka dialog keranjang
 btnFloat.addEventListener('click', () => {
   dialogKeranjang.showModal();
 });
@@ -3682,7 +3624,6 @@ const elRekap = document.getElementById('rekap');
 let rentangRekap = null;
 let rekapTerakhir = null;
 
-// --- FITUR IMPORT / RESTOCK CSV ---
 const fileImportCsv = document.getElementById('fileImportCsv');
 // Baca CSV: pemisah koma / titik koma / tab (Excel Indonesia memakai titik koma), tanda kutip, dan BOM
 function bacaCsv(teks) {
@@ -3930,7 +3871,6 @@ if (fileImportCsv) {
     else { const reader = new FileReader(); reader.onload = () => jalan(bacaCsv(String(reader.result))); reader.readAsText(file); }
   });
 }
-// --- AKHIR FITUR IMPORT / RESTOCK CSV ---
 
 function infoBelumAdaPesanan() {
   const pcs = ambilKeranjang().length;
@@ -4219,7 +4159,7 @@ function tampilPesanan() {
   tampilRekap();
   tampilKeuangan();
   tampilDaftarPesanan();
-  if (typeof tampilPelanggan === 'function') tampilPelanggan(); // ringkasan pelanggan ikut diperbarui
+  if (typeof tampilPelanggan === 'function') tampilPelanggan();
 }
 elCariPesanan.addEventListener('input', () => { batasPesanan = 30; tampilDaftarPesanan(); });
 document.getElementById('btnCariPesanan').addEventListener('click', tampilDaftarPesanan);
@@ -4354,7 +4294,6 @@ for (const [jenis, idDaftar, idCari] of [['harga', 'daftarHarga', 'cariHarga'], 
   });
 }
 
-/* ---- Stok produk (terpisah dari deskripsi produk) ---- */
 const elDaftarStok = document.getElementById('daftarStok');
 const elCariStok = document.getElementById('cariStok');
 const dialogStok = document.getElementById('dialogStok');
@@ -4754,7 +4693,6 @@ function cetakNota(denganStempel) {
 window.addEventListener('afterprint', () => { document.body.classList.remove('cetak-nota'); if (menungguCatat) { const m = menungguCatat; menungguCatat = null; catatCetakNota(m); } if (judulAsli !== null) { document.title = judulAsli; judulAsli = null; } });
 
 
-/* ---- Edit pesanan: jumlah, harga, catatan, tambah/hapus barang, data pelanggan ---- */
 const dialogEdit = document.getElementById('dialogEditPesanan');
 const formEdit = document.getElementById('formEditPesanan');
 let draf = null; // { id, items: [{ ...item, __asal: indeks lama | null }] }
@@ -5247,7 +5185,7 @@ elProduk.addEventListener('change', e => {   // pilihan Aksi per produk: dijalan
 elProduk.addEventListener('dragstart', e => {
   const g = e.target.closest && e.target.closest('[data-geser-id]'); if (!g) return;
   idGeser = g.dataset.geserId; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', idGeser);
-  const tr = g.closest('tr'); if (tr) { try { e.dataTransfer.setDragImage(tr, 10, 10); } catch (x) { /* abaikan */ } tr.classList.add('sedang-geser'); }
+  const tr = g.closest('tr'); if (tr) { try { e.dataTransfer.setDragImage(tr, 10, 10); } catch (x) { } tr.classList.add('sedang-geser'); }
 });
 elProduk.addEventListener('dragover', e => {
   if (!idGeser) return; const tr = e.target.closest('tr[data-baris]'); if (!tr) return;
@@ -5478,14 +5416,13 @@ formProduk.addEventListener('submit', async e => {
 });
 
 document.getElementById('btnBatal').addEventListener('click', () => { kosongkanForm(); tampilProduk(); });
-elPesanan.addEventListener('click', e => { // ganti tab daftar pesanan
+elPesanan.addEventListener('click', e => {
   const t = e.target.closest('[data-tab]');
   if (!t || t.dataset.tab === tabPesanan) return;
   tabPesanan = t.dataset.tab; batasPesanan = 30; tampilDaftarPesanan();
 });
 window.addEventListener('storage', () => { tampilPesanan(); tampilProduk(); tampilKategori(); tampilSatuan(); tampilLisensi(); });
 
-/* ---- Kategori produk ---- */
 const formKategori = document.getElementById('formKategori');
 const elDaftarKategori = document.getElementById('daftarKategori');
 
@@ -5563,7 +5500,6 @@ elDaftarKategori.addEventListener('click', e => {
   }
 });
 
-/* ---- Satuan Produk ---- */
 const formSatuan = document.getElementById('formSatuan');
 const elDaftarSatuan = document.getElementById('daftarSatuan');
 function pilihSatuanForm(nilai) {
@@ -5843,7 +5779,6 @@ document.getElementById('tabPeriode').addEventListener('click', e => {
   tampilKeuangan();
 });
 
-/* ---- Pelanggan ---- */
 const formPlg = document.getElementById('formPelanggan');
 const elKembarPlg = document.getElementById('kembarPelanggan');
 const elDaftarPlg = document.getElementById('daftarPelanggan');
@@ -5946,7 +5881,6 @@ for (const el of [elDaftarPlg, elKembarPlg]) el.addEventListener('click', e => {
 elCariPlg.addEventListener('input', () => { batasPlg = 50; tampilPelanggan(); });
 document.getElementById('btnCariPelanggan').addEventListener('click', tampilPelanggan);
 
-/* ---- Info lisensi & tenant (hanya tampilan; penegakan di server) ---- */
 function tampilLisensi() {
   const t = ambilToko(), l = infoLisensi();
   const teks = l.status === 'trial'
@@ -5956,7 +5890,6 @@ function tampilLisensi() {
   el.innerHTML = `<small>ID toko (tenant): <strong>${aman(t.tenantId)}</strong> · Lisensi: <strong class="${l.aktif ? '' : 'habis'}">${aman(teks)}</strong></small>`;
 }
 
-/* ---- Pemindahan foto lama (di database) ke R2 ---- */
 const elBarisR2 = document.getElementById('barisR2');
 const elInfoR2 = document.getElementById('infoR2');
 const hitungFotoLokal = () => lihatProduk().reduce((n, p) => n + [p.gambar, ...(p.galeri || [])].filter(adalahFotoLokal).length, 0);
@@ -6114,7 +6047,6 @@ gambarLogo();
 gambarStempel();
 
 bukaNotaAdmin = bukaNota;
-/* ---- Menu Pembelian ---- */
 const formBeli = document.getElementById('formPembelian');
 let drafBeli = { items: [], biaya: [] };
 let batasBeli = 30;
@@ -6277,7 +6209,6 @@ document.getElementById('detailPembelian').addEventListener('toggle', e => {
   if (awan && !pembelianSiap) awan.muatPembelian().then(tampilPembelian).catch(err => alert('Riwayat pembelian gagal dimuat: ' + (err.code || err.message)));
   tampilPembelian();
 });
-/* ---- Menu History ---- */
 const elHis = document.getElementById('isiHistory');
 const batasHis = { nota: 60, pesanan: 60, beli: 60 };
 const HIS_MAKS_KELOMPOK = 150;
@@ -6434,7 +6365,6 @@ perbaruiJudul = () => {
   const logo = document.getElementById('logoHeader');
   logo.hidden = !ambilToko().logo;
   if (ambilToko().logo) logo.src = ambilToko().logo;
-  // Logo toko juga dipakai sebagai ikon di tab browser
   const ikon = document.getElementById('ikonTab');
   const sumber = ambilToko().logo || ambilToko().logoBW;
   if (ikon) {
@@ -6488,7 +6418,6 @@ btnLogout.addEventListener('click', async () => {
   await firebase.auth().signOut();
 });
 
-/* ---- Admin: tampilan statistik pengunjung ---- */
 async function muatStatistik() {
   const el = document.getElementById('statistik');
   el.innerHTML = '<p class="redup">Memuat…</p>';
@@ -6569,7 +6498,7 @@ function beritahuPesananBaru(baru, teksLain) {
       const nt = new Notification(ambilToko().nama || 'Pesanan baru', { body: teks, icon: ambilToko().logo || undefined, tag: 'pesanan-baru' });
       nt.onclick = () => { window.focus(); location.hash = '#admin'; nt.close(); };
     }
-  } catch (e) { /* abaikan */ }
+  } catch (e) { }
 }
 function cekPesananBaru() {
   if (!userAdmin) return;
@@ -6578,9 +6507,9 @@ function cekPesananBaru() {
   if (pesananDikenal === null) {
     pesananDikenal = new Set(semua.map(p => p.id));
     let terakhir = '';
-    try { terakhir = localStorage.getItem('app_admin_terakhir') || ''; } catch (e) { /* abaikan */ }
+    try { terakhir = localStorage.getItem('app_admin_terakhir') || ''; } catch (e) { }
     const tertinggal = terakhir ? semua.filter(p => p.dibuat > terakhir && !milikPerangkat(p)) : [];
-    try { localStorage.setItem('app_admin_terakhir', sekarang); } catch (e) { /* abaikan */ }
+    try { localStorage.setItem('app_admin_terakhir', sekarang); } catch (e) { }
     perbaruiLencana();
     if (tertinggal.length) beritahuPesananBaru(tertinggal, `${tertinggal.length} pesanan baru masuk sejak terakhir Anda membuka admin`);
     return;
@@ -6589,7 +6518,7 @@ function cekPesananBaru() {
   semua.forEach(p => pesananDikenal.add(p.id));
   perbaruiLencana();
   const dariLuar = baru.filter(p => !milikPerangkat(p));
-  try { localStorage.setItem('app_admin_terakhir', sekarang); } catch (e) { /* abaikan */ }
+  try { localStorage.setItem('app_admin_terakhir', sekarang); } catch (e) { }
   if (dariLuar.length) beritahuPesananBaru(dariLuar);
 }
 function infoIzinNotif() {
@@ -6600,9 +6529,9 @@ function infoIzinNotif() {
   b.textContent = izin === 'granted' ? '🔔 Notifikasi browser aktif' : '🔔 Aktifkan notifikasi browser';
   i.textContent = izin === 'denied' ? 'Diblokir di pengaturan browser. Izinkan lewat ikon gembok di address bar.' : 'Notifikasi hanya bekerja selama halaman ini terbuka.';
 }
-document.getElementById('btnNotif').addEventListener('click', async () => { try { await Notification.requestPermission(); } catch (e) { /* abaikan */ } infoIzinNotif(); });
-try { document.getElementById('cekSuara').checked = localStorage.getItem('app_notif_suara') !== '0'; } catch (e) { /* abaikan */ }
-document.getElementById('cekSuara').addEventListener('change', e => { try { localStorage.setItem('app_notif_suara', e.target.checked ? '1' : '0'); } catch (err) { /* abaikan */ } if (e.target.checked) bunyiNotif(); });
+document.getElementById('btnNotif').addEventListener('click', async () => { try { await Notification.requestPermission(); } catch (e) { } infoIzinNotif(); });
+try { document.getElementById('cekSuara').checked = localStorage.getItem('app_notif_suara') !== '0'; } catch (e) { }
+document.getElementById('cekSuara').addEventListener('change', e => { try { localStorage.setItem('app_notif_suara', e.target.checked ? '1' : '0'); } catch (err) { } if (e.target.checked) bunyiNotif(); });
 infoIzinNotif();
 document.addEventListener('click', e => {
   if (e.target.id === 'notifTutup') document.getElementById('notifPesanan')?.remove();
@@ -6612,13 +6541,13 @@ document.addEventListener('click', e => {
     pilihGrupAdmin('pesanan'); if (window.__bukaPesananBaru) window.__bukaPesananBaru();
   }
 });
-window.addEventListener('pagehide', () => { if (userAdmin) { try { localStorage.setItem('app_admin_terakhir', new Date().toISOString()); } catch (e) { /* abaikan */ } } });
+window.addEventListener('pagehide', () => { if (userAdmin) { try { localStorage.setItem('app_admin_terakhir', new Date().toISOString()); } catch (e) { } } });
 
 function pasangStatusAuth() {
   if (typeof firebase === 'undefined' || !firebase.apps.length) return;
   firebase.auth().onAuthStateChanged(user => {
     userAdmin = user;
-    if (user) { try { localStorage.setItem('app_abaikan_stat', '1'); } catch (e) { /* abaikan */ } } // perangkat admin tidak dihitung
+    if (user) { try { localStorage.setItem('app_abaikan_stat', '1'); } catch (e) { } } // perangkat admin tidak dihitung
     if (user && awan.modeBaca) awan.migrasi(); // admin login: pindahkan data format lama sekali
     pesananDikenal = null;
     if (user) { cekPesananBaru(); perbaruiTerlaris(); } else perbaruiLencana();
@@ -6685,11 +6614,11 @@ async function muatPanduan() {
       clearTimeout(t);
       const md = await res.text();
       if (!res.ok || !md.trim() || /^\s*<(!doctype|html)/i.test(md)) throw new Error('bukan README');
-      try { localStorage.setItem('app_panduan', md); } catch (e) { /* abaikan */ }
+      try { localStorage.setItem('app_panduan', md); } catch (e) { }
       return tampil(md, url === 'README.md' ? 'README.md di GitHub (ikut versi terpasang)' : 'Dari GitHub');
     } catch (err) { /* coba sumber berikutnya */ }
   }
-  let simpan = ''; try { simpan = localStorage.getItem('app_panduan') || ''; } catch (e) { /* abaikan */ }
+  let simpan = ''; try { simpan = localStorage.getItem('app_panduan') || ''; } catch (e) { }
   tampil(simpan || bawaan, simpan ? 'README tidak terjangkau, memakai salinan terakhir yang pernah dimuat' : 'Salinan bawaan aplikasi');
 }
 function bukaPanduan() { const d = document.getElementById('dialogPanduan'); if (!d.open) d.showModal(); muatPanduan(); }
@@ -6707,7 +6636,6 @@ const GRUP_ADMIN = [
   ['history', 'History', ['detailHistory'], ['Riwayat Pesanan', 'History Nota Selesai', 'History Pembelian']],
   ['pengaturan', 'Pengaturan', ['detailToko']]
 ];
-/* ---- Buku mutasi stok (tampilan) ---- */
 const namaVarMut = i => [i.warna && i.warna.toLowerCase() !== 'universal' ? i.warna : '', i.ukuran].filter(Boolean).join(' ');
 let dataMutasi = null;
 let mutasiSejak = '';
@@ -6740,7 +6668,7 @@ document.getElementById('mMuat').addEventListener('click', muatMutasi);
 ['mJenis', 'mDari', 'mSampai'].forEach(i => document.getElementById(i).addEventListener('change', gambarMutasi));
 document.getElementById('mDari').addEventListener('change', e => { const v = e.target.value; if (v && dataMutasi && v < mutasiSejak) muatMutasi(); });
 let grupAdmin = 'pesanan';
-try { const g = localStorage.getItem('app_admin_grup'); if (GRUP_ADMIN.some(x => x[0] === g)) grupAdmin = g; } catch (e) { /* abaikan */ }
+try { const g = localStorage.getItem('app_admin_grup'); if (GRUP_ADMIN.some(x => x[0] === g)) grupAdmin = g; } catch (e) { }
 let subAdmin = {};
 try { subAdmin = JSON.parse(localStorage.getItem('app_admin_sub') || '{}') || {}; } catch (e) { subAdmin = {}; }
 function pilihGrupAdmin(id, sub) {
@@ -6751,7 +6679,7 @@ function pilihGrupAdmin(id, sub) {
     if (sub !== undefined) subAdmin[id] = sub;
     if (!(subAdmin[id] >= 0 && subAdmin[id] < grup[3].length)) subAdmin[id] = 0;
   }
-  try { localStorage.setItem('app_admin_grup', id); localStorage.setItem('app_admin_sub', JSON.stringify(subAdmin)); } catch (e) { /* abaikan */ }
+  try { localStorage.setItem('app_admin_grup', id); localStorage.setItem('app_admin_sub', JSON.stringify(subAdmin)); } catch (e) { }
   for (const [g, , ids, namaTab] of GRUP_ADMIN) {
     const aktif = g === id;
     ids.forEach((d, n) => {
@@ -6823,7 +6751,7 @@ function kasirPesan(teks, jenis) {
   if (kEl('dialogVarianKasir').open) { const pp = kEl('kPanelPesan'); pp.textContent = teks || ''; pp.className = 'kasir-pesan' + (jenis ? ' ' + jenis : ''); }
 }
 function tutupPanelKasir() { kEl('kPanel').innerHTML = ''; kEl('kPanelPesan').textContent = ''; if (kEl('dialogVarianKasir').open) kEl('dialogVarianKasir').close(); }
-const kasirBunyi = ok => { try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.connect(g); g.connect(a.destination); o.frequency.value = ok ? 880 : 220; g.gain.value = .08; o.start(); o.stop(a.currentTime + (ok ? .08 : .25)); } catch (e) { /* abaikan */ } };
+const kasirBunyi = ok => { try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.connect(g); g.connect(a.destination); o.frequency.value = ok ? 880 : 220; g.gain.value = .08; o.start(); o.stop(a.currentTime + (ok ? .08 : .25)); } catch (e) { } };
 const labelVarianKasir = w => [w.nama && w.nama.toLowerCase() !== 'universal' ? w.nama : '', w.ukuran].filter(Boolean).join(' ');
 function kasirTambah(p, w, qty = 1, kem = 'satuan') {
   const kms = daftarKemasan(p, true);
@@ -7144,9 +7072,7 @@ function pasangKasir() {
   }));
   kEl('kBayar').addEventListener('click', kasirBayar);
   kEl('kKosong').addEventListener('click', () => { if (!kasirKeranjang.length || confirm('Kosongkan keranjang kasir?')) { kasirKeranjang = []; kasirGambar(); kasirPesan(''); kEl('kScan').focus(); } });
-  // setelah nota ditutup, kembali ke kolom scan
   kEl('kScan') && document.getElementById('dialogNota').addEventListener('close', () => { if (location.hash === '#kasir') setTimeout(() => kEl('kScan').focus(), 50); });
-  // kamera
   let aliran = null, jalan = false, terakhir = { kode: '', t: 0 };
   const tutupKamera = () => { jalan = false; if (aliran) aliran.getTracks().forEach(t => t.stop()); aliran = null; if (kEl('dialogKamera').open) kEl('dialogKamera').close(); kEl('kScan').focus(); };
   kEl('kTutupKamera').addEventListener('click', tutupKamera);
@@ -7455,7 +7381,6 @@ async function escposGambar(p, toko, jenis) {
   return new Uint8Array(hasil);
 }
 const escposNota = (p, toko, jenis) => modeCetakBT() === 'teks' ? escposTeks(p, toko, jenis) : escposGambar(p, toko, jenis);
-/* Tombol tes di Pengaturan */
 (() => {
   const pm = document.getElementById('pilihModeBT');
   if (pm) { pm.value = modeCetakBT(); pm.addEventListener('change', () => { try { localStorage.setItem('app_mode_bt', pm.value); } catch (e) {} }); }
