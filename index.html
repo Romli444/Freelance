@@ -261,9 +261,21 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e5e8ec; verti
 .admin-isi > details.kartu.grup-sembunyi { display: none; }
 .tombol-link { display: inline-block; background: var(--tema); color: #fff; padding: 8px 14px; border-radius: 8px; text-decoration: none; }
 .kasir-tata { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
-.kasir-scan { display: flex; gap: 6px; }
+.kasir-scan { display: flex; gap: 6px; position: relative; }
+.kasir-saran { position: absolute; top: 100%; left: 0; right: 0; z-index: 30; background: #fff; border: 1px solid #c5cfdd; border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.14); margin-top: 2px; max-height: 320px; overflow-y: auto; }
+.kasir-saran button { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 8px; text-align: left; border: 0; border-bottom: 1px solid #eef1f5; border-radius: 0; background: #fff; padding: 7px 10px; margin: 0; font-size: .92rem; }
+.kasir-saran button:last-child { border-bottom: 0; }
+.kasir-saran button.aktif, .kasir-saran button:hover { background: #e8f0fb; }
+.kasir-saran small { color: #667085; white-space: nowrap; }
+.kasir-tata h2 { font-size: 1rem; margin: 0 0 6px; }
+.kasir-judul-daftar { margin-top: 8px !important; }
+#dialogVarianKasir { width: min(460px, 94vw); padding: 12px 14px; }
+#dialogVarianKasir .kp-bar { top: 0; }
+#dialogVarianKasir .kasir-pesan:empty { display: none; }
+#dialogVarianKasir .kasir-panel { border: 0; padding: 0; background: transparent; }
+#dialogVarianKasir .kp-bar { background: #fff; }
 .kasir-scan input { flex: 1; font-size: 1.15rem; padding: 12px; margin: 0; }
-.kasir-pesan { min-height: 1.4em; font-weight: 600; margin: 6px 0; }
+.kasir-pesan { min-height: 1.2em; font-weight: 600; margin: 4px 0; font-size: .9rem; }
 .kasir-pesan.salah { color: #b42318; }
 .kasir-pesan.baik { color: #067647; }
 .rincian-modal { margin: 8px 0; } .rincian-modal summary { cursor: pointer; font-weight: 600; }
@@ -283,6 +295,27 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e5e8ec; verti
 .kasir-bayar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 .kasir-kembali { font-weight: 700; color: #067647; text-align: right; margin: 0 0 8px; min-height: 1.2em; }
 @media (max-width: 899px) { .kasir-tata { grid-template-columns: minmax(0, 1fr); } }
+/* Layar lebar: halaman kasir tidak ikut bergeser, hanya daftar barang yang digulir; tampilan dipadatkan */
+@media (min-width: 900px) {
+  #viewKasir { max-width: 1400px; height: calc(100vh - var(--tinggi-header, 56px)); box-sizing: border-box; overflow: hidden; padding-top: 10px; padding-bottom: 10px; }
+  #viewKasir #kasirIsi { height: 100%; }
+  .kasir-tata { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: stretch; min-height: 0; gap: 12px; }
+  .kasir-kiri, .kasir-kanan { display: flex; flex-direction: column; min-height: 0; height: 100%; box-sizing: border-box; padding: 12px 14px; }
+  .kasir-kanan { overflow-y: auto; }
+  .kasir-daftar { flex: 1 1 auto; min-height: 0; overflow-y: auto; border-top: 1px solid #e5e8ec; }
+  #kHasil { max-height: 30vh; overflow-y: auto; }
+  .kasir-baris { grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; padding: 4px 6px 4px 0; font-size: .88rem; }
+  .kasir-baris > div:first-child { order: 1; }
+  .kasir-baris .kb-aksi { order: 2; grid-column: auto; flex-wrap: nowrap; }
+  .kasir-baris > .angka { order: 3; min-width: 92px; text-align: right; }
+  .kasir-baris > div[style] { order: 4; }
+}
+.kasir-baris input { padding: 3px 5px !important; font-size: .88rem; }
+.kasir-baris input[type=number] { width: 58px; }
+.kasir-baris input.kb-harga { width: 92px; }
+.kasir-baris button.kecil { padding: 2px 8px; }
+.kasir-kanan label, .kasir-kanan .pilih-plg { font-size: .9rem; }
+.kasir-kanan input:not([type=radio]) { padding: 6px 8px; }
 .admin-judul { margin: 0 0 10px; font-size: 1.15rem; }
 .tab-bar { display: flex; gap: 2px; border-bottom: 1px solid #d9dde3; margin: 0 0 12px; overflow-x: auto; white-space: nowrap; }
 .tab-bar button { border: 0; background: none; padding: 10px 12px; border-bottom: 2px solid transparent; color: #667085; font-size: .88rem; cursor: pointer; margin: 0; border-radius: 0; }
@@ -567,14 +600,16 @@ button.bagikan:hover { background: #f2f4f7; }
         <input id="kScan" type="text" inputmode="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Scan barcode, atau ketik kode / nama produk lalu Enter" aria-label="Scan atau ketik kode produk">
         <button type="button" class="utama" id="kTambah">Tambah</button>
         <button type="button" id="kKamera" title="Scan dengan kamera HP/laptop">📷</button>
+        <div id="kSaran" class="kasir-saran" role="listbox" hidden></div>
       </div>
       <p class="redup"><small>Alat scan barcode (USB/Bluetooth) langsung bisa dipakai: arahkan kursor ke kolom ini lalu scan. Untuk jumlah banyak ketik <b>3*kode</b> (contoh: <code>3*KRT-001</code>).</small></p>
       <div id="kPesan" role="status" class="kasir-pesan"></div>
       <div id="kHasil"></div>
+      <h2 class="kasir-judul-daftar">Daftar barang <small class="redup" id="kJumlah"></small></h2>
+      <div id="kBaris" class="kasir-daftar"></div>
     </section>
     <section class="kartu isi kasir-kanan">
-      <h2>Keranjang kasir</h2>
-      <div id="kBaris"></div>
+      <h2>Pembayaran</h2>
       <label>Pelanggan (opsional, kosong = Pelanggan Umum)<input id="kPlg" list="kDaftarPlg" autocomplete="off" placeholder="Nama pelanggan"></label>
       <datalist id="kDaftarPlg"></datalist>
       <div class="kasir-bayar">
@@ -591,6 +626,10 @@ button.bagikan:hover { background: #f2f4f7; }
       <div class="aksi"><button type="button" class="utama lebar" id="kBayar">Bayar &amp; Cetak Struk</button><button type="button" id="kKosong">Kosongkan</button></div>
     </section>
   </div>
+  <dialog id="dialogVarianKasir">
+    <div id="kPanelPesan" class="kasir-pesan" role="status"></div>
+    <div id="kPanel"></div>
+  </dialog>
   <dialog id="dialogKamera">
     <h3 style="margin-top:0">Scan dengan kamera</h3>
     <video id="kVideo" playsinline muted style="width:100%;max-width:420px;border-radius:8px;background:#000"></video>
@@ -2372,8 +2411,9 @@ const tanggal = iso => new Date(iso).toLocaleString('id-ID', { dateStyle: 'mediu
 const tanggalSaja = iso => new Date(iso).toLocaleDateString('id-ID', { dateStyle: 'medium' });
 // Pembayaran ditentukan admin saat pesanan diproses; sebelum itu belum tampil di nota
 /* Pembayaran: Cash (sudah dibayar) | Cash bayar saat barang sampai (nanti: true) | Tempo. Dua yang terakhir belum lunas sampai admin klik Tandai lunas (lunas: true). */
-const VERSI = 'v0.3.30'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
+const VERSI = 'v0.3.31'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
 const RIWAYAT_VERSI = [
+  ['v0.3.31', 'Kasir: rekomendasi produk saat mengetik (panah/Enter/klik); pilihan warna jadi pop-up seperti katalog; daftar barang di bawah Tambah barang; tampilan dipadatkan; halaman tidak bergeser, hanya daftar barang yang digulir.'],
   ['v0.3.30', 'Daftar Produk: kolom Harga jual (judul dan isi) dikembalikan rata kiri.'],
   ['v0.3.29', 'Katalog: pilihan satuan dipindah ke pop-up tambah (kartu lebih rapi); 5 produk per baris; daftar produk & stok di Admin otomatis memuat lanjutan saat digulir ke bawah.'],
   ['v0.3.28', 'Daftar Produk: tombol Export semua / Export tersaring (sesuai kategori & pencarian); pencarian dipindah ke paling kanan; kolom Harga jual rata kanan sejajar dengan judulnya.'],
@@ -6616,7 +6656,11 @@ pasangTataAdmin();
 let kasirIngat = null; // barcode asing yang sedang menunggu dipetakan ke warna: { pid, tr, teks, kem }
 let kasirKeranjang = []; // [{ productId, warna, ukuran, kemasan, qty, hargaJual? }]
 const kEl = id => document.getElementById(id);
-function kasirPesan(teks, jenis) { const el = kEl('kPesan'); el.textContent = teks || ''; el.className = 'kasir-pesan' + (jenis ? ' ' + jenis : ''); }
+function kasirPesan(teks, jenis) {
+  const el = kEl('kPesan'); el.textContent = teks || ''; el.className = 'kasir-pesan' + (jenis ? ' ' + jenis : '');
+  if (kEl('dialogVarianKasir').open) { const pp = kEl('kPanelPesan'); pp.textContent = teks || ''; pp.className = 'kasir-pesan' + (jenis ? ' ' + jenis : ''); }
+}
+function tutupPanelKasir() { kEl('kPanel').innerHTML = ''; kEl('kPanelPesan').textContent = ''; if (kEl('dialogVarianKasir').open) kEl('dialogVarianKasir').close(); }
 const kasirBunyi = ok => { try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.connect(g); g.connect(a.destination); o.frequency.value = ok ? 880 : 220; g.gain.value = .08; o.start(); o.stop(a.currentTime + (ok ? .08 : .25)); } catch (e) { /* abaikan */ } };
 const labelVarianKasir = w => [w.nama && w.nama.toLowerCase() !== 'universal' ? w.nama : '', w.ukuran].filter(Boolean).join(' ');
 function kasirTambah(p, w, qty = 1, kem = 'satuan') {
@@ -6702,8 +6746,7 @@ function kasirVarianDariTeks(p, teks) {
 function kasirPanelVarian(p, qty, kem = 'satuan', terpilih = []) {
   const varian = p.warna || [], kms = daftarKemasan(p, true);
   const urut = varian.map((w, n) => ({ w, n })).sort((a, b) => ((Number(b.w.stok) || 0) > 0) - ((Number(a.w.stok) || 0) > 0)); // yang ada stok di atas
-  kasirPesan(`${p.nama}: isi jumlah per warna / ukuran, lalu Tambah`);
-  kEl('kHasil').innerHTML = `<div class="kasir-panel" data-kpanel="${aman(p.id)}">
+  kEl('kPanel').innerHTML = `<div class="kasir-panel" data-kpanel="${aman(p.id)}">
     <div class="kp-bar"><strong>${aman(p.nama)}</strong>${labelKode(p)} <span class="kp-ringkas redup"></span>
       <span><button type="button" data-kpanel-tambah="${aman(p.id)}">Tambah ke keranjang</button> <button type="button" class="sekunder" data-kpanel-tutup="1">Tutup</button></span></div>
     ${kasirIngat && kasirIngat.pid === p.id && varian.length > 1 ? `<label class="kp-ingat" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="kpIngat" checked style="width:auto;margin:0"> Ingat barcode <b>${aman(kasirIngat.teks)}</b> untuk warna yang dipilih (isi jumlah di satu warna saja)</label>` : ''}
@@ -6711,9 +6754,10 @@ function kasirPanelVarian(p, qty, kem = 'satuan', terpilih = []) {
     ${urut.map(({ w, n }) => `<div class="kasir-hasil-baris"><span>${aman(labelVarianKasir(w) || 'Standar')} ${kodeVarian(p, w) ? `<small class="kode-barang">${aman(kodeVarian(p, w))}</small> ` : ''}<small class="redup">stok ${Number(w.stok) || 0}</small></span>
       <input type="number" class="kp-qty" data-kw="${n}" min="0" inputmode="numeric" value="${terpilih.includes(n) ? qty : ''}" placeholder="0"${(Number(w.stok) || 0) <= 0 ? ' disabled' : ''}></div>`).join('')}
     </div>`;
-  const hitung = () => { const q = [...kEl('kHasil').querySelectorAll('.kp-qty')].map(i => Math.floor(Number(i.value) || 0)).filter(x => x > 0); const r = kEl('kHasil').querySelector('.kp-ringkas'); if (r) r.textContent = q.length ? `${q.length} varian, ${q.reduce((a, b) => a + b, 0)} ${p.satuan || 'pcs'}` : ''; };
-  kEl('kHasil').querySelector('.kasir-panel').addEventListener('input', hitung); hitung();
-  const pertama = kEl('kHasil').querySelector('.kp-qty:not([disabled])'); if (pertama) pertama.focus();
+  const hitung = () => { const q = [...kEl('kPanel').querySelectorAll('.kp-qty')].map(i => Math.floor(Number(i.value) || 0)).filter(x => x > 0); const r = kEl('kPanel').querySelector('.kp-ringkas'); if (r) r.textContent = q.length ? `${q.length} varian, ${q.reduce((a, b) => a + b, 0)} ${p.satuan || 'pcs'}` : ''; };
+  kEl('kPanel').querySelector('.kasir-panel').addEventListener('input', hitung); hitung();
+  kEl('kPanelPesan').textContent = ''; if (!kEl('dialogVarianKasir').open) kEl('dialogVarianKasir').showModal();
+  const pertama = kEl('kPanel').querySelector('.kp-qty:not([disabled])'); if (pertama) pertama.focus();
 }
 function kasirPilihVarian(p, qty, kem = 'satuan', teks = '') {
   const varian = p.warna || [];
@@ -6769,6 +6813,7 @@ function kasirGambar() {
         <button type="button" class="kecil bahaya" data-khapus="${n}" aria-label="Hapus">✕</button></div>
       ${(() => { const sp = saranPecah(kasirKeranjang, n); return sp ? `<div style="grid-column:1/-1"><button type="button" class="kecil" data-kpecah="${n}" data-kpk="${aman(sp.kode)}">💡 Jadikan ${sp.jml} ${aman(sp.satuan)}${sp.sisa ? ` + ${sp.sisa} ${aman(sp.dasar)}` : ''}</button> <small class="redup">${sp.selisih < 0 ? 'lebih murah ' + rupiah(-sp.selisih) : sp.selisih > 0 ? 'lebih mahal ' + rupiah(sp.selisih) : 'harga sama'}</small></div>` : ''; })()}</div>`;
   }).join('') || '<p class="redup">Belum ada barang. Scan atau ketik kode produk.</p>';
+  kEl('kJumlah').textContent = kasirKeranjang.length ? `(${kasirKeranjang.length} baris)` : '';
   const total = kasirTotal();
   kEl('kTotal').textContent = 'Total: ' + rupiah(total);
   kasirKembalian();
@@ -6851,16 +6896,43 @@ function kasirBayar() {
   } catch (err) { kasirBunyi(false); alert(err.message); }
 }
 function pasangKasir() {
-  kEl('kScan').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const v = kEl('kScan').value; kEl('kScan').value = ''; kasirProses(v); } });
-  kEl('kTambah').addEventListener('click', () => { const v = kEl('kScan').value; kEl('kScan').value = ''; kasirProses(v); kEl('kScan').focus(); });
-  kEl('kHasil').addEventListener('click', e => {
-    if (e.target.closest('[data-kpanel-tutup]')) { kEl('kHasil').innerHTML = ''; kasirPesan(''); kEl('kScan').focus(); return; }
+  // Rekomendasi produk saat mengetik (kode scan angka panjang tidak ditampilkan sebagai rekomendasi)
+  let saranIdx = -1, saranDaftar = [];
+  const tutupSaran = () => { kEl('kSaran').hidden = true; kEl('kSaran').innerHTML = ''; saranIdx = -1; saranDaftar = []; };
+  const tandaiSaran = () => kEl('kSaran').querySelectorAll('button').forEach((b, n) => { b.classList.toggle('aktif', n === saranIdx); if (n === saranIdx) b.scrollIntoView({ block: 'nearest' }); });
+  function tampilSaran() {
+    const mentah = kEl('kScan').value.trim(), t = mentah.replace(/^\d{1,4}\s*[*xX]\s*/, '');
+    if (t.length < 2 || /^\d{8,}$/.test(t)) return tutupSaran();
+    saranDaftar = kasirCariProduk(t).slice(0, 8); saranIdx = -1;
+    if (!saranDaftar.length) return tutupSaran();
+    kEl('kSaran').innerHTML = saranDaftar.map(p => `<button type="button" role="option" data-ksaran="${aman(p.id)}"><span>${aman(p.nama)} ${labelKode(p)}</span><small>${rupiah(daftarKemasan(p)[0].harga)} / ${aman(daftarKemasan(p)[0].satuan)}</small></button>`).join('');
+    kEl('kSaran').hidden = false;
+  }
+  function pilihSaran(id) {
+    const p = lihatProduk().find(x => x.id === id); if (!p) return;
+    const m = /^(\d{1,4})\s*[*xX]\s*/.exec(kEl('kScan').value.trim()), qty = m ? Number(m[1]) : 1;
+    tutupSaran(); kEl('kScan').value = ''; kEl('kHasil').innerHTML = ''; kasirIngat = null;
+    kasirPilihVarian(p, qty);
+    if (!kEl('dialogVarianKasir').open) kEl('kScan').focus();
+  }
+  kEl('kScan').addEventListener('input', tampilSaran);
+  kEl('kScan').addEventListener('blur', () => setTimeout(tutupSaran, 150));
+  kEl('kSaran').addEventListener('mousedown', e => e.preventDefault());
+  kEl('kSaran').addEventListener('click', e => { const b = e.target.closest('[data-ksaran]'); if (b) pilihSaran(b.dataset.ksaran); });
+  kEl('kScan').addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { if (!saranDaftar.length) return; e.preventDefault(); saranIdx = (saranIdx + (e.key === 'ArrowDown' ? 1 : -1) + saranDaftar.length) % saranDaftar.length; return tandaiSaran(); }
+    if (e.key === 'Escape') return tutupSaran();
+    if (e.key === 'Enter') { e.preventDefault(); if (saranIdx >= 0 && saranDaftar[saranIdx]) return pilihSaran(saranDaftar[saranIdx].id); const v = kEl('kScan').value; kEl('kScan').value = ''; tutupSaran(); kasirProses(v); }
+  });
+  kEl('kTambah').addEventListener('click', () => { const v = kEl('kScan').value; kEl('kScan').value = ''; tutupSaran(); kasirProses(v); if (!kEl('dialogVarianKasir').open) kEl('kScan').focus(); });
+  const klikKasirHasil = e => {
+    if (e.target.closest('[data-kpanel-tutup]')) { tutupPanelKasir(); kasirPesan(''); kEl('kScan').focus(); return; }
     const tp = e.target.closest('[data-kpanel-tambah]');
     if (tp) {
       const p = lihatProduk().find(x => x.id === tp.dataset.kpanelTambah); if (!p) return;
-      const kem = kEl('kHasil').querySelector('.kp-kem')?.value || 'satuan';
-      const isi = [...kEl('kHasil').querySelectorAll('.kp-qty')].map(i => ({ n: Number(i.dataset.kw), q: Math.floor(Number(i.value) || 0) })).filter(x => x.q > 0);
-      if (!isi.length) return kasirPesan('Isi jumlah minimal pada satu warna / ukuran.', 'salah');
+      const kem = kEl('kPanel').querySelector('.kp-kem')?.value || 'satuan';
+      const isi = [...kEl('kPanel').querySelectorAll('.kp-qty')].map(i => ({ n: Number(i.dataset.kw), q: Math.floor(Number(i.value) || 0) })).filter(x => x.q > 0);
+      if (!isi.length) { kEl('kPanelPesan').textContent = 'Isi jumlah minimal pada satu warna / ukuran.'; kEl('kPanelPesan').className = 'kasir-pesan salah'; return; }
       let gagal = false;
       for (const x of isi) if (!kasirTambah(p, p.warna[x.n], x.q, kem)) gagal = true;
       let ingatTxt = '';
@@ -6869,15 +6941,18 @@ function pasangKasir() {
         try { atomik(() => { const pr = ambilProduk(), x = pr.find(y => y.id === p.id); x.barcodeIngat = { ...(x.barcodeIngat || {}), [tr]: { slug, kem: kemI } }; simpanProduk(pr); }); ingatTxt = ` Barcode ${kasirIngat.teks} diingat untuk ${labelVarianKasir(p.warna[isi[0].n])}.`; } catch (err) { ingatTxt = ' (barcode gagal diingat: ' + err.message + ')'; }
       }
       if (!gagal) kasirIngat = null;
-      if (!gagal) { kasirPesan(`+${isi.length} varian ${p.nama}.${ingatTxt}`, 'baik'); kEl('kHasil').innerHTML = ''; kEl('kScan').value = ''; kEl('kScan').focus(); }
+      if (!gagal) { kasirPesan(`+${isi.length} varian ${p.nama}.${ingatTxt}`, 'baik'); tutupPanelKasir(); kEl('kHasil').innerHTML = ''; kEl('kScan').value = ''; kEl('kScan').focus(); }
       return;
     }
     const b = e.target.closest('[data-kproduk]'); if (!b) return;
     const p = lihatProduk().find(x => x.id === b.dataset.kproduk); if (!p) return;
     const qty = Number(b.dataset.kqty) || 1;
     kasirPilihVarian(p, qty);
-  });
-  kEl('kHasil').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList.contains('kp-qty')) { e.preventDefault(); kEl('kHasil').querySelector('[data-kpanel-tambah]')?.click(); } });
+  };
+  kEl('kHasil').addEventListener('click', klikKasirHasil);
+  kEl('kPanel').addEventListener('click', klikKasirHasil);
+  kEl('dialogVarianKasir').addEventListener('close', () => { kEl('kPanel').innerHTML = ''; setTimeout(() => kEl('kScan').focus(), 30); });
+  kEl('kPanel').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList.contains('kp-qty')) { e.preventDefault(); kEl('kPanel').querySelector('[data-kpanel-tambah]')?.click(); } });
   kEl('kBaris').addEventListener('click', e => {
     const t = e.target;
     if (t.dataset.kpecah !== undefined) { const i = Number(t.dataset.kpecah); if (kasirKeranjang[i] && saranPecah(kasirKeranjang, i)) { kasirKeranjang = pecahKeranjang(kasirKeranjang, i, t.dataset.kpk); kasirGambar(); } return; }
