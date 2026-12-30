@@ -35,7 +35,6 @@ header h1 { font-size: 1.25rem; margin: 0; }
 nav a { color: #fff; text-decoration: none; margin-left: 8px; padding: 6px 12px; border-radius: 6px; background: rgba(255,255,255,.14); font-size: .9rem; }
 nav a.aktif { background: #fff; color: var(--tema); font-weight: 600; }
 main { max-width: 1150px; margin: 0 auto; padding: 16px; }
-#viewKatalog { max-width: min(1680px, 100%); }
 h2 { font-size: 1.1rem; margin-top: 0; }
 /* Katalog full width di HP karena keranjang dipindah ke float */
 .grid { align-items: start; display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 16px; margin-bottom: 0; }
@@ -2579,9 +2578,8 @@ const tanggal = iso => new Date(iso).toLocaleString('id-ID', { dateStyle: 'mediu
 const tanggalSaja = iso => new Date(iso).toLocaleDateString('id-ID', { dateStyle: 'medium' });
 // Pembayaran ditentukan admin saat pesanan diproses; sebelum itu belum tampil di nota
 /* Pembayaran: Cash (sudah dibayar) | Cash bayar saat barang sampai (nanti: true) | Tempo. Dua yang terakhir belum lunas sampai admin klik Tandai lunas (lunas: true). */
-const VERSI = 'v0.4.7'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
+const VERSI = 'v0.4.6'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
 const RIWAYAT_VERSI = [
-  ['v0.4.7', 'Katalog dibuat lebih lebar di layar komputer.'],
   ['v0.4.6', 'Harga jual yang di bawah batas bawah ditandai merah, yang pas di batas ditandai kuning (tab Harga & Daftar Produk).'],
   ['v0.4.5', 'Export di Daftar Produk: satu baris per produk, warna digabung dengan ;. Import: ringkasan konfirmasi sebelum disimpan, sel warna kosong tidak menambah varian, harga mengaktifkan produk yang belum diberi harga, produk baru tanpa harga disembunyikan.'],
   ['v0.4.4', 'Tombol Batalkan sisa / Batalkan pesanan (dengan alasan) untuk barang yang tidak terpenuhi; History baru Gagal & Batal; Riwayat Pesanan bisa difilter Gagal / Batal.'],
