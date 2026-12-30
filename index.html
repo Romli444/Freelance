@@ -69,6 +69,11 @@ h2 { font-size: 1.1rem; margin-top: 0; }
 .kategori-lipat form { max-width: none; margin-top: 0; }
 .kategori-lipat[open] > summary { margin-bottom: 12px; }
 .kategori-lipat > summary strong { font-size: 1.05rem; }
+.isian-sandi { display: block; position: relative; }
+.isian-sandi input { padding-right: 48px; }
+.isian-sandi button { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); margin: 0; padding: 6px 8px; background: none; border: 0; color: #697586; cursor: pointer; line-height: 0; }
+.isian-sandi .coret { display: none; }
+.isian-sandi button[aria-pressed="true"] .coret { display: inline; }
 .kartu-keu { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
 .kartu-keu > div { flex: 1 1 140px; border: 1px solid #e5e8ec; border-radius: 8px; padding: 10px 12px; background: #f9fafb; }
 .kartu-keu small { display: block; color: #697586; }
@@ -717,7 +722,7 @@ tr.baris-batas-pas > td { background: #fffaeb; }
       <p class="redup">Masuk untuk mengelola toko, stok, produk, dan pesanan.</p>
       <form id="formLoginAdmin">
         <label>Email<input type="email" name="email" required autocomplete="username"></label>
-        <label>Password<input type="password" name="password" required autocomplete="current-password"></label>
+        <label>Password<span class="isian-sandi"><input type="password" name="password" required autocomplete="current-password"><button type="button" id="btnLihatSandi" aria-label="Tampilkan password" aria-pressed="false" title="Tampilkan password"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="coret" d="M4 20 20 4"/></svg></button></span></label>
         <button type="submit" class="utama lebar" style="margin-top: 8px;">Masuk</button>
       </form>
       <div id="pesanLoginAdmin" class="pesan gagal" hidden></div>
@@ -2590,8 +2595,9 @@ const tanggal = iso => new Date(iso).toLocaleString('id-ID', { dateStyle: 'mediu
 const tanggalSaja = iso => new Date(iso).toLocaleDateString('id-ID', { dateStyle: 'medium' });
 // Pembayaran ditentukan admin saat pesanan diproses; sebelum itu belum tampil di nota
 /* Pembayaran: Cash (sudah dibayar) | Cash bayar saat barang sampai (nanti: true) | Tempo. Dua yang terakhir belum lunas sampai admin klik Tandai lunas (lunas: true). */
-const VERSI = 'v0.5.4'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
+const VERSI = 'v0.5.5'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
 const RIWAYAT_VERSI = [
+  ['v0.5.5', 'Laporan Keuangan: Arus kas (uang masuk, keluar, selisih, rincian). Login admin: ikon mata untuk melihat password.'],
   ['v0.5.4', 'Riwayat stok opname menampilkan kolom Alasan.'],
   ['v0.5.3', 'Menu Stok: satu baris per produk; klik nama untuk melihat stok per warna / ukuran; kolom Habis.'],
   ['v0.5.2', 'Kasir: harga di bawah batas hanya diperingatkan, nota tetap bisa dicetak. Export Daftar Produk: satu baris per produk (ukuran digabung).'],
@@ -5978,11 +5984,58 @@ function tampilKeuangan() {
     "Belum selesai" = pesanan Baru/Diproses yang dibuat pada periode itu, ditambah barang persiapan/hutang yang belum gagal; belum dihitung sebagai omzet.${tot.tanpaModal ? '<br><span class="habis">* Ada barang tanpa data modal, laba periode itu bisa lebih kecil dari yang tertulis.</span>' : ''}</small></p>`;
 }
 
+/* ---- Arus kas: uang yang benar-benar masuk dan keluar menurut tanggal bayarnya (bukan laba) ---- */
+function arusKas(dalam) {
+  const baris = [];
+  const catat = (tgl, jenis, ket, masuk, keluar) => { if (dalam(tgl) && (masuk > 0 || keluar > 0)) baris.push({ tgl: tanggalLokal(tgl), jenis, ket, masuk, keluar }); };
+  const hariIsian = t => t && t + 'T12:00:00'; // tanggal isian (yyyy-mm-dd) dibaca sebagai waktu setempat
+  let tanpaCara = 0;
+  for (const p of ambilPesanan()) {
+    const b = p.pembayaran, ket = `${p.nomor} · ${p.namaPelanggan || ''}`;
+    if (!b) { if (p.status === 'Selesai' && dalam(p.selesaiPada || p.dibuat)) tanpaCara++; continue; }
+    const tunai = b.metode === 'Cash' && !b.nanti;
+    const tglBayar = tunai ? (p.status === 'Selesai' ? p.selesaiPada || p.dibuat : null) : (b.lunas ? b.lunasPada || p.selesaiPada || p.dibuat : null);
+    if (tglBayar) {
+      // retur sebelum pelunasan sudah memotong tagihan; barang yang tidak terpenuhi tidak ikut ditagih
+      const potong = tunai ? 0 : (p.retur || []).filter(x => x.tanggal < tglBayar).reduce((t, x) => t + x.items.reduce((u, i) => u + i.qty * i.harga, 0), 0);
+      const nilai = p.total - (p.status === 'Selesai' ? hitungTotal(pecahSiap(p).sisa) : 0) - potong;
+      catat(tglBayar, tunai ? 'Penjualan tunai' : 'Pelunasan tagihan', ket, nilai, 0);
+    }
+    for (const x of p.retur || []) if (tunai || (b.lunas && b.lunasPada && x.tanggal >= b.lunasPada))
+      catat(x.tanggal, 'Uang retur ke pelanggan', ket, 0, x.items.reduce((u, i) => u + i.qty * i.harga, 0));
+  }
+  for (const b of ambilPembelian()) {
+    catat(hariIsian(b.tanggal), 'Pembelian barang', `${b.nomor} · ${b.supplier || 'Tanpa supplier'}`, 0, totalBeli(b));
+    for (const x of b.returSup || []) if (x.bentuk === 'uang')
+      catat(hariIsian(x.tanggal) && (x.tanggal.length === 10 ? hariIsian(x.tanggal) : x.tanggal), 'Uang retur dari supplier', `${x.nomor} · ${b.supplier || 'Tanpa supplier'}`, x.items.reduce((u, i) => u + i.qty * i.harga, 0), 0);
+  }
+  for (const k of baca(KUNCI.pengeluaran, [])) catat(hariIsian(k.tanggal), 'Pengeluaran: ' + k.kategori, k.ket || '', 0, k.jumlah);
+  return { baris: baris.sort((a, b) => b.tgl.localeCompare(a.tgl)), tanpaCara };
+}
+function htmlArusKas(dalam, tabel) {
+  if (!siapPembelian() || !keluarSiap) return '<h4>Arus kas</h4><p class="redup">Memuat…</p>';
+  const { baris, tanpaCara } = arusKas(dalam);
+  const masuk = baris.reduce((t, x) => t + x.masuk, 0), keluar = baris.reduce((t, x) => t + x.keluar, 0);
+  const jenis = new Map();
+  for (const x of baris) { const nama = x.jenis.startsWith('Pengeluaran') ? 'Pengeluaran' : x.jenis; const j = jenis.get(nama) || { masuk: 0, keluar: 0 }; j.masuk += x.masuk; j.keluar += x.keluar; jenis.set(nama, j); }
+  const uang = n => n ? rupiah(n) : '–';
+  return `<h4>Arus kas periode ini</h4>
+    <div class="kartu-keu" id="arusKas">
+      <div><small>Uang masuk</small><strong class="laba-plus">${rupiah(masuk)}</strong></div>
+      <div><small>Uang keluar</small><strong class="laba-minus">${rupiah(keluar)}</strong></div>
+      <div><small>Selisih (masuk − keluar)</small><strong class="${masuk - keluar < 0 ? 'laba-minus' : 'laba-plus'}">${rupiah(masuk - keluar)}</strong></div>
+    </div>
+    ${tabel(['Jenis', 'Masuk', 'Keluar'], [...jenis].sort((a, b) => b[1].masuk - a[1].masuk || b[1].keluar - a[1].keluar).map(([n, j]) => [aman(n), uang(j.masuk), uang(j.keluar)]), 'Belum ada uang masuk atau keluar.')}
+    ${baris.length ? `<details class="info-mini"><summary>Rincian transaksi (${baris.length})</summary>${tabel(['Tanggal', 'Jenis', 'Keterangan', 'Masuk', 'Keluar'], baris.map(x => [aman(x.tgl), aman(x.jenis), aman(x.ket), uang(x.masuk), uang(x.keluar)]), '')}</details>` : ''}
+    ${tanpaCara ? `<p class="habis"><small>${tanpaCara} nota selesai belum punya cara pembayaran, jadi belum masuk arus kas.</small></p>` : ''}
+    <p class="redup"><small>Penjualan tunai dihitung saat nota selesai, Tempo / bayar saat sampai saat ditandai lunas, pembelian barang dianggap dibayar pada tanggal pembelian. Saldo awal dan uang pribadi yang diambil belum dihitung.</small></p>`;
+}
+
 /* ---- Laporan keuangan lengkap (v0.4.0) ---- */
 const KATEGORI_KELUAR = ['Tak terduga', 'Gaji', 'Sewa', 'Listrik & air', 'Transportasi', 'Perlengkapan', 'Lain-lain'];
 const formKeluar = document.getElementById('formKeluar');
 const pilihKeu = document.getElementById('keuPilih');
-let keluarSiap = !awan, keluarDimuat = false, keluarGagal = '';
+let keluarSiap = !awan, keluarDimuat = false, keluarGagal = '', kasDimuat = false;
 formKeluar.elements.kategori.innerHTML = KATEGORI_KELUAR.map(k => `<option>${aman(k)}</option>`).join('');
 formKeluar.elements.tanggal.value = tanggalLokal(new Date().toISOString());
 
@@ -5992,6 +6045,7 @@ function tampilLengkap() {
     awan.muatPengeluaran().then(() => { keluarSiap = true; keluarGagal = ''; tampilKeuangan(); segarkanAdmin(); })
       .catch(e => { keluarDimuat = false; keluarGagal = e.code || e.message; });
   }
+  if (!siapPembelian() && userAdmin && awan.muatPembelian && !kasDimuat) { kasDimuat = true; awan.muatPembelian().then(() => tampilKeuangan()).catch(() => { kasDimuat = false; }); }
   const periode = daftarPeriode(periodeKeuangan), dipilih = Math.max(0, pilihKeu.selectedIndex);
   pilihKeu.innerHTML = periode.map(p => `<option>${aman(p.label)}</option>`).join('');
   pilihKeu.selectedIndex = Math.min(dipilih, periode.length - 1);
@@ -6045,7 +6099,7 @@ function tampilLengkap() {
     </div>
     ${tanpaModal ? `<p class="habis">${tanpaModal} baris barang belum punya data modal, jadi laba tampak lebih besar dari sebenarnya.</p>` : ''}
     ${keluarGagal ? `<p class="habis">Pengeluaran gagal dimuat: ${aman(keluarGagal)}</p>` : ''}
-`;
+    ${htmlArusKas(dalam, tabel)}`;
   const analisa = document.getElementById('analisaPilih');
   analisa.innerHTML = pilihKeu.innerHTML;
   analisa.selectedIndex = pilihKeu.selectedIndex;
@@ -6713,6 +6767,14 @@ const formLogin = document.getElementById('formLoginAdmin');
 const pesanLogin = document.getElementById('pesanLoginAdmin');
 const btnLogout = document.getElementById('btnLogoutAdmin');
 const infoEmailAdmin = document.getElementById('infoEmailAdmin');
+const btnLihatSandi = document.getElementById('btnLihatSandi');
+function lihatSandi(lihat) {
+  formLogin.elements.password.type = lihat ? 'text' : 'password';
+  btnLihatSandi.setAttribute('aria-pressed', lihat);
+  btnLihatSandi.title = lihat ? 'Sembunyikan password' : 'Tampilkan password';
+  btnLihatSandi.setAttribute('aria-label', btnLihatSandi.title);
+}
+btnLihatSandi.addEventListener('click', () => lihatSandi(formLogin.elements.password.type === 'password'));
 
 function perbaruiTampilanAdmin() {
   const sudahLogin = Boolean(userAdmin);
@@ -6731,11 +6793,12 @@ formLogin.addEventListener('submit', async e => {
   pesanLogin.hidden = true;
   const email = formLogin.elements.email.value.trim();
   const password = formLogin.elements.password.value;
-  const tombol = formLogin.querySelector('button');
+  const tombol = formLogin.querySelector('button[type="submit"]');
   tombol.disabled = true;
   try {
     await firebase.auth().signInWithEmailAndPassword(email, password);
     formLogin.reset();
+    lihatSandi(false);
   } catch (err) {
     const kode = err.code || '';
     const pesanErr = (kode === 'auth/invalid-credential' || kode === 'auth/wrong-password' || kode === 'auth/user-not-found')
