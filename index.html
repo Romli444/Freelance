@@ -474,6 +474,17 @@ input.siap-jml { display: inline-block; width: 64px; margin: 0 4px 0 0; padding:
 .tabel-stok-sheet img.mini { display: block; margin: 0 auto; }
 .tabel-stok-sheet td.nama-produk { font-weight: 500; }
 .tabel-stok-rapi td { vertical-align: middle; padding: 6px 8px; }
+.tabel-stok-ringkas { width: 100%; }
+.tabel-stok-ringkas td { vertical-align: middle; }
+.tabel-stok-ringkas [data-stok] { white-space: nowrap; }
+.tabel-stok-ringkas th:nth-child(1), .tabel-stok-ringkas th:nth-child(2), .tabel-stok-ringkas th:nth-child(8) { width: 1%; }
+.tabel-stok-ringkas tr.buka > td, .tabel-stok-ringkas tr.rinci-stok > td { background: #f6f8fb; }
+.tabel-stok-ringkas tr.sedang-isi > td { background: #ffe58a; }
+.buka-stok { display: flex; gap: 6px; align-items: baseline; background: none; border: 0; padding: 4px 0; margin: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; width: 100%; }
+.tanpa-rinci { padding-left: 1.1em; }
+.grid-stok { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); column-gap: 32px; max-width: 900px; }
+.grid-stok div { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px solid #dde2ea; padding: 4px 0; }
+.grid-stok .nol { color: #b42318; }
 .tabel-stok-rapi td:first-child { max-width: 180px; }
 .chips-stok { display: flex; flex-wrap: wrap; gap: 4px; }
 .chip-stok { background: #f2f4f7; border-radius: 999px; padding: 2px 10px; font-size: .82rem; white-space: nowrap; }
@@ -2579,8 +2590,9 @@ const tanggal = iso => new Date(iso).toLocaleString('id-ID', { dateStyle: 'mediu
 const tanggalSaja = iso => new Date(iso).toLocaleDateString('id-ID', { dateStyle: 'medium' });
 // Pembayaran ditentukan admin saat pesanan diproses; sebelum itu belum tampil di nota
 /* Pembayaran: Cash (sudah dibayar) | Cash bayar saat barang sampai (nanti: true) | Tempo. Dua yang terakhir belum lunas sampai admin klik Tandai lunas (lunas: true). */
-const VERSI = 'v0.5.2'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
+const VERSI = 'v0.5.3'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
 const RIWAYAT_VERSI = [
+  ['v0.5.3', 'Menu Stok: satu baris per produk; klik nama untuk melihat stok per warna / ukuran; kolom Habis.'],
   ['v0.5.2', 'Kasir: harga di bawah batas hanya diperingatkan, nota tetap bisa dicetak. Export Daftar Produk: satu baris per produk (ukuran digabung).'],
   ['v0.5.1', 'Ikon di Daftar Produk dan form produk dibuang.'],
   ['v0.5.0', 'Keamanan: pelanggan hanya membaca salinan produk tanpa modal; pesanan & pelanggan hanya untuk admin.'],
@@ -4464,8 +4476,9 @@ const elCariStok = document.getElementById('cariStok');
 const dialogStok = document.getElementById('dialogStok');
 const formStok = document.getElementById('formStok');
 let batasStok = 50, idStok = null;
+const stokTerbuka = new Set(); // produk yang rinciannya dibuka di menu Stok
 const elFilterKatStok = document.getElementById('filterKatStok');
-const cariStok = () => { batasStok = 50; tampilStok(); };
+const cariStok = () => { batasStok = 50; stokTerbuka.clear(); tampilStok(); };
 elFilterKatStok.addEventListener('change', cariStok);
 elCariStok.addEventListener('input', cariStok);
 document.getElementById('btnCariStok').addEventListener('click', cariStok);
@@ -4484,19 +4497,28 @@ function tampilStok() {
   });
   const tampil = cocok.slice(0, batasStok);
   const nomorProduk = new Map(lihatProduk().map((x, n) => [x.id, n + 1]));
-  // Satu baris per varian; Nomor, Produk, Total stok, dan tombol digabung per produk (seperti di Excel)
-  const baris = tampil.map((p, n) => {
-    const v = p.warna.length ? p.warna : [{ nama: '', ukuran: '', stok: 0 }];
-    const diisi = dialogStok.open && idStok === p.id; // produk yang sedang diisi stoknya diberi warna penanda
-    return v.map((w, k) => `<tr data-pid="${aman(p.id)}" class="${k === 0 ? 'awal-produk' : ''}${diisi ? ' sedang-isi' : ''}">${k === 0 ? `<td rowspan="${v.length}" class="tengah">${nomorProduk.get(p.id)}</td><td rowspan="${v.length}" class="tengah"><img class="mini" src="${aman(p.gambar)}" alt="" loading="lazy" decoding="async"></td><td rowspan="${v.length}" class="tengah sel-kode">${cellKode(p)}</td><td rowspan="${v.length}" class="nama-produk">${aman(p.nama)}${p.kategori ? `<br><small class="redup">${aman(p.kategori)}</small>` : ''}</td>` : ''}
-      <td>${aman(w.ukuran || '')}</td><td>${aman(tanpaWarna(p) ? '' : w.nama)}</td><td class="angka">${angkaStok(Number(w.stok) || 0)}</td>
-      ${k === 0 ? `<td rowspan="${v.length}" class="tengah"><strong>${angkaStok(totalStok(p))}</strong><br><small class="redup">${aman(p.satuan || 'pcs')}</small></td><td rowspan="${v.length}" class="tengah"><button class="kecil" data-stok="${aman(p.id)}">Isi stok</button></td>` : ''}</tr>`).join('');
+  // Satu baris per produk; klik nama untuk membuka stok per warna / ukuran. Pencarian nama warna langsung membuka barisnya.
+  const baris = tampil.map(p => {
+    const habis = p.warna.filter(w => (Number(w.stok) || 0) <= 0).length;
+    const punyaRinci = p.warna.some(w => w.ukuran) || !tanpaWarna(p);
+    const cariWarnaKata = kata.length > 0 && !kata.every(k => [p.nama, p.kategori, ...semuaKode(p)].join(' ').toLowerCase().includes(k));
+    const buka = punyaRinci && (stokTerbuka.has(p.id) !== cariWarnaKata);
+    const kelas = [buka ? 'buka' : '', dialogStok.open && idStok === p.id ? 'sedang-isi' : ''].filter(Boolean).join(' '); // produk yang sedang diisi stoknya diberi warna penanda
+    const nama = `${aman(p.nama)}${p.kategori ? `<br><small class="redup">${aman(p.kategori)}</small>` : ''}`;
+    return `<tr data-pid="${aman(p.id)}" class="${kelas}">
+      <td class="angka"><strong>${nomorProduk.get(p.id)}</strong></td>
+      <td><img class="mini" src="${aman(p.gambar)}" alt="" loading="lazy" decoding="async"></td>
+      <td>${punyaRinci ? `<button type="button" class="buka-stok" data-buka-stok="${aman(p.id)}" aria-expanded="${buka}"><span aria-hidden="true">${buka ? '▾' : '▸'}</span><span>${nama}</span></button>` : `<div class="tanpa-rinci">${nama}</div>`}</td>
+      <td>${cellKode(p)}</td>
+      <td class="angka">${punyaRinci ? p.warna.length : '–'}</td>
+      <td>${habis && habis === p.warna.length ? '<span class="lencana s-Gagal">Habis</span>' : habis ? `<span class="lencana s-Gagal">${habis} habis</span>` : '<small class="redup">–</small>'}</td>
+      <td class="angka"><strong>${angkaStok(totalStok(p))}</strong> <small class="redup">${aman(p.satuan || 'pcs')}</small></td>
+      <td><button class="kecil" data-stok="${aman(p.id)}">Isi stok</button></td></tr>${buka ? `<tr class="rinci-stok" data-pid="${aman(p.id)}"><td></td><td></td><td colspan="6"><div class="grid-stok">${p.warna.map(w => `<div${(Number(w.stok) || 0) <= 0 ? ' class="nol"' : ''}><span>${aman([w.ukuran, tanpaWarna(p) ? '' : w.nama].filter(Boolean).join(' '))}</span><b>${angkaStok(Number(w.stok) || 0)}</b></div>`).join('')}</div></td></tr>` : ''}`;
   }).join('');
   elDaftarStok.innerHTML = `<p class="redup"><small>${cocok.length} produk${cocok.length > tampil.length ? `, ditampilkan ${tampil.length}` : ''}</small></p>
-    <table class="tabel-stok-sheet">
-      <thead><tr><th rowspan="2">Nomor</th><th rowspan="2">Foto</th><th rowspan="2">Kode</th><th rowspan="2">Produk</th><th colspan="2">Rincian</th><th rowspan="2">Stok</th><th rowspan="2">Total stok</th><th rowspan="2"></th></tr>
-        <tr><th>Ukuran</th><th>Warna</th></tr></thead>
-      <tbody>${baris || '<tr><td colspan="9" class="tengah redup">Tidak ada produk.</td></tr>'}</tbody></table>${cocok.length > tampil.length
+    <table class="tabel-stok-ringkas">
+      <thead><tr><th class="angka">No</th><th>Gambar</th><th>Produk</th><th>Kode item</th><th class="angka">Warna / ukuran</th><th>Habis</th><th class="angka">Total stok</th><th>Aksi</th></tr></thead>
+      <tbody>${baris || '<tr><td colspan="8" class="redup">Tidak ada produk.</td></tr>'}</tbody></table>${cocok.length > tampil.length
         ? `<button type="button" class="lebar" data-lagi="stok">Tampilkan 50 lagi (sisa ${cocok.length - tampil.length})</button>` : ''}`;
   tampilRiwayatOpname();
   pantauLagi();
@@ -4616,6 +4638,13 @@ formKode.addEventListener('submit', e => {
   tampilStok(); tampilProduk();
 });
 elDaftarStok.addEventListener('click', e => {
+  const buka = e.target.closest('[data-buka-stok]');
+  if (buka) {
+    const id = buka.dataset.bukaStok;
+    stokTerbuka.has(id) ? stokTerbuka.delete(id) : stokTerbuka.add(id);
+    tampilStok();
+    return elDaftarStok.querySelector(`[data-buka-stok="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
+  }
   const { stok, lagi, kode } = e.target.dataset;
   if (lagi) { batasStok += 50; return tampilStok(); }
   if (kode) return bukaKode(kode);
