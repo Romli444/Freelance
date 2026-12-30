@@ -493,6 +493,9 @@ button.bagikan:hover { background: #f2f4f7; }
 .kotak-persiapan { border: 1px dashed #e0b44c; background: #fff8e1; border-radius: 8px; padding: 8px 10px; margin: 8px 0; }
 .s-Hutang { background: #fff4d6; }
 .s-Gagal { background: #fdecea; color: #912018; }
+.tanda-batas { display: inline-block; padding: 0 8px; font-size: .75rem; white-space: nowrap; }
+tr.baris-batas-bawah > td { background: #fff1f0; }
+tr.baris-batas-pas > td { background: #fffaeb; }
 .s-Lengkap { background: #e3f5e9; }
 .kepala .lencana-kolom { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 #toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); background: #1f3a5f; color: #fff; padding: 10px 16px; border-radius: 999px; font-size: .9rem; z-index: 2000; max-width: calc(100% - 32px); box-shadow: 0 2px 10px rgba(0,0,0,.25); }
@@ -1966,6 +1969,23 @@ function daftarKemasan(p, tanpaDiskon = false) {
   if (p.dus) daftar.push(buat('dus', 'dus', p.dus.isi, p.dus.harga, p.dus));
   return daftar;
 }
+// Tanda untuk harga jual yang menyentuh batas bawah: 'bawah' (di bawah batas), 'pas' (tepat di batas), '' (aman / batas tidak diketahui).
+function statusBatas(p, harga, isi = 1) {
+  if (!(Number(p.modal) > 0 || Number(p.batasHarga) > 0) || !(harga > 0)) return '';
+  const batas = batasHarga(p, isi);
+  return harga < batas ? 'bawah' : harga === batas ? 'pas' : '';
+}
+const tandaBatas = (p, harga, isi = 1) => {
+  const st = statusBatas(p, harga, isi);
+  return st === 'bawah' ? ` <span class="lencana tanda-batas s-Gagal" title="Batas bawah ${rupiah(batasHarga(p, isi))}">⚠ di bawah batas</span>`
+    : st === 'pas' ? ` <span class="lencana tanda-batas s-Hutang" title="Batas bawah ${rupiah(batasHarga(p, isi))}">pas batas</span>` : '';
+};
+// Status terburuk dari semua harga satu produk (eceran, bertingkat, pak, dus)
+function statusBatasProduk(p) {
+  const s = [[p.harga, 1], ...(p.tingkat || []).map(t => [t.harga, 1]), ...[p.pak, p.dus].filter(Boolean).map(k => [k.harga, k.isi])]
+    .map(([h, isi]) => statusBatas(p, h, isi));
+  return s.includes('bawah') ? 'bawah' : s.includes('pas') ? 'pas' : '';
+}
 // Batas bawah harga jual:
 // - Jika produk punya batas khusus (p.batasHarga), pakai nilai itu (dikali isi kemasan).
 // - Jika tidak, hitung dari modal + tambahan bawaan toko (persen % atau rupiah Rp).
@@ -2558,8 +2578,9 @@ const tanggal = iso => new Date(iso).toLocaleString('id-ID', { dateStyle: 'mediu
 const tanggalSaja = iso => new Date(iso).toLocaleDateString('id-ID', { dateStyle: 'medium' });
 // Pembayaran ditentukan admin saat pesanan diproses; sebelum itu belum tampil di nota
 /* Pembayaran: Cash (sudah dibayar) | Cash bayar saat barang sampai (nanti: true) | Tempo. Dua yang terakhir belum lunas sampai admin klik Tandai lunas (lunas: true). */
-const VERSI = 'v0.4.5'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
+const VERSI = 'v0.4.6'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
 const RIWAYAT_VERSI = [
+  ['v0.4.6', 'Harga jual yang di bawah batas bawah ditandai merah, yang pas di batas ditandai kuning (tab Harga & Daftar Produk).'],
   ['v0.4.5', 'Export di Daftar Produk: satu baris per produk, warna digabung dengan ;. Import: ringkasan konfirmasi sebelum disimpan, sel warna kosong tidak menambah varian, harga mengaktifkan produk yang belum diberi harga, produk baru tanpa harga disembunyikan.'],
   ['v0.4.4', 'Tombol Batalkan sisa / Batalkan pesanan (dengan alasan) untuk barang yang tidak terpenuhi; History baru Gagal & Batal; Riwayat Pesanan bisa difilter Gagal / Batal.'],
   ['v0.4.3', 'Laporan keuangan: piutang hanya dari nota selesai (tanpa barang tak terpenuhi); tabel per periode memuat Pengeluaran dan Laba bersih.'],
@@ -4327,7 +4348,7 @@ function tampilProduk() {
         ${selKode(p.id)}
         <td class="angka">${p.modal ? rupiah(p.modal) : '<small class="habis">belum diisi</small>'}</td>
         <td class="angka">${p.modal || p.batasHarga ? rupiah(batasHarga(p)) : '–'}</td>
-        <td>${(() => { const dk = diskonProduk(p); const k0 = daftarKemasan(p)[0]; return dk && k0.hargaAsal ? `<span class="lencana s-Hutang">Diskon −${k0.persen}%${dk.asal === 'toko' ? ' (toko)' : ''}</span><br>` : ''; })()}${daftarKemasan(p, true).map(k => `${rupiah(k.harga)} / ${aman(k.satuan)}${k.isi > 1 ? ` <small>(isi ${k.isi})</small>` : ''}`).join('<br>')}</td>
+        <td>${(() => { const dk = diskonProduk(p); const k0 = daftarKemasan(p)[0]; return dk && k0.hargaAsal ? `<span class="lencana s-Hutang">Diskon −${k0.persen}%${dk.asal === 'toko' ? ' (toko)' : ''}</span><br>` : ''; })()}${daftarKemasan(p, true).map(k => `${rupiah(k.harga)} / ${aman(k.satuan)}${k.isi > 1 ? ` <small>(isi ${k.isi})</small>` : ''}${tandaBatas(p, k.harga, k.isi)}`).join('<br>')}</td>
         <td>${ringkasWarnaHtml(p)}</td>
         ${adaUkuran ? `<td><small>${aman(ukuranProduk(p).join(', ') || '–')}</small></td>` : ''}
         <td><select class="pilih-aksi" data-aksi-id="${aman(p.id)}" aria-label="Kelola ${aman(p.nama)}" style="width:auto;min-width:110px;margin:0"><option value="">Kelola…</option><option value="edit">Edit</option><option value="kode">🏷 Barcode</option><option value="pin">${p.pin ? 'Lepas pin' : '📌 Pin'}</option><option value="ubahTampil">${p.tampil === false ? 'Tampilkan' : 'Sembunyikan'}</option><option value="buang">Hapus</option></select></td>
@@ -4362,18 +4383,21 @@ function tampilHP() {
       const nama = `<td>${aman(p.nama)}${p.perluHarga ? '<br><span class="lencana s-Hutang">Belum diberi harga</span>' : ''}</td><td>${p.kode ? `<small class="kode-barang">${aman(p.kode)}</small>` : '–'}</td>`;
       let sel;
       if (jenis === 'harga') {
-        const ps = (p.tingkat || []).map(t => `≥${t.min}: ${rupiah(t.harga)}`).join('<br>') || '–';
-        sel = `${nama}<td class="angka">${rupiah(p.modal || 0)}</td><td class="angka">${rupiah(batasHarga(p, 1))}</td><td class="angka"><strong>${rupiah(p.harga)}</strong>/${aman(p.satuan || 'pcs')}</td>
-          <td><small>${ps}</small></td><td><small>${p.pak ? `Pak (${p.pak.isi}): ${rupiah(p.pak.harga)}` : ''}${p.pak && p.dus ? '<br>' : ''}${p.dus ? `Dus (${p.dus.isi}): ${rupiah(p.dus.harga)}` : ''}${!p.pak && !p.dus ? '–' : ''}</small></td><td>${aksi}</td>`;
+        const ps = (p.tingkat || []).map(t => `≥${t.min}: ${rupiah(t.harga)}${tandaBatas(p, t.harga)}`).join('<br>') || '–';
+        sel = `${nama}<td class="angka">${rupiah(p.modal || 0)}</td><td class="angka">${rupiah(batasHarga(p, 1))}</td><td class="angka"><strong>${rupiah(p.harga)}</strong>/${aman(p.satuan || 'pcs')}${tandaBatas(p, p.harga) && '<br>' + tandaBatas(p, p.harga)}</td>
+          <td><small>${ps}</small></td><td><small>${p.pak ? `Pak (${p.pak.isi}): ${rupiah(p.pak.harga)}${tandaBatas(p, p.pak.harga, p.pak.isi)}` : ''}${p.pak && p.dus ? '<br>' : ''}${p.dus ? `Dus (${p.dus.isi}): ${rupiah(p.dus.harga)}${tandaBatas(p, p.dus.harga, p.dus.isi)}` : ''}${!p.pak && !p.dus ? '–' : ''}</small></td><td>${aksi}</td>`;
       } else {
         const ps = p.promoSyarat, b = ps && ps.syaratId && cariProdukId(ps.syaratId);
         sel = `${nama}<td class="angka">${rupiah(p.harga)}</td><td><small>${aman(teksDiskonHP(p.diskon))}</small></td>
           <td><small>${ps && ps.tipe ? `Beli ${ps.min} ${aman(b ? b.nama : '?')} → ${ps.tipe === 'persen' ? ps.nilai + '%' : '−' + rupiah(ps.nilai)}` : '–'}</small></td><td>${aksi}</td>`;
       }
-      return `<tr>${sel}</tr>${edit ? `<tr class="baris-edit"><td colspan="${kolom[jenis]}"><div class="slot-form"><strong>${jenis === 'harga' ? 'Atur harga' : 'Atur promo'}: ${aman(p.nama)}</strong></div></td></tr>` : ''}`;
+      const st = jenis === 'harga' ? statusBatasProduk(p) : '';
+      return `<tr${st ? ` class="baris-batas-${st}"` : ''}>${sel}</tr>${edit ? `<tr class="baris-edit"><td colspan="${kolom[jenis]}"><div class="slot-form"><strong>${jenis === 'harga' ? 'Atur harga' : 'Atur promo'}: ${aman(p.nama)}</strong></div></td></tr>` : ''}`;
     };
     const kepala = jenis === 'harga' ? '<th>Produk</th><th>Kode item</th><th class="angka">Modal</th><th class="angka">Batas bawah</th><th class="angka">Harga jual</th><th>Harga bertingkat</th><th>Pak / Dus (otomatis)</th><th>Aksi</th>' : '<th>Produk</th><th>Kode item</th><th class="angka">Harga</th><th>Diskon</th><th>Promo bersyarat</th><th>Aksi</th>';
-    el.innerHTML = `<p class="redup"><small>${semua.length} produk${semua.length > tampil.length ? `, ditampilkan ${tampil.length}` : ''}</small></p>
+    const jmlBawah = jenis === 'harga' ? semua.filter(p => statusBatasProduk(p) === 'bawah').length : 0;
+    const jmlPas = jenis === 'harga' ? semua.filter(p => statusBatasProduk(p) === 'pas').length : 0;
+    el.innerHTML = `<p class="redup"><small>${semua.length} produk${semua.length > tampil.length ? `, ditampilkan ${tampil.length}` : ''}${jmlBawah ? ` · <span class="habis">⚠ ${jmlBawah} di bawah batas</span>` : ''}${jmlPas ? ` · ${jmlPas} pas batas` : ''}</small></p>
       <div class="gulir"><table><thead><tr>${kepala}</tr></thead><tbody>${tampil.map(baris).join('')}</tbody></table></div>
       ${semua.length > tampil.length ? `<button type="button" class="lebar" data-hp-lagi="${jenis}">Tampilkan 50 lagi (sisa ${semua.length - tampil.length})</button>` : ''}`;
     const slot = idEdit && modeForm === jenis && el.querySelector('.slot-form');
