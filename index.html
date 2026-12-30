@@ -884,7 +884,7 @@ button.bagikan:hover { background: #f2f4f7; }
           <select id="filterTampil" aria-label="Filter kategori produk"><option value="">Semua kategori</option></select>
           <input type="search" id="cariProduk" placeholder="Cari produk: nama, kategori, warna…" aria-label="Cari produk" autocomplete="off"><button type="button" class="utama" id="btnCariProduk">Cari</button>
         </div>
-        <details class="info-mini"><summary>Petunjuk import produk</summary><small class="redup" style="display: block; margin-top: 4px;">Header dibaca <b>menurut nama kolom</b> (urutan bebas): <b>nama</b>, kategori, harga (atau <b>harga jual</b>), modal (atau <b>harga modal</b>), batas, satuan, warna, ukuran, stok. Pemisah koma atau titik koma. Beberapa warna/ukuran dipisah dengan <b>|</b> atau <b>;</b>. Kolom satuan kosong otomatis diisi <b>pcs</b>, kategori kosong = <b>Umum</b>, foto/gambar diabaikan. Jika stok diisi, stok akan <b>ditambahkan</b> ke stok lama.</small></details>
+        <details class="info-mini"><summary>Petunjuk import produk</summary><small class="redup" style="display: block; margin-top: 4px;">Header dibaca <b>menurut nama kolom</b> (urutan bebas): <b>nama</b>, kategori, harga (atau <b>harga jual</b>), modal (atau <b>harga modal</b>), batas, satuan, warna, ukuran, stok. Pemisah koma atau titik koma. Sel warna kosong = warna lama tidak diubah. Beberapa warna/ukuran dipisah dengan <b>|</b> atau <b>;</b>. Kolom satuan kosong otomatis diisi <b>pcs</b>, kategori kosong = <b>Umum</b>, foto/gambar diabaikan. Kolom stok <b>diabaikan</b>. Sebelum disimpan, app menampilkan ringkasan perubahan untuk dikonfirmasi.</small></details>
         <div id="barisR2" class="redup" hidden style="margin-bottom: 12px;">
           <button type="button" id="btnPindahR2" class="kecil">Pindahkan foto lama ke Cloudflare R2</button>
           <small id="infoR2"></small>
@@ -2558,8 +2558,9 @@ const tanggal = iso => new Date(iso).toLocaleString('id-ID', { dateStyle: 'mediu
 const tanggalSaja = iso => new Date(iso).toLocaleDateString('id-ID', { dateStyle: 'medium' });
 // Pembayaran ditentukan admin saat pesanan diproses; sebelum itu belum tampil di nota
 /* Pembayaran: Cash (sudah dibayar) | Cash bayar saat barang sampai (nanti: true) | Tempo. Dua yang terakhir belum lunas sampai admin klik Tandai lunas (lunas: true). */
-const VERSI = 'v0.4.4'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
+const VERSI = 'v0.4.5'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
 const RIWAYAT_VERSI = [
+  ['v0.4.5', 'Export di Daftar Produk: satu baris per produk, warna digabung dengan ;. Import: ringkasan konfirmasi sebelum disimpan, sel warna kosong tidak menambah varian, harga mengaktifkan produk yang belum diberi harga, produk baru tanpa harga disembunyikan.'],
   ['v0.4.4', 'Tombol Batalkan sisa / Batalkan pesanan (dengan alasan) untuk barang yang tidak terpenuhi; History baru Gagal & Batal; Riwayat Pesanan bisa difilter Gagal / Batal.'],
   ['v0.4.3', 'Laporan keuangan: piutang hanya dari nota selesai (tanpa barang tak terpenuhi); tabel per periode memuat Pengeluaran dan Laba bersih.'],
   ['v0.4.2', 'Sub menu Analisa dan History Pengeluaran; laporan keuangan memakai satu pilihan periode.'],
@@ -3858,6 +3859,7 @@ if (fileImportCsv) {
         const daftar = s => s.split(/[;|,]/).map(x => x.trim()).filter(Boolean);
         const produkGlobal = ambilProduk();
         let jmlUpdate = 0, jmlBaru = 0, dilewati = 0;
+        const sebelum = new Map(produkGlobal.map(p => [p.id, { harga: Number(p.harga) || 0, modal: Number(p.modal) || 0 }]));
 
         for (const r of baris.slice(1)) {
           const nama = ambil(r, k.nama);
@@ -3881,7 +3883,7 @@ if (fileImportCsv) {
 
           if (lama) {
             // Produk sudah ada: stok TIDAK berubah; varian (warna + ukuran) baru dibuat dengan stok 0
-            for (const v of varianBaru) {
+            for (const v of (warnaList.length || ukuranList.length ? varianBaru : [])) { // sel warna & ukuran kosong: varian lama dibiarkan
               const ada = lama.warna.find(x => x.nama.toLowerCase() === v.nama.toLowerCase() && (x.ukuran || '') === v.ukuran);
               if (!ada) lama.warna.push(v);
             }
@@ -3892,6 +3894,7 @@ if (fileImportCsv) {
             if (satuanCsv) lama.satuan = satuanCsv;
             else if (!lama.satuan) lama.satuan = 'pcs';
             if (kategori) lama.kategori = kategori;
+            if (lama.perluHarga && lama.harga > 0) { delete lama.perluHarga; lama.tampil = true; }
             lama.tenantId = lama.tenantId || idTenant();
             jmlUpdate++;
           } else {
@@ -3904,6 +3907,7 @@ if (fileImportCsv) {
               harga: Number.isFinite(hargaCsv) && hargaCsv >= 0 ? Math.round(hargaCsv) : 0,
               modal: modalBaru,
               ...(batasBaru !== undefined ? { batasHarga: batasBaru } : {}),
+              ...(hargaCsv > 0 ? {} : { tampil: false, perluHarga: true }),
               satuan: satuanCsv || 'pcs', warna: varianBaru,
               gambar: gambarContoh('Produk', '#667085'), galeri: [], tenantId: idTenant()
             });
@@ -3911,6 +3915,9 @@ if (fileImportCsv) {
           }
         }
         if (!jmlUpdate && !jmlBaru) return alert('Tidak ada data valid yang bisa diimport.');
+        const ubahHarga = produkGlobal.filter(p => sebelum.has(p.id) && (sebelum.get(p.id).harga !== (Number(p.harga) || 0) || sebelum.get(p.id).modal !== (Number(p.modal) || 0)));
+        const contoh = ubahHarga.slice(0, 8).map(p => { const l = sebelum.get(p.id); return `• ${p.nama}: ${l.harga !== (Number(p.harga) || 0) ? `jual ${rupiah(l.harga)} → ${rupiah(Number(p.harga) || 0)}` : ''}${l.modal !== (Number(p.modal) || 0) ? ` modal ${rupiah(l.modal)} → ${rupiah(Number(p.modal) || 0)}` : ''}`; });
+        if (!confirm(`Periksa sebelum disimpan:\n\n${ubahHarga.length} produk berubah harga\n${jmlBaru} produk BARU${jmlBaru ? ': ' + produkGlobal.filter(p => !sebelum.has(p.id)).slice(0, 8).map(p => p.nama).join(', ') : ''}${contoh.length ? '\n\n' + contoh.join('\n') + (ubahHarga.length > 8 ? `\n… dan ${ubahHarga.length - 8} lainnya` : '') : ''}\n\nSimpan?`)) { e.target.value = ''; return; }
         const tokoSaatIni = ambilToko();
         const katGabung = [...daftarKategori()];
         for (const p of produkGlobal) {
@@ -4065,12 +4072,23 @@ function eksporProduk(produk, awalan) {
   }
   unduhBerkas(buatXlsx(baris, [34, 14, 16, 18, 12, 10, 13, 13, 14, 10], 'Produk'), `${awalan}-${tanggalLokal(Date.now())}.xlsx`);
 }
-const eksporSemuaProduk = () => eksporProduk(lihatProduk(), 'semua-produk');
+const eksporSemuaProduk = () => eksporProduk(lihatProduk(), 'semua-produk'); // menu Stok: per warna (untuk opname)
+function eksporDaftarHarga(produk, awalan) {
+  if (!produk.length) return alert('Tidak ada produk untuk diexport.');
+  const baris = [['nama', 'kode', 'kategori', 'harga modal', 'harga jual', 'satuan', 'warna', 'ukuran']];
+  for (const pr of produk) {
+    const perUkuran = new Map();
+    for (const w of pr.warna) { const u = w.ukuran || ''; if (!perUkuran.has(u)) perUkuran.set(u, []); const n = teksWarna(w.nama); if (n) perUkuran.get(u).push(n); }
+    if (!perUkuran.size) perUkuran.set('', []);
+    for (const [u, warna] of perUkuran) baris.push([pr.nama, pr.kode || '', pr.kategori || '', Number(pr.modal) || 0, Number(pr.harga) || 0, pr.satuan || 'pcs', warna.join('; '), u]);
+  }
+  unduhBerkas(buatXlsx(baris, [34, 14, 16, 13, 13, 10, 60, 10], 'Produk'), `${awalan}-${tanggalLokal(Date.now())}.xlsx`);
+}
 document.getElementById('btnEksporProduk').addEventListener('click', eksporSemuaProduk);
-document.getElementById('btnEksporSemuaProduk').addEventListener('click', eksporSemuaProduk);
+document.getElementById('btnEksporSemuaProduk').addEventListener('click', () => eksporDaftarHarga(lihatProduk(), 'semua-produk'));
 document.getElementById('btnEksporSaringProduk').addEventListener('click', () => {
   const kat = document.getElementById('filterTampil').value;
-  eksporProduk(lihatProduk().filter(cocokProduk), 'produk-' + (kat ? kat.toLowerCase().replace(/[^a-z0-9]+/g, '-') : 'tersaring'));
+  eksporDaftarHarga(lihatProduk().filter(cocokProduk), 'produk-' + (kat ? kat.toLowerCase().replace(/[^a-z0-9]+/g, '-') : 'tersaring'));
 });
 // Export Excel: kolom nama/warna/ukuran/stok cocok dengan format import stok. Kolom "stok" terisi jumlah yang kurang (isi stok),
 // ubah sesuai yang benar-benar dibeli, lalu import dengan cara "Tambah ke stok lama". "harga modal" dan "harga jual" (per satuan terkecil, harga sekarang) juga ikut diperbarui saat diimport.
