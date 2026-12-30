@@ -2121,9 +2121,10 @@ function buatPesanan({ namaPelanggan, telepon, alamat, catatan, pilihPlg }) {
     const semua = ambilPesanan();
     const urutan = semua.reduce((m, p) => Math.max(m, p.urutan), 0) + 1;
     pesanan = {
-      id: 'o' + Date.now() + '-' + urutan,
-      urutan,
-      nomor: 'INV-' + String(urutan).padStart(4, '0'),
+      id: 'o' + Date.now() + '-' + (tamu && awan ? Math.random().toString(36).slice(2, 6) : urutan),
+      // tamu tidak melihat pesanan lain, jadi memakai nomor WEB acak (urutan 0 agar nomor INV admin tidak lompat)
+      urutan: tamu && awan ? 0 : urutan,
+      nomor: tamu && awan ? 'WEB-' + Date.now().toString(36).slice(-4).toUpperCase() + Math.random().toString(36).slice(2, 4).toUpperCase() : 'INV-' + String(urutan).padStart(4, '0'),
       pelangganId: plg.id, pelangganKode: plg.kode,        // referensi pelanggan (kosong untuk pesanan tamu)
       ...(tamu ? { tamu: true } : { oleh: userAdmin.email }),
       namaPelanggan: plg.nama, telepon: tel, alamat: almt, // snapshot saat pesanan dibuat
@@ -2578,8 +2579,9 @@ const tanggal = iso => new Date(iso).toLocaleString('id-ID', { dateStyle: 'mediu
 const tanggalSaja = iso => new Date(iso).toLocaleDateString('id-ID', { dateStyle: 'medium' });
 // Pembayaran ditentukan admin saat pesanan diproses; sebelum itu belum tampil di nota
 /* Pembayaran: Cash (sudah dibayar) | Cash bayar saat barang sampai (nanti: true) | Tempo. Dua yang terakhir belum lunas sampai admin klik Tandai lunas (lunas: true). */
-const VERSI = 'v0.4.6'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
+const VERSI = 'v0.5.0'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
 const RIWAYAT_VERSI = [
+  ['v0.5.0', 'Keamanan: pelanggan hanya membaca salinan produk tanpa modal; pesanan & pelanggan hanya untuk admin.'],
   ['v0.4.6', 'Harga jual yang di bawah batas bawah ditandai merah, yang pas di batas ditandai kuning (tab Harga & Daftar Produk).'],
   ['v0.4.5', 'Export di Daftar Produk: satu baris per produk, warna digabung dengan ;. Import: ringkasan konfirmasi sebelum disimpan, sel warna kosong tidak menambah varian, harga mengaktifkan produk yang belum diberi harga, produk baru tanpa harga disembunyikan.'],
   ['v0.4.4', 'Tombol Batalkan sisa / Batalkan pesanan (dengan alasan) untuk barang yang tidak terpenuhi; History baru Gagal & Batal; Riwayat Pesanan bisa difilter Gagal / Batal.'],
@@ -2823,7 +2825,8 @@ async function simpanGambar(dataUrl) {
 
 const awanData = { produk: [], pesanan: [], toko: {}, pelanggan: [], pembelian: [], pengeluaran: [] };
 let versiData = 0; // naik setiap data berubah; dipakai untuk menyimpan tampilan yang sudah dihitung (cache)
-const setData = (nama, nilai) => { awanData[nama] = nilai; versiData++; };
+let jadwalPublik = () => {}; // diisi setelah admin login: salin produk ke koleksi publik
+const setData = (nama, nilai) => { awanData[nama] = nilai; versiData++; if (nama === 'produk') jadwalPublik(); };
 const NAMA_AWAN = { [KUNCI.produk]: 'produk', [KUNCI.pesanan]: 'pesanan', [KUNCI.toko]: 'toko', [KUNCI.pelanggan]: 'pelanggan', [KUNCI.pembelian]: 'pembelian', [KUNCI.pengeluaran]: 'pengeluaran' };
 /* Tata letak data di Firestore (semua di koleksi "toko", jadi aturan keamanan lama tetap berlaku):
      toko/pengaturan        pengaturan toko
@@ -2852,7 +2855,7 @@ const kanon = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Ar
 const angkaId = x => { const m = String(x.id).match(/^[a-z]+(\d+)/); return m ? Number(m[1]) : 0; };
 const urutAwan = {
   produk: (a, b) => angkaId(a) - angkaId(b) || String(a.id).localeCompare(String(b.id)),
-  pesanan: (a, b) => (a.urutan || 0) - (b.urutan || 0),
+  pesanan: (a, b) => String(a.dibuat || '').localeCompare(String(b.dibuat || '')),
   pelanggan: (a, b) => (a.nomor || 0) - (b.nomor || 0),
   pembelian: (a, b) => (a.urutan || 0) - (b.urutan || 0),
   pengeluaran: (a, b) => String(a.tanggal).localeCompare(String(b.tanggal))
@@ -3040,7 +3043,11 @@ function muatAwan() {
   const habisWaktu = new Promise((_, tak) => setTimeout(() => tak(new Error('Server tidak menjawab. Periksa koneksi internet dan aturan keamanan Firestore.')), 30000));
   const muat = async () => {
     modeBaca = !(await dok('migrasi_v2').get()).exists;
-    await Promise.all([koleksi('produk'), koleksi('pesanan'), koleksi('pelanggan'), toko()]);
+    // Pengunjung hanya membaca salinan produk; pesanan & pelanggan hanya untuk admin yang login
+    const user = await new Promise(ok => { const henti = firebase.auth().onAuthStateChanged(u => { setTimeout(() => henti(), 0); ok(u); }); });
+    firebase.auth().onAuthStateChanged(u => { if (!!u !== !!user) location.reload(); });
+    if (user) await Promise.all([koleksi('produk'), koleksi('pesanan'), koleksi('pelanggan'), toko()]);
+    else await Promise.all([produkPublik(), toko()]);
     if (modeBaca) { // belum dipindahkan: tampilkan data format lama (hanya baca)
       for (const nama of ['produk', 'pesanan', 'pelanggan']) {
         const d = await dok(DOK_LAMA[nama]).get();
@@ -3049,7 +3056,43 @@ function muatAwan() {
       }
     }
     awanSiapPakai = true;
+    if (user) mulaiSalinPublik();
   };
+  const produkPublik = () => new Promise((ok, tak) => {
+    let awal = true;
+    dbAwan.collection('publik').onSnapshot(snap => {
+      const daftar = snap.docs.map(d => ({ ...d.data(), id: d.id })).sort(urutAwan.produk);
+      if (kanon(daftar) !== kanon(awanData.produk)) { setData('produk', daftar); if (!awal) awanUbah('produk'); }
+      if (awal) { awal = false; ok(); }
+    }, err => { if (awal) { awal = false; tak(err); } else laporGagal(err); });
+  });
+  // Buang data rahasia (modal, pemasok) sebelum produk disalin untuk umum
+  const tanpaRahasia = v => Array.isArray(v) ? v.map(tanpaRahasia)
+    : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => !/modal|supplier|pemasok|hargabeli/i.test(k)).map(([k, x]) => [k, tanpaRahasia(x)]))
+    : v;
+  function mulaiSalinPublik() {
+    let publik = null, waktu = null;
+    const salin = async () => {
+      if (!publik || modeBaca || !awanSiapPakai) return;
+      const mau = new Map(awanData.produk.filter(p => p.tampil !== false).map(p => [String(p.id), tanpaRahasia(JSON.parse(JSON.stringify(p)))]));
+      const ubah = [...mau].filter(([id, p]) => kanon(p) !== kanon(publik.get(id)));
+      const buang = [...publik.keys()].filter(id => !mau.has(id));
+      const semua = [...ubah, ...buang.map(id => [id, null])];
+      for (let i = 0; i < semua.length; i += 20) { // kelompok kecil: batas ukuran batch Firestore
+        const batch = dbAwan.batch();
+        for (const [id, p] of semua.slice(i, i + 20)) {
+          const ref = dbAwan.collection('publik').doc(id);
+          if (p) batch.set(ref, p); else batch.delete(ref);
+        }
+        await batch.commit();
+      }
+    };
+    jadwalPublik = () => { clearTimeout(waktu); waktu = setTimeout(() => salin().catch(laporGagal), 1500); };
+    dbAwan.collection('publik').onSnapshot(snap => {
+      publik = new Map(snap.docs.map(d => [d.id, d.data()]));
+      jadwalPublik();
+    }, laporGagal);
+  }
   let janjiBeli = null; // riwayat pembelian: hanya dimuat untuk admin yang login
   awan.muatPembelian = () => janjiBeli || (janjiBeli = koleksi('pembelian').then(() => { pembelianSiap = true; }).catch(err => { janjiBeli = null; throw err; }));
   let janjiKeluar = null;
@@ -4254,7 +4297,7 @@ const kelompokPesanan = p => p.status === 'Selesai' ? 'selesai' : p.status === '
 function tampilDaftarPesanan() {
   const kata = elCariPesanan.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const teksPesanan = p => [p.nomor, p.namaPelanggan, p.pelangganKode, p.telepon, p.catatan, ...p.items.map(i => `${i.nama} ${i.warna} ${i.ukuran || ''}`)].join(' ').toLowerCase();
-  const semua = ambilPesanan().filter(p => p.status !== 'Batal').sort((a, b) => b.urutan - a.urutan); // yang batal ada di History
+  const semua = ambilPesanan().filter(p => p.status !== 'Batal').sort((a, b) => String(b.dibuat || '').localeCompare(String(a.dibuat || ''))); // yang batal ada di History
   const lagi = n => `<button type="button" class="lebar" data-lagi="pesanan" style="margin-top:12px">Tampilkan 30 lagi (sisa ${n})</button>`;
   if (kata.length) { // saat mencari, semua sub-menu dicari sekaligus
     const hasil = semua.filter(p => { const t = teksPesanan(p); return kata.every(k => t.includes(k)); });
