@@ -7025,7 +7025,7 @@ function pasangTataAdmin() {
   const sisi = document.createElement('nav');
   sisi.className = 'admin-sisi';
   sisi.setAttribute('aria-label', 'Menu admin');
-  sisi.innerHTML = GRUP_ADMIN.map(([g, nama]) => `<button type="button" class="nav-grup" data-grup="${g}">${nama}${g === 'pesanan' ? '<span id="lencanaSisi" class="lencana-notif" hidden></span>' : ''}</button>`).join('') + '<button type="button" class="nav-grup" id="btnPanduan">📖 Panduan</button><div class="nav-bawah"></div>';
+  sisi.innerHTML = GRUP_ADMIN.map(([g, nama]) => `<button type="button" class="nav-grup" data-grup="${g}">${nama}${g === 'pesanan' ? '<span id="lencanaSisi" class="lencana-notif" hidden></span>' : ''}</button>`).join('') + '<button type="button" class="nav-grup" id="btnPanduan">Panduan</button><div class="nav-bawah"></div>';
   const isi = document.createElement('div');
   isi.className = 'admin-isi';
   [...konten.children].filter(x => x !== kepala).forEach(x => isi.appendChild(x));
