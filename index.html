@@ -2579,8 +2579,9 @@ const tanggal = iso => new Date(iso).toLocaleString('id-ID', { dateStyle: 'mediu
 const tanggalSaja = iso => new Date(iso).toLocaleDateString('id-ID', { dateStyle: 'medium' });
 // Pembayaran ditentukan admin saat pesanan diproses; sebelum itu belum tampil di nota
 /* Pembayaran: Cash (sudah dibayar) | Cash bayar saat barang sampai (nanti: true) | Tempo. Dua yang terakhir belum lunas sampai admin klik Tandai lunas (lunas: true). */
-const VERSI = 'v0.5.1'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
+const VERSI = 'v0.5.2'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
 const RIWAYAT_VERSI = [
+  ['v0.5.2', 'Kasir: harga di bawah batas hanya diperingatkan, nota tetap bisa dicetak. Export Daftar Produk: satu baris per produk (ukuran digabung).'],
   ['v0.5.1', 'Ikon di Daftar Produk dan form produk dibuang.'],
   ['v0.5.0', 'Keamanan: pelanggan hanya membaca salinan produk tanpa modal; pesanan & pelanggan hanya untuk admin.'],
   ['v0.4.6', 'Harga jual yang di bawah batas bawah ditandai merah, yang pas di batas ditandai kuning (tab Harga & Daftar Produk).'],
@@ -3950,7 +3951,9 @@ if (fileImportCsv) {
             // Produk sudah ada: stok TIDAK berubah; varian (warna + ukuran) baru dibuat dengan stok 0
             for (const v of (warnaList.length || ukuranList.length ? varianBaru : [])) { // sel warna & ukuran kosong: varian lama dibiarkan
               const ada = lama.warna.find(x => x.nama.toLowerCase() === v.nama.toLowerCase() && (x.ukuran || '') === v.ukuran);
-              if (!ada) lama.warna.push(v);
+              const gabungan = ukuranList.length > 1 // baris berisi beberapa ukuran: jangan silangkan warna & ukuran yang sudah ada
+                && lama.warna.some(x => x.nama.toLowerCase() === v.nama.toLowerCase()) && lama.warna.some(x => (x.ukuran || '') === v.ukuran);
+              if (!ada && !gabungan) lama.warna.push(v);
             }
             if (kodeCsv && !lama.kode && !cariProdukKode(produkGlobal, kodeCsv)) lama.kode = kodeCsv;
             if (Number.isFinite(hargaCsv) && hargaCsv >= 0) lama.harga = Math.round(hargaCsv);
@@ -4142,10 +4145,8 @@ function eksporDaftarHarga(produk, awalan) {
   if (!produk.length) return alert('Tidak ada produk untuk diexport.');
   const baris = [['nama', 'kode', 'kategori', 'harga modal', 'harga jual', 'satuan', 'warna', 'ukuran']];
   for (const pr of produk) {
-    const perUkuran = new Map();
-    for (const w of pr.warna) { const u = w.ukuran || ''; if (!perUkuran.has(u)) perUkuran.set(u, []); const n = teksWarna(w.nama); if (n) perUkuran.get(u).push(n); }
-    if (!perUkuran.size) perUkuran.set('', []);
-    for (const [u, warna] of perUkuran) baris.push([pr.nama, pr.kode || '', pr.kategori || '', Number(pr.modal) || 0, Number(pr.harga) || 0, pr.satuan || 'pcs', warna.join('; '), u]);
+    const warna = daftarUnik(pr.warna.map(w => teksWarna(w.nama)).filter(Boolean));
+    baris.push([pr.nama, pr.kode || '', pr.kategori || '', Number(pr.modal) || 0, Number(pr.harga) || 0, pr.satuan || 'pcs', warna.join('; '), ukuranProduk(pr).join('; ')]);
   }
   unduhBerkas(buatXlsx(baris, [34, 14, 16, 13, 13, 10, 60, 10], 'Produk'), `${awalan}-${tanggalLokal(Date.now())}.xlsx`);
 }
@@ -7025,7 +7026,7 @@ function pasangTataAdmin() {
   const sisi = document.createElement('nav');
   sisi.className = 'admin-sisi';
   sisi.setAttribute('aria-label', 'Menu admin');
-  sisi.innerHTML = GRUP_ADMIN.map(([g, nama]) => `<button type="button" class="nav-grup" data-grup="${g}">${nama}${g === 'pesanan' ? '<span id="lencanaSisi" class="lencana-notif" hidden></span>' : ''}</button>`).join('') + '<button type="button" class="nav-grup" id="btnPanduan">Panduan</button><div class="nav-bawah"></div>';
+  sisi.innerHTML = GRUP_ADMIN.map(([g, nama]) => `<button type="button" class="nav-grup" data-grup="${g}">${nama}${g === 'pesanan' ? '<span id="lencanaSisi" class="lencana-notif" hidden></span>' : ''}</button>`).join('') + '<button type="button" class="nav-grup" id="btnPanduan">📖 Panduan</button><div class="nav-bawah"></div>';
   const isi = document.createElement('div');
   isi.className = 'admin-isi';
   [...konten.children].filter(x => x !== kepala).forEach(x => isi.appendChild(x));
@@ -7193,6 +7194,7 @@ function kasirGambar() {
     const kurang = w && (Number(w.stok) || 0) < k.qty * (i.isi || 1);
     const kemasan = daftarKemasan(p);
     return `<div class="kasir-baris"><div><strong>${aman(p.nama)}</strong> <small class="redup">${aman(labelVarianKasir({ nama: k.warna, ukuran: k.ukuran }))}</small>
+        ${i.batas > 0 && i.harga < i.batas ? `<div class="kurang">⚠ Di bawah batas bawah ${rupiah(i.batas)}</div>` : ''}
         ${kurang ? `<div class="kurang">Stok hanya ${Number(w.stok) || 0} ${aman(p.satuan || 'pcs')}</div>` : ''}
         ${i.tingkat ? `<div><small class="redup">Harga grosir (mulai ${i.tingkat} ${aman(p.satuan || 'pcs')})</small></div>` : ''}
         ${i.promoSyarat ? `<div><small class="redup">🎁 ${aman(i.promoSyarat)}</small></div>` : ''}
@@ -7233,7 +7235,6 @@ function buatPenjualanKasir({ namaPlg, metode, hari, diterima }) {
   for (const i of items) {
     if (!Number.isSafeInteger(i.qty) || i.qty < 1) throw new Error(`Jumlah ${i.nama} harus bilangan bulat minimal 1.`);
     if (!Number.isSafeInteger(i.harga) || i.harga < 0) throw new Error(`Harga ${i.nama} tidak valid.`);
-    if (i.batas > 0 && i.harga < i.batas) throw new Error(`Harga ${i.nama} (${rupiah(i.harga)}) di bawah batas bawah ${rupiah(i.batas)}.`);
   }
   const nama = (namaPlg || '').trim();
   if (metode === 'CashNanti' && !nama) throw new Error('Cash yang dibayar saat barang sampai harus menyebut nama pelanggan.');
@@ -7282,6 +7283,8 @@ function buatPenjualanKasir({ namaPlg, metode, hari, diterima }) {
 function kasirBayar() {
   try {
     const metode = document.querySelector('input[name="kMetode"]:checked').value;
+    const rendah = kasirKeranjang.map(k => kasirItem(k)).filter(i => i && i.batas > 0 && i.harga < i.batas).map(i => `• ${i.nama}: ${rupiah(i.harga)} (batas ${rupiah(i.batas)})`);
+    if (rendah.length && !confirm('PERINGATAN: harga di bawah batas bawah.\n\n' + rendah.join('\n') + '\n\nOK = tetap bayar & cetak nota\nCancel = kembali, ubah harga')) return;
     const ps = buatPenjualanKasir({ namaPlg: kEl('kPlg').value, metode, hari: Number(kEl('kTempo').value), diterima: Number(kEl('kTerima').value) || 0 });
     kasirKeranjang = []; kEl('kPlg').value = ''; kEl('kTerima').value = ''; kEl('kHasil').innerHTML = '';
     kasirGambar();
@@ -7365,7 +7368,7 @@ function pasangKasir() {
       const k = kasirKeranjang[Number(t.dataset.kharga)], h = Number(t.value);
       const i0 = k && itemDariKeranjang({ ...k, hargaJual: undefined, catatan: '' });
       if (!Number.isSafeInteger(h) || h < 0) { alert('Harga harus angka bulat.'); return kasirGambar(); }
-      if (i0 && i0.batas > 0 && h < i0.batas) { alert(`Harga di bawah batas bawah ${rupiah(i0.batas)}.`); return kasirGambar(); }
+      if (i0 && i0.batas > 0 && h < i0.batas) alert(`Peringatan: harga di bawah batas bawah ${rupiah(i0.batas)}. Nota tetap bisa dicetak.`);
       k.hargaJual = h; kasirGambar();
     }
   });
