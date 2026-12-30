@@ -1069,7 +1069,7 @@ tr.baris-batas-pas > td { background: #fffaeb; }
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><label>Mulai dari jumlah (satuan terkecil)<input name="tMin3" type="number" min="2" step="1" placeholder="50"></label><label>Harga per satuan terkecil (Rp)<input name="tHarga3" class="uang" type="number" min="0" step="1"></label></div>
         </fieldset>
         <label class="g-produk" style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="tampil" checked style="width:auto;margin:0;"> Tampilkan di katalog (hilangkan centang untuk menyembunyikan dari pelanggan)</label>
-        <label class="g-produk" style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="pin" style="width:auto;margin:0;"> 📌 Pin ke etalase depan katalog (etalase maksimal 4 produk; urutan prioritas: diskon, produk baru, lalu pin)</label>
+        <label class="g-produk" style="display:flex;align-items:center;gap:8px;"><input type="checkbox" name="pin" style="width:auto;margin:0;"> Pin ke etalase depan katalog (etalase maksimal 4 produk; urutan prioritas: diskon, produk baru, lalu pin)</label>
         <fieldset class="kemasan-form g-promo"><legend>Diskon produk (opsional)</legend>
           <label>Jenis diskon
             <select name="diskonTipe">
@@ -2579,8 +2579,9 @@ const tanggal = iso => new Date(iso).toLocaleString('id-ID', { dateStyle: 'mediu
 const tanggalSaja = iso => new Date(iso).toLocaleDateString('id-ID', { dateStyle: 'medium' });
 // Pembayaran ditentukan admin saat pesanan diproses; sebelum itu belum tampil di nota
 /* Pembayaran: Cash (sudah dibayar) | Cash bayar saat barang sampai (nanti: true) | Tempo. Dua yang terakhir belum lunas sampai admin klik Tandai lunas (lunas: true). */
-const VERSI = 'v0.5.0'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
+const VERSI = 'v0.5.1'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
 const RIWAYAT_VERSI = [
+  ['v0.5.1', 'Ikon di Daftar Produk dan form produk dibuang.'],
   ['v0.5.0', 'Keamanan: pelanggan hanya membaca salinan produk tanpa modal; pesanan & pelanggan hanya untuk admin.'],
   ['v0.4.6', 'Harga jual yang di bawah batas bawah ditandai merah, yang pas di batas ditandai kuning (tab Harga & Daftar Produk).'],
   ['v0.4.5', 'Export di Daftar Produk: satu baris per produk, warna digabung dengan ;. Import: ringkasan konfirmasi sebelum disimpan, sel warna kosong tidak menambah varian, harga mengaktifkan produk yang belum diberi harga, produk baru tanpa harga disembunyikan.'],
@@ -4387,14 +4388,14 @@ function tampilProduk() {
       <tr${p.tampil === false ? ' class="baris-sembunyi"' : ''} data-baris="${aman(p.id)}">
         <td class="angka"><strong>${nomorProduk.get(p.id)}</strong></td>
         <td><img class="mini" src="${aman(p.gambar)}" alt="" loading="lazy" decoding="async">${p.galeri?.length ? `<br><small class="redup">+${p.galeri.length} foto</small>` : ''}</td>
-        <td>${p.pin ? '📌 ' : ''}${aman(p.nama)}${p.kategori ? `<br><small class="redup">${aman(p.kategori)}</small>` : ''}${p.tampil === false ? '<br><span class="lencana s-Hutang">Disembunyikan dari katalog</span>' : ''}</td>
+        <td>${p.pin ? '<small class="redup">[Pin]</small> ' : ''}${aman(p.nama)}${p.kategori ? `<br><small class="redup">${aman(p.kategori)}</small>` : ''}${p.tampil === false ? '<br><span class="lencana s-Hutang">Disembunyikan dari katalog</span>' : ''}</td>
         ${selKode(p.id)}
         <td class="angka">${p.modal ? rupiah(p.modal) : '<small class="habis">belum diisi</small>'}</td>
         <td class="angka">${p.modal || p.batasHarga ? rupiah(batasHarga(p)) : '–'}</td>
         <td>${(() => { const dk = diskonProduk(p); const k0 = daftarKemasan(p)[0]; return dk && k0.hargaAsal ? `<span class="lencana s-Hutang">Diskon −${k0.persen}%${dk.asal === 'toko' ? ' (toko)' : ''}</span><br>` : ''; })()}${daftarKemasan(p, true).map(k => `${rupiah(k.harga)} / ${aman(k.satuan)}${k.isi > 1 ? ` <small>(isi ${k.isi})</small>` : ''}${tandaBatas(p, k.harga, k.isi)}`).join('<br>')}</td>
         <td>${ringkasWarnaHtml(p)}</td>
         ${adaUkuran ? `<td><small>${aman(ukuranProduk(p).join(', ') || '–')}</small></td>` : ''}
-        <td><select class="pilih-aksi" data-aksi-id="${aman(p.id)}" aria-label="Kelola ${aman(p.nama)}" style="width:auto;min-width:110px;margin:0"><option value="">Kelola…</option><option value="edit">Edit</option><option value="kode">🏷 Barcode</option><option value="pin">${p.pin ? 'Lepas pin' : '📌 Pin'}</option><option value="ubahTampil">${p.tampil === false ? 'Tampilkan' : 'Sembunyikan'}</option><option value="buang">Hapus</option></select></td>
+        <td><select class="pilih-aksi" data-aksi-id="${aman(p.id)}" aria-label="Kelola ${aman(p.nama)}" style="width:auto;min-width:110px;margin:0"><option value="">Kelola…</option><option value="edit">Edit</option><option value="kode">Barcode</option><option value="pin">${p.pin ? 'Lepas pin' : 'Pin'}</option><option value="ubahTampil">${p.tampil === false ? 'Tampilkan' : 'Sembunyikan'}</option><option value="buang">Hapus</option></select></td>
         <td class="sel-geser">${bisaUrut ? `<span class="pegangan" draggable="true" data-geser-id="${aman(p.id)}" title="Seret untuk memindah urutan">⇅</span> <button type="button" class="kecil" data-urut="atas:${aman(p.id)}" title="Paling atas">⤒</button> <button type="button" class="kecil" data-urut="naik:${aman(p.id)}" title="Naik satu">▲</button> <button type="button" class="kecil" data-urut="turun:${aman(p.id)}" title="Turun satu">▼</button>` : '<small class="redup">–</small>'}</td>
       </tr>${idEdit === p.id && modeForm === 'produk' ? `<tr class="baris-edit"><td colspan="${adaUkuran ? 11 : 10}"><div class="slot-form"><strong>Edit produk: ${aman(p.nama)}</strong></div></td></tr>` : ''}`).join('')}</tbody></table>${cocok.length > tampil.length
         ? `<button type="button" class="lebar" data-lagi="produk">Tampilkan 50 lagi (sisa ${cocok.length - tampil.length})</button>` : ''}`;
@@ -7024,7 +7025,7 @@ function pasangTataAdmin() {
   const sisi = document.createElement('nav');
   sisi.className = 'admin-sisi';
   sisi.setAttribute('aria-label', 'Menu admin');
-  sisi.innerHTML = GRUP_ADMIN.map(([g, nama]) => `<button type="button" class="nav-grup" data-grup="${g}">${nama}${g === 'pesanan' ? '<span id="lencanaSisi" class="lencana-notif" hidden></span>' : ''}</button>`).join('') + '<button type="button" class="nav-grup" id="btnPanduan">Panduan</button><div class="nav-bawah"></div>';
+  sisi.innerHTML = GRUP_ADMIN.map(([g, nama]) => `<button type="button" class="nav-grup" data-grup="${g}">${nama}${g === 'pesanan' ? '<span id="lencanaSisi" class="lencana-notif" hidden></span>' : ''}</button>`).join('') + '<button type="button" class="nav-grup" id="btnPanduan">📖 Panduan</button><div class="nav-bawah"></div>';
   const isi = document.createElement('div');
   isi.className = 'admin-isi';
   [...konten.children].filter(x => x !== kepala).forEach(x => isi.appendChild(x));
