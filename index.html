@@ -2590,8 +2590,9 @@ const tanggal = iso => new Date(iso).toLocaleString('id-ID', { dateStyle: 'mediu
 const tanggalSaja = iso => new Date(iso).toLocaleDateString('id-ID', { dateStyle: 'medium' });
 // Pembayaran ditentukan admin saat pesanan diproses; sebelum itu belum tampil di nota
 /* Pembayaran: Cash (sudah dibayar) | Cash bayar saat barang sampai (nanti: true) | Tempo. Dua yang terakhir belum lunas sampai admin klik Tandai lunas (lunas: true). */
-const VERSI = 'v0.5.3'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
+const VERSI = 'v0.5.4'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
 const RIWAYAT_VERSI = [
+  ['v0.5.4', 'Riwayat stok opname menampilkan kolom Alasan.'],
   ['v0.5.3', 'Menu Stok: satu baris per produk; klik nama untuk melihat stok per warna / ukuran; kolom Habis.'],
   ['v0.5.2', 'Kasir: harga di bawah batas hanya diperingatkan, nota tetap bisa dicetak. Export Daftar Produk: satu baris per produk (ukuran digabung).'],
   ['v0.5.1', 'Ikon di Daftar Produk dan form produk dibuang.'],
@@ -4528,7 +4529,7 @@ function tampilRiwayatOpname() {
   if (!el) return;
   const semua = lihatProduk().flatMap(p => (p.opname || []).map(o => ({ ...o, nama: p.nama, pid: p.id }))).sort((a, b) => b.t.localeCompare(a.t));
   el.innerHTML = `<details class="kel-pesanan"><summary><strong>🧮 Riwayat stok opname</strong> <small class="redup">${semua.length} catatan</small></summary><div class="isi-kel gulir">
-    ${semua.length ? `<table><thead><tr><th>Waktu</th><th>Produk</th><th>Kode</th><th>Varian</th><th class="angka">Sistem</th><th class="angka">Hitung</th><th class="angka">Selisih</th><th>Asal</th></tr></thead><tbody>${semua.slice(0, 60).map(o => `<tr><td>${aman(tanggal(o.t))}</td><td>${aman(o.nama)}</td>${selKode(o.pid)}<td>${aman(namaVar({ warna: o.w, ukuran: o.u }) || '–')}</td><td class="angka">${o.dari}</td><td class="angka">${o.ke}</td><td class="angka">${o.ke - o.dari > 0 ? '+' : ''}${o.ke - o.dari}</td><td>${o.s === 'excel' ? 'Excel' : 'Manual'}</td></tr>`).join('')}</tbody></table>${semua.length > 60 ? `<p class="redup"><small>Menampilkan 60 terbaru dari ${semua.length}.</small></p>` : ''}` : '<p class="redup">Belum ada stok opname.</p>'}</div></details>`;
+    ${semua.length ? `<table><thead><tr><th>Waktu</th><th>Produk</th><th>Kode</th><th>Varian</th><th class="angka">Sistem</th><th class="angka">Hitung</th><th class="angka">Selisih</th><th>Alasan</th><th>Asal</th></tr></thead><tbody>${semua.slice(0, 60).map(o => `<tr><td>${aman(tanggal(o.t))}</td><td>${aman(o.nama)}</td>${selKode(o.pid)}<td>${aman(namaVar({ warna: o.w, ukuran: o.u }) || '–')}</td><td class="angka">${o.dari}</td><td class="angka">${o.ke}</td><td class="angka">${o.ke - o.dari > 0 ? '+' : ''}${o.ke - o.dari}</td><td>${aman(o.a || '–')}</td><td>${o.s === 'excel' ? 'Excel' : 'Manual'}</td></tr>`).join('')}</tbody></table>${semua.length > 60 ? `<p class="redup"><small>Menampilkan 60 terbaru dari ${semua.length}.</small></p>` : ''}` : '<p class="redup">Belum ada stok opname.</p>'}</div></details>`;
 }
 const dialogKode = document.getElementById('dialogKode'), formKode = document.getElementById('formKode');
 let idKode = null;
