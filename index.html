@@ -113,6 +113,7 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e5e8ec; verti
 .s-Baru { background: #e7f0ff; }
 .s-Diproses { background: #fff4d6; }
 .s-Selesai { background: #e3f5e9; }
+.s-Batal { background: #eceef1; color: #475467; }
 .pesanan { border: 1px solid #e5e8ec; border-radius: 8px; padding: 12px; margin-top: 12px; }
 .kepala { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
 .lencana { padding: 4px 10px; border-radius: 999px; font-size: .85rem; font-weight: 600; }
@@ -897,7 +898,7 @@ button.bagikan:hover { background: #f2f4f7; }
       <div style="margin-top: 16px;" id="isiHistory">
         <details class="kel-pesanan" data-his="pesanan"><summary title="semua pesanan, bisa dicetak"><strong>📋 Riwayat Pesanan</strong></summary>
           <div class="filter-rekap" style="margin-top:10px;">
-            <label>Status<select class="h-status"><option value="">Semua</option><option>Baru</option><option>Diproses</option><option>Selesai</option></select></label>
+            <label>Status<select class="h-status"><option value="">Semua</option><option>Baru</option><option>Diproses</option><option>Selesai</option><option>Gagal</option><option>Batal</option></select></label>
             <label>Dari tanggal<input type="date" class="h-dari"></label>
             <label>Sampai tanggal<input type="date" class="h-sampai"></label>
             <label>Cari<input type="search" class="h-cari" placeholder="Nomor, nama, barang…" autocomplete="off"></label>
@@ -918,6 +919,14 @@ button.bagikan:hover { background: #f2f4f7; }
           </div>
           <div class="h-isi" aria-live="polite"></div></details>
         <details class="kel-pesanan" data-his="keluar"><summary><strong>History Pengeluaran</strong></summary><div class="h-isi"></div></details>
+        <details class="kel-pesanan" data-his="gagal"><summary title="barang yang tidak terpenuhi: lewat batas atau dibatalkan"><strong>Gagal &amp; Batal</strong></summary>
+          <div class="filter-rekap" style="margin-top:10px;">
+            <label>Jenis<select class="h-status"><option value="">Semua</option><option>Gagal</option><option>Batal</option></select></label>
+            <label>Dari tanggal<input type="date" class="h-dari"></label>
+            <label>Sampai tanggal<input type="date" class="h-sampai"></label>
+            <label>Cari<input type="search" class="h-cari" placeholder="Nomor, nama, barang, alasan…" autocomplete="off"></label>
+          </div>
+          <div class="h-isi" aria-live="polite"></div></details>
       </div>
     </details>
 
@@ -1678,7 +1687,7 @@ function pelangganBaru({ nama, telepon, alamat, catatan }, daftar = ambilPelangg
 }
 // Ringkasan riwayat: dihitung ulang dari pesanan milik pelanggan (semua status)
 function ringkasanPelanggan(idPlg, pesanan = ambilPesanan()) {
-  const mine = pesanan.filter(p => p.pelangganId === idPlg);
+  const mine = pesanan.filter(p => p.pelangganId === idPlg && p.status !== 'Batal');
   const hitung = new Map();
   let belanja = 0, terakhir = null;
   for (const p of mine) {
@@ -2142,6 +2151,7 @@ const HARI_HUTANG = 7;
 // Bawaan: semua barang tercentang siap (item.siap kosong = siap penuh)
 const siapItem = i => i.siap === undefined || i.siap === null ? i.qty : Math.min(i.qty, Math.max(0, Number(i.siap) || 0));
 function infoSiap(p, sekarang = Date.now()) {
+  if (p.status === 'Batal') return { keadaan: 'lengkap', kurang: 0 }; // pesanan batal tidak lagi ditunggu
   const kurang = p.items.filter(i => siapItem(i) < i.qty);
   if (!kurang.length) return { keadaan: 'lengkap', kurang: 0 };
   const batas = new Date(p.hutangSejak || sekarang).getTime() + HARI_HUTANG * 864e5;
@@ -2247,12 +2257,12 @@ function itemAsliPesanan(p, semua = ambilPesanan()) {
     return p.asliItems.map(i => { const kirim = Math.min(i.qty, Number(i.kirim) || 0); return { i, dipesan: i.qty, terpenuhi: kirim, kurang: i.qty - kirim, lanjut: i.qty - kirim > 0 ? lanjut : '' }; });
   }
   const baris = p.items.map(i => {
-    const kirim = p.status === 'Selesai' ? i.qty : siapItem(i);
+    const kirim = siapItem(i);
     return { i, dipesan: i.qty, terpenuhi: kirim, kurang: i.qty - kirim, lanjut: '' };
   });
   const kumpul = (idDaftar, lihat) => idDaftar.forEach(ref => {
     const x = semua.find(o => o.id === ref.id); if (!x || lihat.has(x.id)) return; lihat.add(x.id);
-    for (const it of x.items) {
+    for (const it of [...x.items, ...(x.status !== 'Batal' && x.batal ? x.batal.items : [])]) {
       const b = baris.find(y => kunciAsli(y.i) === kunciAsli(it));
       if (b) { b.dipesan += it.qty; b.kurang += it.qty; b.lanjut = lanjutDari(b.lanjut, x.nomor); }
       else baris.push({ i: it, dipesan: it.qty, terpenuhi: 0, kurang: it.qty, lanjut: x.nomor });
@@ -2264,6 +2274,43 @@ function itemAsliPesanan(p, semua = ambilPesanan()) {
   return baris;
 }
 const adaBelumTerpenuhi = (p, semua) => itemAsliPesanan(p, semua).some(x => x.kurang > 0);
+/* Batalkan barang yang belum terpenuhi (pelanggan tidak mau / barang tidak ada).
+   Barang yang sudah siap tetap di pesanan; bila tidak ada yang siap, pesanan berstatus Batal. Catatan aslinya tetap tersimpan. */
+function batalkanSisa(idPesanan, alasan) {
+  if (!userAdmin) throw new Error('Login admin dulu.');
+  const semua = ambilPesanan();
+  const p = semua.find(x => x.id === idPesanan);
+  if (!p || p.status === 'Batal') throw new Error('Pesanan tidak ditemukan atau sudah dibatalkan.');
+  const sisa = p.items.filter(i => siapItem(i) < i.qty);
+  if (!sisa.length) throw new Error('Semua barang sudah terpenuhi, tidak ada yang dibatalkan.');
+  alasan = String(alasan || '').trim();
+  if (!alasan) throw new Error('Alasan batal wajib diisi.');
+  if (!p.asliItems) { p.asliItems = itemAsliPesanan(p, semua).map(x => ({ ...x.i, qty: x.dipesan, kirim: x.terpenuhi })); p.asliTotal = p.total; }
+  const batal = sisa.map(i => ({ productId: i.productId, nama: i.nama, warna: i.warna || '', ukuran: i.ukuran || '', satuan: i.satuan || 'pcs', isi: i.isi || 1, kemasan: i.kemasan || 'satuan', harga: i.harga, qty: i.qty - siapItem(i) }));
+  atomik(() => {
+    // stok yang terlanjur dipotong untuk barang yang dibatalkan dikembalikan
+    const produk = ambilProduk(); let ubahStok = false;
+    for (const i of sisa) {
+      const lebih = dipotongItem(p, i) - siapItem(i);
+      if (lebih > 0) { const w = cariWarna(produk, i); if (w) { w.stok += lebih * (i.isi || 1); ubahStok = true; } i.dipotong = siapItem(i); }
+    }
+    if (ubahStok) stokKonteks({ j: 'edit-pesanan', r: p.nomor }, () => simpanProduk(produk));
+    const catatan = { pada: new Date().toISOString(), alasan, oleh: (userAdmin && userAdmin.email) || '', items: [...((p.batal && p.batal.items) || []), ...batal] };
+    catatan.nilai = hitungTotal(catatan.items);
+    p.batal = catatan;
+    const peta = new Map(), tetap = [];
+    p.items.forEach((i, n) => { const q = siapItem(i); if (q > 0) { peta.set(n, tetap.length); const k = { ...i, qty: q }; delete k.siap; tetap.push(k); } });
+    if (!tetap.length) { p.status = 'Batal'; p.items.forEach(i => { i.siap = 0; }); }
+    else {
+      (p.retur || []).forEach(rt => rt.items.forEach(x => { if (peta.has(x.n)) x.n = peta.get(x.n); }));
+      p.total -= hitungTotal(batal);
+      p.items = tetap;
+    }
+    delete p.hutangSejak;
+    simpanSemuaPesanan(semua);
+    perbaruiRingkasanPlg(p.pelangganId, semua);
+  });
+}
 function pisahSisaId(idPesanan) {
   const semua = ambilPesanan();
   const p = semua.find(x => x.id === idPesanan);
@@ -2364,6 +2411,7 @@ function ubahStatus(idPesanan, statusBaru) {
   const semua = ambilPesanan();
   const pesanan = semua.find(p => p.id === idPesanan);
   if (!pesanan) throw new Error('Pesanan tidak ditemukan.');
+  if (pesanan.status === 'Batal') throw new Error('Pesanan sudah dibatalkan.');
   if (STATUS.indexOf(statusBaru) <= STATUS.indexOf(pesanan.status)) throw new Error(`Status pesanan sudah ${pesanan.status}.`);
   if (statusBaru === 'Selesai') {
     if (pesanan.status !== 'Diproses') throw new Error('Pesanan harus diproses dulu.');
@@ -2455,6 +2503,7 @@ function buatRekap(mulai, selesai, f = {}) {
   const pesanan = ambilPesanan().filter(p => {
     const t = tanggalLokal(p.dibuat);
     if (!(t >= mulai && t <= selesai)) return false;
+    if (p.status === 'Batal') return false;
     if (f.status === 'hutang') { if (infoSiap(p).keadaan === 'lengkap') return false; }
     else if (f.status === 'semua') { /* semua status */ }
     else if (f.status) { if (p.status !== f.status) return false; }
@@ -2509,13 +2558,15 @@ const tanggal = iso => new Date(iso).toLocaleString('id-ID', { dateStyle: 'mediu
 const tanggalSaja = iso => new Date(iso).toLocaleDateString('id-ID', { dateStyle: 'medium' });
 // Pembayaran ditentukan admin saat pesanan diproses; sebelum itu belum tampil di nota
 /* Pembayaran: Cash (sudah dibayar) | Cash bayar saat barang sampai (nanti: true) | Tempo. Dua yang terakhir belum lunas sampai admin klik Tandai lunas (lunas: true). */
-const VERSI = 'v0.4.2'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
+const VERSI = 'v0.4.4'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
 const RIWAYAT_VERSI = [
+  ['v0.4.4', 'Tombol Batalkan sisa / Batalkan pesanan (dengan alasan) untuk barang yang tidak terpenuhi; History baru Gagal & Batal; Riwayat Pesanan bisa difilter Gagal / Batal.'],
+  ['v0.4.3', 'Laporan keuangan: piutang hanya dari nota selesai (tanpa barang tak terpenuhi); tabel per periode memuat Pengeluaran dan Laba bersih.'],
   ['v0.4.2', 'Sub menu Analisa dan History Pengeluaran; laporan keuangan memakai satu pilihan periode.'],
   ['v0.4.1', 'Pencatatan pengeluaran dipindah ke menu Pengeluaran; laporan keuangan hanya untuk dibaca.'],
   ['v0.4.0', 'Laporan keuangan lengkap: laba bersih, pengeluaran (termasuk tak terduga), piutang, cara pembayaran, produk teratas, potongan promo, nilai stok.'],
 ];
-const bisaBelumLunas = p => Boolean(p.pembayaran && (p.pembayaran.metode === 'Tempo' || p.pembayaran.nanti));
+const bisaBelumLunas = p => Boolean(p.status !== 'Batal' && p.pembayaran && (p.pembayaran.metode === 'Tempo' || p.pembayaran.nanti));
 const belumLunas = p => bisaBelumLunas(p) && !p.pembayaran.lunas;
 const BATAS_CETAK_ASLI = 2; // nota pelanggan boleh dicetak 2x tanpa tanda; mulai cetakan ke-3 bertanda NOTA COPY
 const sudahDicetak = p => ((p.notaCetak && p.notaCetak.jumlah) || 0) >= BATAS_CETAK_ASLI;
@@ -4143,6 +4194,7 @@ function kartuPesanan(p) {
       ${rinci}
       <div class="aksi">${tombol}
         ${adaSiap && si.keadaan === 'hutang' && pecahSiap(p).siap.length ? `<button data-pisah="${id}" title="Barang yang belum siap dijadikan orderan baru">Pisahkan sisa jadi orderan baru</button>` : ''}
+        ${p.items.some(i => siapItem(i) < i.qty) ? `<button type="button" data-batalsisa="${id}" title="Barang yang tidak terpenuhi dan tidak jadi diambil">${p.items.some(i => siapItem(i) > 0) ? 'Batalkan sisa' : 'Batalkan pesanan'}</button>` : ''}
         <button class="bahaya" data-hapus="${id}">Hapus</button></div>
     </article>`;
 }
@@ -4163,7 +4215,7 @@ const kelompokPesanan = p => p.status === 'Selesai' ? 'selesai' : p.status === '
 function tampilDaftarPesanan() {
   const kata = elCariPesanan.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const teksPesanan = p => [p.nomor, p.namaPelanggan, p.pelangganKode, p.telepon, p.catatan, ...p.items.map(i => `${i.nama} ${i.warna} ${i.ukuran || ''}`)].join(' ').toLowerCase();
-  const semua = ambilPesanan().sort((a, b) => b.urutan - a.urutan);
+  const semua = ambilPesanan().filter(p => p.status !== 'Batal').sort((a, b) => b.urutan - a.urutan); // yang batal ada di History
   const lagi = n => `<button type="button" class="lebar" data-lagi="pesanan" style="margin-top:12px">Tampilkan 30 lagi (sisa ${n})</button>`;
   if (kata.length) { // saat mencari, semua sub-menu dicari sekaligus
     const hasil = semua.filter(p => { const t = teksPesanan(p); return kata.every(k => t.includes(k)); });
@@ -5006,6 +5058,19 @@ formRetur.addEventListener('submit', e => {
 elPesanan.addEventListener('click', e => {
   const { id, status, hapus, nota, lagi, bayar, retur, edit, pisah, notaorder, notaretur, rid, potong, hargaok, selesai, ulang, lunas, masukplg } = e.target.dataset;
   if (e.target.disabled) return;
+  const { batalsisa } = e.target.dataset;
+  if (batalsisa) {
+    const ps = cariPesanan(batalsisa);
+    if (!ps) return tampilPesanan();
+    const sisa = ps.items.filter(i => siapItem(i) < i.qty), ada = ps.items.some(i => siapItem(i) > 0);
+    const alasan = prompt(`Barang berikut DIBATALKAN dari ${ps.nomor}:\n\n${sisa.map(i => `• ${i.nama}${kurungVar(i)}: ${i.qty - siapItem(i)} ${i.satuan || 'pcs'}`).join('\n')}\n\n${ada ? 'Barang yang sudah siap tetap di pesanan.' : 'Tidak ada barang yang siap, jadi seluruh pesanan menjadi Batal.'}\n\nTulis alasannya:`, 'Pelanggan tidak jadi');
+    if (alasan === null) return;
+    try { if (awan) awan.atomik(() => batalkanSisa(batalsisa, alasan)); else batalkanSisa(batalsisa, alasan); }
+    catch (err) { return alert(err.message); }
+    tampilPesanan(); tampilProduk();
+    if (typeof tampilHistory === 'function') tampilHistory();
+    return;
+  }
   if (pisah) {
     const ps = cariPesanan(pisah);
     if (!ps) return tampilPesanan();
@@ -5699,7 +5764,7 @@ function hitungKeuangan(jenis) {
         const pd = cari(tanggalLokal(p.dibuat));
         if (pd) { pd.nBerjalan++; pd.berjalan += hitungTotal(sisa); }
       }
-    } else {
+    } else if (p.status !== 'Batal') {
       const per = cari(tanggalLokal(p.dibuat));
       if (per) { per.nBerjalan++; per.berjalan += p.total; }
     }
@@ -5749,10 +5814,15 @@ function tampilKeuangan() {
   const per = hitungKeuangan(periodeKeuangan);
   const laba = p => p.omzet - p.modal;
   const kelas = n => n < 0 ? 'laba-minus' : 'laba-plus';
+  const semuaBiaya = baca(KUNCI.pengeluaran, []);
+  for (const p of per) p.keluar = semuaBiaya.filter(k => k.tanggal >= p.mulai && k.tanggal <= p.akhir).reduce((t, k) => t + k.jumlah, 0);
+  const tdBersih = (kotor, keluar, tag = 'td') => keluarSiap
+    ? `<${tag} class="angka">${keluar ? rupiah(keluar) : '–'}</${tag}><${tag} class="angka ${kelas(kotor - keluar)}"><strong>${rupiah(kotor - keluar)}</strong></${tag}>`
+    : `<${tag} class="angka redup">…</${tag}><${tag} class="angka redup">…</${tag}>`;
   const margin = p => p.omzet ? (laba(p) / p.omzet * 100).toFixed(1).replace('.', ',') + '%' : '–';
   const ini = per[Math.max(0, pilihKeu.selectedIndex)];
   const judulIni = ini.label;
-  const tot = per.reduce((t, p) => ({ modalLot: t.modalLot + p.modalLot, retur: t.retur + p.retur, pesanan: t.pesanan + p.pesanan, omzet: t.omzet + p.omzet, modal: t.modal + p.modal, tanpaModal: t.tanpaModal + p.tanpaModal, berjalan: t.berjalan + p.berjalan }), { modalLot: 0, retur: 0, pesanan: 0, omzet: 0, modal: 0, tanpaModal: 0, berjalan: 0 });
+  const tot = per.reduce((t, p) => ({ modalLot: t.modalLot + p.modalLot, retur: t.retur + p.retur, pesanan: t.pesanan + p.pesanan, omzet: t.omzet + p.omzet, modal: t.modal + p.modal, tanpaModal: t.tanpaModal + p.tanpaModal, berjalan: t.berjalan + p.berjalan, keluar: t.keluar + p.keluar }), { keluar: 0, modalLot: 0, retur: 0, pesanan: 0, omzet: 0, modal: 0, tanpaModal: 0, berjalan: 0 });
   document.querySelectorAll('#tabPeriode button').forEach(b => b.classList.toggle('aktif', b.dataset.periode === periodeKeuangan));
   const marginPlg = c => c.omzet > 0 ? ((c.omzet - c.modal) / c.omzet * 100).toFixed(1).replace('.', ',') + '%' : '–';
   const htmlPlg = ini.daftarPlg.length
@@ -5776,18 +5846,18 @@ function tampilKeuangan() {
       ${htmlPlg}
     </div>
     <div class="gulir"><table class="tabel-rekap">
-      <thead><tr><th>Periode</th><th>Per pelanggan</th><th class="angka">Pesanan selesai</th><th class="angka">Omzet</th><th class="angka">Modal</th><th class="angka">Laba</th><th class="angka">Margin</th><th class="angka" title="Modal dari batch pembelian (satuan kecil diambil dulu)">Modal batch</th><th class="angka">Laba batch</th><th class="angka">Belum selesai</th></tr></thead>
+      <thead><tr><th>Periode</th><th>Per pelanggan</th><th class="angka">Pesanan selesai</th><th class="angka">Omzet</th><th class="angka">Modal</th><th class="angka">Laba kotor</th><th class="angka">Margin</th><th class="angka">Pengeluaran</th><th class="angka">Laba bersih</th><th class="angka" title="Modal dari batch pembelian (satuan kecil diambil dulu)">Modal batch</th><th class="angka">Laba batch</th><th class="angka">Belum selesai</th></tr></thead>
       <tbody>${per.map(p => `<tr>
         <td>${aman(p.label)}${p.ini ? ' <small class="redup">(sekarang)</small>' : ''}</td>
         <td>${ringkasPlgPeriode(p)}</td>
         <td class="angka">${p.pesanan}</td><td class="angka">${rupiah(p.omzet)}</td>
         <td class="angka">${rupiah(p.modal)}${p.tanpaModal ? ' <small class="habis" title="Ada barang tanpa data modal">*</small>' : ''}</td>
-        <td class="angka ${kelas(laba(p))}"><strong>${rupiah(laba(p))}</strong></td><td class="angka">${margin(p)}</td>${tdBatch(p)}
-        <td class="angka">${p.nBerjalan ? rupiah(p.berjalan) : '–'}</td></tr>${p.daftarPlg.some(c => c.rincian && c.rincian.length) ? `<tr class="baris-rincian"><td colspan="11">${p.daftarPlg.map(rincianModalHtml).join('')}</td></tr>` : ''}`).join('')}</tbody>
+        <td class="angka ${kelas(laba(p))}"><strong>${rupiah(laba(p))}</strong></td><td class="angka">${margin(p)}</td>${tdBersih(laba(p), p.keluar)}${tdBatch(p)}
+        <td class="angka">${p.nBerjalan ? rupiah(p.berjalan) : '–'}</td></tr>${p.daftarPlg.some(c => c.rincian && c.rincian.length) ? `<tr class="baris-rincian"><td colspan="12">${p.daftarPlg.map(rincianModalHtml).join('')}</td></tr>` : ''}`).join('')}</tbody>
       <tfoot><tr><th colspan="2">Total ${per.length} periode</th><th class="angka">${tot.pesanan}</th><th class="angka">${rupiah(tot.omzet)}</th><th class="angka">${rupiah(tot.modal)}</th>
-        <th class="angka ${kelas(tot.omzet - tot.modal)}">${rupiah(tot.omzet - tot.modal)}</th><th class="angka">${tot.omzet ? ((tot.omzet - tot.modal) / tot.omzet * 100).toFixed(1).replace('.', ',') + '%' : '–'}</th>${tdBatch({ lotAda: ini.lotAda, omzet: tot.omzet, modalLot: tot.modalLot }).replace(/td/g, 'th')}<th class="angka">${rupiah(tot.berjalan)}</th></tr></tfoot>
+        <th class="angka ${kelas(tot.omzet - tot.modal)}">${rupiah(tot.omzet - tot.modal)}</th><th class="angka">${tot.omzet ? ((tot.omzet - tot.modal) / tot.omzet * 100).toFixed(1).replace('.', ',') + '%' : '–'}</th>${tdBersih(tot.omzet - tot.modal, tot.keluar, 'th')}${tdBatch({ lotAda: ini.lotAda, omzet: tot.omzet, modalLot: tot.modalLot }).replace(/td/g, 'th')}<th class="angka">${rupiah(tot.berjalan)}</th></tr></tfoot>
     </table></div>
-    <p class="redup"><small>Omzet dihitung dari <strong>barang yang sudah selesai</strong> (pesanan berstatus Selesai dan barangnya tercentang siap), pada tanggal selesainya. Barang persiapan/hutang tidak dihitung. Retur mengurangi omzet pada tanggal retur. Laba = omzet − modal (modal diambil dari data produk saat pesanan dibuat).
+    <p class="redup"><small>Omzet dihitung dari <strong>barang yang sudah selesai</strong> (pesanan berstatus Selesai dan barangnya tercentang siap), pada tanggal selesainya. Barang persiapan/hutang tidak dihitung. Retur mengurangi omzet pada tanggal retur. Laba kotor = omzet − modal (modal diambil dari data produk saat pesanan dibuat). <strong>Laba bersih = laba kotor − pengeluaran</strong> pada periode itu. Kolom "batch" hanya pembanding.
     "Belum selesai" = pesanan Baru/Diproses yang dibuat pada periode itu, ditambah barang persiapan/hutang yang belum gagal; belum dihitung sebagai omzet.${tot.tanpaModal ? '<br><span class="habis">* Ada barang tanpa data modal, laba periode itu bisa lebih kecil dari yang tertulis.</span>' : ''}</small></p>`;
 }
 
@@ -5832,8 +5902,11 @@ function tampilLengkap() {
   }
   const keluar = baca(KUNCI.pengeluaran, []).filter(k => dalam(k.tanggal)).sort((a, b) => b.tanggal.localeCompare(a.tanggal));
   const totalKeluar = keluar.reduce((t, k) => t + k.jumlah, 0);
-  const piutang = semua.filter(p => bisaBelumLunas(p) && !p.pembayaran.lunas).map(p => ({ p,
-    sisa: p.total - (p.retur || []).reduce((t, r) => t + r.items.reduce((s, i) => s + i.harga * i.qty, 0), 0) })).filter(x => x.sisa > 0);
+  // Piutang hanya dari nota SELESAI, tanpa nilai barang yang tidak terpenuhi, dikurangi retur
+  const tagihan = semua.filter(p => bisaBelumLunas(p) && !p.pembayaran.lunas);
+  const piutang = tagihan.filter(p => p.status === 'Selesai').map(p => ({ p,
+    sisa: p.total - hitungTotal(pecahSiap(p).sisa) - nilaiRetur(p) })).filter(x => x.sisa > 0);
+  const belumDitagih = tagihan.filter(p => p.status !== 'Selesai' && p.status !== 'Batal');
   const nilaiStok = lihatProduk().reduce((t, p) => t + totalStok(p) * (Number(p.modal) || 0), 0);
   const laris = [...produk.values()].sort((a, b) => b.omzet - a.omzet).slice(0, 10);
   const tabel = (kepala, baris, kosong) => baris.length
@@ -5866,6 +5939,7 @@ function tampilLengkap() {
     ${tabel(['Cara', 'Jumlah'], Object.entries(bayar).map(([k, v]) => [aman(k), rupiah(v)]), 'Belum ada penjualan.')}
     <h4>Piutang belum lunas (semua waktu): ${rupiah(piutang.reduce((t, x) => t + x.sisa, 0))}</h4>
     ${tabel(['Nota', 'Pelanggan', 'Pembayaran', 'Sisa'], piutang.map(({ p, sisa }) => [aman(p.nomor), aman(p.namaPelanggan), aman(teksBayar(p)), rupiah(sisa)]), 'Tidak ada piutang.')}
+    ${belumDitagih.length ? `<p class="redup"><small>Belum termasuk piutang: ${belumDitagih.length} pesanan Tempo / bayar saat sampai yang belum selesai, senilai ${rupiah(belumDitagih.reduce((t, p) => t + p.total, 0))}.</small></p>` : ''}
     <h4>10 produk dengan omzet terbesar</h4>
     ${tabel(['Produk', 'Omzet', 'Laba kotor'], laris.map(x => [aman(x.nama), rupiah(x.omzet), rupiah(x.omzet - x.modal)]), 'Belum ada penjualan.')}`;
 }
@@ -5879,13 +5953,13 @@ formKeluar.addEventListener('submit', e => {
     tulis(KUNCI.pengeluaran, [...baca(KUNCI.pengeluaran, []), { id: 'k' + Date.now(), tanggal: f.tanggal.value, kategori: f.kategori.value, ket: f.ket.value.trim(), jumlah }]);
   } catch (err) { return alert(err.message); }
   f.jumlah.value = ''; f.ket.value = '';
-  tampilLengkap();
+  tampilKeuangan();
 });
 document.getElementById('daftarKeluar').addEventListener('click', e => {
   const id = e.target.dataset.hapusKeluar;
   if (!id || !confirm('Hapus catatan pengeluaran ini?')) return;
   tulis(KUNCI.pengeluaran, baca(KUNCI.pengeluaran, []).filter(k => k.id !== id));
-  tampilLengkap();
+  tampilKeuangan();
 });
 pilihKeu.addEventListener('change', tampilKeuangan);
 document.getElementById('analisaPilih').addEventListener('change', e => { pilihKeu.selectedIndex = e.target.selectedIndex; tampilKeuangan(); });
@@ -6351,20 +6425,38 @@ function gambarHis(d) {
     return;
   }
   const kata = normNama(hisNilai(d, 'cari'));
+  if (k === 'gagal') {
+    const jenis = hisNilai(d, 'status'), baris = [];
+    for (const p of ambilPesanan()) {
+      for (const i of (p.batal && p.batal.items) || []) baris.push({ p, i, jenis: 'Batal', qty: i.qty, waktu: p.batal.pada, alasan: p.batal.alasan });
+      const si = infoSiap(p);
+      if (si.keadaan === 'gagal') for (const i of p.items) if (siapItem(i) < i.qty) baris.push({ p, i, jenis: 'Gagal', qty: i.qty - siapItem(i), waktu: new Date(si.batas).toISOString(), alasan: `Lewat ${HARI_HUTANG} hari belum terpenuhi` });
+    }
+    const cocok = baris.filter(x => (!jenis || x.jenis === jenis) && hisRentang(d, tanggalLokal(x.waktu))
+      && (!kata || normNama([x.p.nomor, x.p.namaPelanggan, x.i.nama, x.i.warna, x.alasan].join(' ')).includes(kata)))
+      .sort((a, b) => b.waktu.localeCompare(a.waktu));
+    if (!cocok.length) { el.innerHTML = '<p class="redup">Tidak ada barang gagal atau batal.</p>'; return; }
+    const sering = new Map();
+    for (const x of cocok) { const n = `${x.i.nama} ${labelVarian(x.i)}`.trim(), y = sering.get(n) || { kali: 0, qty: 0, satuan: x.i.satuan || 'pcs' }; y.kali++; y.qty += x.qty; sering.set(n, y); }
+    const atas = [...sering].sort((a, b) => b[1].kali - a[1].kali || b[1].qty - a[1].qty).slice(0, 5);
+    el.innerHTML = `<p><small class="redup">${cocok.length} baris · nilai tidak terjual ${rupiah(cocok.reduce((t, x) => t + x.qty * x.i.harga, 0))}</small><br><small>Paling sering tidak terpenuhi: ${atas.map(([n, y]) => `${aman(n)} (${y.kali}×, ${y.qty} ${aman(y.satuan)})`).join(' · ')}</small></p>
+      <div class="gulir"><table class="tabel-his"><thead><tr><th>Tanggal</th><th>Jenis</th><th>No</th><th>Pelanggan</th><th>Barang</th><th class="angka">Jumlah</th><th class="angka">Nilai</th><th>Alasan</th><th></th></tr></thead><tbody>${cocok.map(x => `<tr><td>${tanggal(x.waktu)}</td><td><span class="lencana s-${x.jenis}">${x.jenis}</span></td><td>${aman(x.p.nomor)}</td><td>${aman(x.p.namaPelanggan)}</td><td class="brg" title="${aman(`${x.i.nama} ${labelVarian(x.i)}`)}">${aman(x.i.nama)} <small class="redup">${aman(labelVarian(x.i))}</small></td><td class="angka">${x.qty} ${aman(x.i.satuan || 'pcs')}</td><td class="angka">${rupiah(x.qty * x.i.harga)}</td><td>${aman(x.alasan)}</td><td><button type="button" class="kecil" data-hrinci="pesanan:${aman(x.p.id)}">Rincian</button></td></tr>`).join('')}</tbody></table></div>`;
+    return;
+  }
   if (k === 'pesanan') {
     const st = hisNilai(d, 'status');
-    const daftar = ambilPesanan().filter(p => hisRentang(d, tanggalLokal(p.dibuat)) && (!st || p.status === st)
+    const daftar = ambilPesanan().filter(p => hisRentang(d, tanggalLokal(p.dibuat)) && (!st || (st === 'Gagal' ? infoSiap(p).keadaan === 'gagal' : st === 'Batal' ? Boolean(p.batal) : p.status === st))
       && (!kata || normNama([p.nomor, p.namaPelanggan, p.pelangganKode, p.telepon, ...p.items.map(i => `${i.nama} ${i.warna}`)].join(' ')).includes(kata)))
       .sort((a, b) => (b.dibuat || '').localeCompare(a.dibuat || ''));
     if (!daftar.length) { el.innerHTML = '<p class="redup">Tidak ada pesanan yang cocok.</p>'; return; }
     const tampil = daftar.slice(0, batasHis.pesanan), semuaHis = ambilPesanan();
-    el.innerHTML = `<p><small class="redup">${daftar.length} pesanan · total ${rupiah(daftar.reduce((t, p) => t + p.total - nilaiRetur(p), 0))} (setelah retur)</small></p>
+    el.innerHTML = `<p><small class="redup">${daftar.length} pesanan · total ${rupiah(daftar.reduce((t, p) => t + (p.status === 'Batal' ? 0 : p.total - nilaiRetur(p)), 0))} (setelah retur, tanpa yang batal)</small></p>
       <div class="gulir"><table class="tabel-his"><thead><tr><th>No</th><th>Pelanggan</th><th>Barang</th><th>Tanggal order</th><th>Status</th><th>Bayar</th><th class="angka">Total</th><th></th></tr></thead><tbody>${tampil.map(p => `<tr>
         <td>${aman(p.nomor)}</td><td>${aman(p.namaPelanggan)}${p.pelangganKode ? ` <small class="redup">${aman(p.pelangganKode)}</small>` : ''}</td>
         ${(() => { const as = itemAsliPesanan(p, semuaHis), kur = as.some(x => x.kurang > 0); const tb = as.map(x => `${kodeTeks(x.i.productId)}${x.i.nama} ${labelVarian(x.i)} ×${x.dipesan} ${x.i.satuan || 'pcs'}${x.kurang > 0 ? ` (BELUM TERPENUHI ${x.kurang})` : ''}`.replace(/\s+/g, ' ')).join(', '); return `<td class="brg" title="${aman(tb)}">${kur ? '<span class="lencana s-Hutang">⚠ belum terpenuhi</span> ' : ''}<small class="redup">${aman(tb)}</small></td>`; })()}
-        <td>${tanggal(p.dibuat)}</td><td><span class="lencana s-${p.status}">${p.status}</span></td><td>${aman(p.pembayaran ? (p.pembayaran.nanti ? 'Cash (bayar nanti)' : p.pembayaran.metode) : '–')}</td>
+        <td>${tanggal(p.dibuat)}</td><td><span class="lencana s-${p.status}">${p.status}</span>${infoSiap(p).keadaan === 'gagal' ? ' <span class="lencana s-Gagal">Gagal</span>' : ''}${p.batal && p.status !== 'Batal' ? ' <span class="lencana s-Batal">sebagian batal</span>' : ''}</td><td>${aman(p.pembayaran ? (p.pembayaran.nanti ? 'Cash (bayar nanti)' : p.pembayaran.metode) : '–')}</td>
         <td class="angka">${rupiah(p.total)}${nilaiRetur(p) ? `<br><small class="habis">retur −${rupiah(nilaiRetur(p))}</small>` : ''}</td>
-        <td><button type="button" class="kecil" data-hrinci="pesanan:${aman(p.id)}">Rincian</button> ${p.status === 'Selesai' ? `<button type="button" class="kecil utama" data-hnota="${aman(p.id)}">Cetak nota</button>` : `<button type="button" class="kecil" data-hnotaorder="${aman(p.id)}">Nota Order</button>`}</td></tr>`).join('')}</tbody></table></div>
+        <td><button type="button" class="kecil" data-hrinci="pesanan:${aman(p.id)}">Rincian</button> ${p.status === 'Batal' ? '' : p.status === 'Selesai' ? `<button type="button" class="kecil utama" data-hnota="${aman(p.id)}">Cetak nota</button>` : `<button type="button" class="kecil" data-hnotaorder="${aman(p.id)}">Nota Order</button>`}</td></tr>`).join('')}</tbody></table></div>
       ${daftar.length > tampil.length ? '<button type="button" class="lebar" data-hlagi="pesanan">Tampilkan lebih banyak</button>' : ''}`;
   } else if (k === 'nota') {
     const daftar = ambilPesanan().filter(p => p.status === 'Selesai' && hisRentang(d, tanggalLokal(p.selesaiPada || p.dibuat))
@@ -6372,7 +6464,7 @@ function gambarHis(d) {
       .sort((a, b) => (b.selesaiPada || b.dibuat || '').localeCompare(a.selesaiPada || a.dibuat || ''));
     if (!daftar.length) { el.innerHTML = '<p class="redup">Belum ada nota selesai yang cocok.</p>'; return; }
     const tampil = daftar.slice(0, batasHis.nota);
-    el.innerHTML = `<p><small class="redup">${daftar.length} nota selesai · total ${rupiah(daftar.reduce((t, p) => t + p.total - nilaiRetur(p), 0))} (setelah retur)</small></p>
+    el.innerHTML = `<p><small class="redup">${daftar.length} nota selesai · total ${rupiah(daftar.reduce((t, p) => t + (p.status === 'Batal' ? 0 : p.total - nilaiRetur(p)), 0))} (setelah retur, tanpa yang batal)</small></p>
       <div class="gulir"><table class="tabel-his"><thead><tr><th>No</th><th>Pelanggan</th><th>Tanggal order</th><th>Tanggal selesai</th><th>Bayar</th><th class="angka">Total</th><th></th></tr></thead><tbody>${tampil.map(p => `<tr>
         <td>${aman(p.nomor)}</td><td>${aman(p.namaPelanggan)}${p.pelangganKode ? ` <small class="redup">${aman(p.pelangganKode)}</small>` : ''}</td>
         <td>${tanggal(p.dibuat)}</td><td>${tanggal(p.selesaiPada || p.dibuat)}</td><td>${aman(p.pembayaran ? (p.pembayaran.nanti ? 'Cash (bayar nanti)' : p.pembayaran.metode) : '–')}</td>
@@ -6423,15 +6515,16 @@ function htmlRincianPesanan(p) {
       ${barisInfo('Alamat', aman(p.alamat || '').replace(/\n/g, '<br>'))}
       ${barisInfo('Catatan', aman(p.catatan || '').replace(/\n/g, '<br>'))}
       ${p.lanjutanDari ? barisInfo('Lanjutan dari', aman(p.lanjutanDari.nomor)) : ''}
+      ${p.batal ? barisInfo('Dibatalkan', `${tanggal(p.batal.pada)}<br>${aman(p.batal.alasan)}`) : ''}
     </div>
     <p style="margin:6px 0;"><small class="redup">Isi pesanan asli sesuai yang dipesan pelanggan. ${adaKurang ? 'Baris merah = belum terpenuhi saat nota dibuat.' : 'Semua terpenuhi.'}</small></p>
     <div class="gulir"><table><thead><tr><th>Barang</th><th>Kode</th><th class="angka">Dipesan</th><th class="angka">Terpenuhi</th><th class="angka">Harga</th><th class="angka">Subtotal</th></tr></thead><tbody>${asli.map(x => `<tr${x.kurang > 0 ? ' class="baris-kurang"' : ''}><td>${aman(x.i.nama)}${labelVarian(x.i) ? `<br><small class="redup">${aman(labelVarian(x.i))}</small>` : ''}${x.i.catatan ? `<br><small class="redup">Catatan: ${aman(x.i.catatan)}</small>` : ''}${x.kurang > 0 ? `<br><small class="habis">⚠ Belum terpenuhi ${x.kurang} ${aman(x.i.satuan || 'pcs')}${x.lanjut ? ` · dilanjutkan di ${aman(x.lanjut)}` : ''}</small>` : ''}</td>${selKode(x.i.productId)}<td class="angka">${x.dipesan} ${aman(x.i.satuan || 'pcs')}</td><td class="angka${x.kurang > 0 ? ' habis' : ''}">${x.terpenuhi}</td><td class="angka">${rupiah(x.i.harga)}</td><td class="angka">${rupiah(x.i.harga * x.dipesan)}</td></tr>`).join('')}</tbody>
       <tfoot><tr><td colspan="5" class="angka">Total pesanan asli</td><td class="angka">${rupiah(totalAsli)}</td></tr>
       ${kurangNilai ? (tertunda ? `<tr><td colspan="5" class="angka habis">Belum siap saat ini</td><td class="angka habis">${rupiah(kurangNilai)}</td></tr>` : `<tr><td colspan="5" class="angka habis">Belum terpenuhi (tidak masuk nota ini)</td><td class="angka habis">−${rupiah(kurangNilai)}</td></tr>`) : ''}
       ${ret ? `<tr><td colspan="5" class="angka habis">Retur</td><td class="angka habis">−${rupiah(ret)}</td></tr>` : ''}
-      <tr><td colspan="5" class="angka"><strong>${tertunda ? 'Total pesanan' : 'Total nota'}${ret ? ' (setelah retur)' : ''}</strong></td><td class="angka"><strong>${rupiah(p.total - ret)}</strong></td></tr></tfoot></table></div>
+      <tr><td colspan="5" class="angka"><strong>${tertunda ? 'Total pesanan' : 'Total nota'}${ret ? ' (setelah retur)' : ''}</strong></td><td class="angka"><strong>${rupiah(p.status === 'Batal' ? 0 : p.total - ret)}</strong></td></tr></tfoot></table></div>
     ${(p.retur || []).length ? `<p><small class="redup">Retur: ${aman((p.retur || []).map((r, n) => `R${n + 1} ${r.items.map(i => `${i.nama} ${labelVarian(i)} ×${i.qty}`.replace(/\s+/g, ' ')).join(', ')}`).join(' · '))}</small></p>` : ''}
-    <div class="aksi" style="margin-top:10px;">${p.status === 'Selesai' ? `<button type="button" class="utama" data-hnota="${aman(p.id)}">Cetak nota</button>` : `<button type="button" data-hnotaorder="${aman(p.id)}">Nota Order</button>`}</div>`;
+    <div class="aksi" style="margin-top:10px;">${p.status === 'Batal' ? '' : p.status === 'Selesai' ? `<button type="button" class="utama" data-hnota="${aman(p.id)}">Cetak nota</button>` : `<button type="button" data-hnotaorder="${aman(p.id)}">Nota Order</button>`}</div>`;
 }
 function htmlRincianBeli(b) {
   const ret = nilaiReturSup(b);
@@ -6758,7 +6851,7 @@ const GRUP_ADMIN = [
   ['pelanggan', 'Pelanggan', ['detailPelanggan']],
   ['pengeluaran', 'Pengeluaran', ['detailKeluar']],
   ['laporan', 'Laporan', ['detailKeuangan', 'detailAnalisa', 'detailStatistik', 'detailRekap', 'detailMutasi'], ['Keuangan', 'Analisa', 'Statistik Pengunjung', 'Rekap Pesanan (Produksi)', 'Mutasi Stok']],
-  ['history', 'History', ['detailHistory'], ['Riwayat Pesanan', 'History Nota Selesai', 'History Pembelian', 'History Pengeluaran']],
+  ['history', 'History', ['detailHistory'], ['Riwayat Pesanan', 'History Nota Selesai', 'History Pembelian', 'History Pengeluaran', 'Gagal & Batal']],
   ['pengaturan', 'Pengaturan', ['detailToko']]
 ];
 const namaVarMut = i => [i.warna && i.warna.toLowerCase() !== 'universal' ? i.warna : '', i.ukuran].filter(Boolean).join(' ');
