@@ -771,23 +771,26 @@ tr.baris-batas-pas > td { background: #fffaeb; }
             <option value="jelas">Jelas (huruf tebal, mudah dibaca)</option>
             <option value="ringkas">Ringkas (satu baris per barang)</option>
           </select></label>
-        <label>Ukuran nota
+        <label>Rekening pembayaran (tampil jelas di nota)<textarea name="rekening" rows="2" maxlength="120" placeholder="No. Rek: 1234567890&#10;a/n Nama"></textarea></label>
+        <label>Teks di bawah nota (opsional)<textarea name="catatanNota" rows="2" maxlength="200"></textarea></label>
+        </div>
+        <div class="set-kolom"><h3>Printer</h3>
+        <label>Ukuran kertas / nota
           <select name="ukuranNota">
             <option value="58">Struk 58 mm (printer thermal kecil)</option>
             <option value="80">Struk 80 mm (printer thermal kasir)</option>
             <option value="a5">A5</option>
             <option value="a4">A4</option>
           </select></label>
-        <label>Rekening pembayaran (tampil jelas di nota)<textarea name="rekening" rows="2" maxlength="120" placeholder="No. Rek: 1234567890&#10;a/n Nama"></textarea></label>
-        <label>Teks di bawah nota (opsional)<textarea name="catatanNota" rows="2" maxlength="200"></textarea></label>
-        </div>
-        <div class="set-kolom"><h3>Printer</h3>
-        <fieldset class="kemasan-form"><legend>Printer Bluetooth (percobaan)</legend>
-          <small class="redup">Untuk mengecek apakah printer thermal Anda bisa dicetak langsung dari Chrome di Android tanpa aplikasi tambahan. Nyalakan printer, lalu tekan tombol di bawah dan pilih printernya dari daftar. Hanya berfungsi untuk printer Bluetooth BLE, di Chrome (Android atau PC), lewat HTTPS.</small>
-          <div class="aksi" style="margin-top:8px"><button type="button" id="btnTesPrinter" class="kecil">Sambung printer &amp; tes cetak</button></div>
-          <label>Cara cetak langsung <select id="pilihModeBT"><option value="gambar">Gambar (rapi seperti RawBT, sedikit lebih lama)</option><option value="teks">Teks (cepat, huruf bawaan printer)</option></select></label>
-          <pre id="infoPrinter" class="redup" style="white-space:pre-wrap;font-size:.8rem;margin:8px 0 0"></pre>
-        </fieldset>
+        <label>Printer yang dipakai (di perangkat ini)<select id="pilihPrinter">
+            <option value="biasa">Printer biasa (USB / Wi-Fi / kabel)</option>
+            <option value="rawbt">Thermal Bluetooth lewat RawBT (Android)</option>
+            <option value="bluetooth">Bluetooth langsung dari Chrome</option>
+          </select></label>
+        <small class="redup" id="petunjukPrinter" style="display:block"></small>
+        <label id="wadahModeBT" hidden>Cara cetak Bluetooth <select id="pilihModeBT"><option value="gambar">Gambar (rapi seperti RawBT, sedikit lebih lama)</option><option value="teks">Teks (cepat, huruf bawaan printer)</option></select></label>
+        <div class="aksi" style="margin-top:8px"><button type="button" id="btnTesPrinter" class="kecil">Tes cetak</button></div>
+        <pre id="infoPrinter" class="redup" style="white-space:pre-wrap;font-size:.8rem;margin:8px 0 0"></pre>
         </div>
         <div class="set-simpan">
   <button class="utama">Simpan Pengaturan</button>
@@ -2604,8 +2607,9 @@ const tanggal = iso => new Date(iso).toLocaleString('id-ID', { dateStyle: 'mediu
 const tanggalSaja = iso => new Date(iso).toLocaleDateString('id-ID', { dateStyle: 'medium' });
 // Pembayaran ditentukan admin saat pesanan diproses; sebelum itu belum tampil di nota
 /* Pembayaran: Cash (sudah dibayar) | Cash bayar saat barang sampai (nanti: true) | Tempo. Dua yang terakhir belum lunas sampai admin klik Tandai lunas (lunas: true). */
-const VERSI = 'v0.5.10'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
+const VERSI = 'v0.5.11'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
 const RIWAYAT_VERSI = [
+  ['v0.5.11', 'Pengaturan Printer: ukuran kertas, jenis printer (biasa / RawBT / Bluetooth), dan tes cetak untuk semuanya.'],
   ['v0.5.10', 'Rapikan isian Rekap Pesanan (Produksi).'],
   ['v0.5.9', 'Katalog: tanda air samar berulang di foto besar.'],
   ['v0.5.8', 'Katalog: foto yang disimpan dari tampilan besar sudah bertanda air; klik kanan pada foto kecil dimatikan.'],
@@ -7742,10 +7746,39 @@ const escposNota = (p, toko, jenis) => modeCetakBT() === 'teks' ? escposTeks(p, 
   const pm = document.getElementById('pilihModeBT');
   if (pm) { pm.value = modeCetakBT(); pm.addEventListener('change', () => { try { localStorage.setItem('app_mode_bt', pm.value); } catch (e) {} }); }
   const tombol = document.getElementById('btnTesPrinter'), info = document.getElementById('infoPrinter');
+  const pilih = document.getElementById('pilihPrinter'), petunjuk = document.getElementById('petunjukPrinter'), wadahMode = document.getElementById('wadahModeBT');
   if (!tombol) return;
   const catat = t => { info.textContent += t + '\n'; };
+  const PETUNJUK = {
+    biasa: 'Pasang printer di komputer / HP, lalu pilih printer itu di jendela cetak yang muncul. Di jendela cetak: Margin "Tidak ada" untuk kertas struk.',
+    rawbt: 'Pasang aplikasi RawBT, sambungkan printer di RawBT, lalu di jendela cetak pilih RawBT sebagai printer.',
+    bluetooth: 'Percobaan: hanya printer Bluetooth BLE, di Chrome (Android atau PC) lewat HTTPS. Nyalakan printer, tekan Tes cetak, lalu pilih printernya. Di nota tersedia tombol "Cetak langsung (Bluetooth)".'
+  };
+  const atur = () => { petunjuk.textContent = PETUNJUK[pilih.value]; wadahMode.hidden = pilih.value !== 'bluetooth'; info.textContent = ''; };
+  try { pilih.value = localStorage.getItem('app_printer') || 'biasa'; } catch (e) {}
+  if (!pilih.value) pilih.value = 'biasa';
+  pilih.addEventListener('change', () => { try { localStorage.setItem('app_printer', pilih.value); } catch (e) {} atur(); });
+  atur();
+  // Tes lewat jendela cetak: lembar contoh sesuai ukuran kertas yang sedang dipilih (walau belum disimpan)
+  const tesDialog = () => {
+    const u = formToko.elements.ukuranNota.value, struk = u === '58' || u === '80';
+    const garis = struk ? '<hr>' : '<hr style="border:0;border-top:1px dashed #000">';
+    areaCetak.classList.add('tanpa-stempel');
+    areaCetak.innerHTML = `<div class="${struk ? `nota-${u} struk struk-${formToko.elements.temaStruk.value}` : 'nota'}"><h2 style="text-align:center">TES CETAK</h2>
+      <p style="text-align:center">${aman(formToko.elements.nama.value)}<br>${aman(new Date().toLocaleString('id-ID'))}<br>Kertas: ${struk ? 'struk ' + u + ' mm' : u.toUpperCase()}</p>${garis}
+      <p>ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>0123456789 Rp 1.234.567</p>${garis}
+      <p style="text-align:center">Jika tulisan ini utuh dan tidak terpotong, printer siap dipakai.</p></div>`;
+    areaCetak.style.cssText = 'display:block;position:absolute;left:-9999px;top:0'; // tampil sebentar di luar layar supaya tinggi struk bisa diukur
+    aturHalamanCetak(areaCetak.querySelector('.struk'), u);
+    areaCetak.style.cssText = '';
+    document.body.classList.add('cetak-nota');
+    const bersih = () => { document.body.classList.remove('cetak-nota'); window.removeEventListener('afterprint', bersih); };
+    window.addEventListener('afterprint', bersih);
+    window.print();
+  };
   tombol.addEventListener('click', async () => {
     info.textContent = '';
+    if (pilih.value !== 'bluetooth') return tesDialog();
     try {
       const tulis = await window.sambungPrinterBT();
       catat('Printer tersambung' + (printerBT.alat && printerBT.alat.name ? ': ' + printerBT.alat.name : '') + '.');
@@ -7753,7 +7786,7 @@ const escposNota = (p, toko, jenis) => modeCetakBT() === 'teks' ? escposTeks(p, 
       catat('Perintah cetak terkirim. Kalau kertas keluar bertuliskan TES CETAK, printer Anda cocok.');
     } catch (err) {
       catat('Gagal: ' + (err && err.message ? err.message : err));
-      if (err && err.name === 'NotFoundError') catat('Printer tidak dipilih atau tidak muncul. Jika tidak ada di daftar sama sekali, kemungkinan memakai Bluetooth klasik (tidak didukung browser).');
+      if (err && err.name === 'NotFoundError') catat('Printer tidak dipilih atau tidak muncul. Jika tidak ada di daftar sama sekali, kemungkinan memakai Bluetooth klasik (tidak didukung browser). Pilih "lewat RawBT".');
     }
   });
 })();
