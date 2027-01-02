@@ -585,6 +585,15 @@ tr.baris-batas-pas > td { background: #fffaeb; }
 .baris-alat > label { font-size: .92rem; }
 .baris-alat input[type=file] { font-size: .85rem; }
 .filter-rekap { align-items: flex-end; }
+#formRekap { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 16px; max-width: 1200px; }
+#formRekap label:has([name=tampil]) { grid-column: span 2; }
+#formRekap label { max-width: none; min-width: 0; }
+#formRekap input:not([type=checkbox]), #formRekap select { width: 100%; }
+#formRekap .rekap-cek { grid-column: span 2; display: flex; flex-direction: row; align-items: center; gap: 8px; min-height: 42px; cursor: pointer; }
+#formRekap .rekap-cek input { width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; flex: none; }
+#formRekap button { grid-column: -2; }
+@media (max-width: 900px) { #formRekap { grid-template-columns: repeat(2, minmax(0, 1fr)); } #formRekap button { grid-column: 1 / -1; } }
+@media (max-width: 520px) { #formRekap { grid-template-columns: minmax(0, 1fr); } #formRekap .rekap-cek, #formRekap label:has([name=tampil]) { grid-column: auto; } }
 #detailToko #formToko { max-width: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px 24px; align-items: start; }
 .set-kolom { border: 1px solid #e5e8ec; border-radius: 10px; padding: 4px 14px 10px; background: #fcfdfe; min-width: 0; }
 .set-kolom h3 { font-size: 1rem; margin: 10px 0 4px; }
@@ -798,7 +807,7 @@ tr.baris-batas-pas > td { background: #fffaeb; }
           <label>Kategori<select name="kategori"><option value="">Semua kategori</option></select></label>
           <label>Cari produk / warna<input name="cariProduk" autocomplete="off" placeholder="Semua produk"></label>
           <label>Tampilkan<select name="tampil"><option value="kurang">Hanya yang perlu isi stok (kurang stok)</option><option value="">Semua barang</option><option value="hutang">Hanya hutang barang</option></select></label>
-          <label style="display:flex;align-items:center;gap:6px;flex:1 1 240px;"><input type="checkbox" name="semua" style="width:auto;margin:0;"> Tampilkan juga yang sudah terpenuhi</label>
+          <label class="rekap-cek"><input type="checkbox" name="semua"> Tampilkan juga yang sudah terpenuhi</label>
           <button class="utama">Tampilkan Rekap</button>
         </form>
         <div id="rekap" class="gulir" aria-live="polite" style="margin-top: 16px;"></div>
@@ -2595,8 +2604,9 @@ const tanggal = iso => new Date(iso).toLocaleString('id-ID', { dateStyle: 'mediu
 const tanggalSaja = iso => new Date(iso).toLocaleDateString('id-ID', { dateStyle: 'medium' });
 // Pembayaran ditentukan admin saat pesanan diproses; sebelum itu belum tampil di nota
 /* Pembayaran: Cash (sudah dibayar) | Cash bayar saat barang sampai (nanti: true) | Tempo. Dua yang terakhir belum lunas sampai admin klik Tandai lunas (lunas: true). */
-const VERSI = 'v0.5.9'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
+const VERSI = 'v0.5.10'; // naik tiap ada perubahan: v0.3.2, v0.3.3, ...
 const RIWAYAT_VERSI = [
+  ['v0.5.10', 'Rapikan isian Rekap Pesanan (Produksi).'],
   ['v0.5.9', 'Katalog: tanda air samar berulang di foto besar.'],
   ['v0.5.8', 'Katalog: foto yang disimpan dari tampilan besar sudah bertanda air; klik kanan pada foto kecil dimatikan.'],
   ['v0.5.7', 'Stok opname hanya bisa mengurangi stok; menambah stok hanya lewat Pembelian.'],
